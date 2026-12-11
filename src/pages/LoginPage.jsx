@@ -436,83 +436,25 @@ export default function LoginPage() {
       return;
     }
 
-    const redirectToGoogleAuth = () => {
-      const state = crypto.randomUUID?.() || String(Date.now());
-      sessionStorage.setItem("google_oauth_state", state);
-
-      const redirectUri = `${window.location.origin}/auth/google/callback`;
-      const params = new URLSearchParams({
-        client_id: GOOGLE_CLIENT_ID,
-        redirect_uri: redirectUri,
-        response_type: "code", // ឬ "token" បើ backend រំពឹង access_token
-        scope: "openid email profile",
-        prompt: "select_account",
-        state,
-      });
-
-      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-    };
-
-    // បើ GIS មិនទាន់ផ្ទុក ឬ browser ប្លុក popup -> fallback ទៅ redirect
-    if (!window.google?.accounts?.oauth2) {
-      redirectToGoogleAuth();
-      return;
-    }
-
     setGoogleLoading(true);
 
-    try {
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: "openid email profile",
-        callback: async (tokenResponse) => {
-          if (tokenResponse.error || !tokenResponse.access_token) {
-            setGoogleLoading(false);
-            fail("ការចូលជាមួយ Google ត្រូវបានបោះបង់");
-            return;
-          }
+    const state = crypto.randomUUID?.() || String(Date.now());
+    sessionStorage.setItem("google_oauth_state", state);
 
-          try {
-            const res = await loginWithGoogle(tokenResponse.access_token);
-            if (res.require_otp) {
-              enterOtpStep(res, "");
-              return;
-            }
-            if (res.success || res.token) {
-              finishLogin(700);
-            } else {
-              fail(res.message || "មិនអាចចូលប្រើជាមួយគណនី Google បានទេ");
-            }
-          } catch (err) {
-            fail(
-              err?.response?.data?.message ||
-                err.message ||
-                "មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់គណនី Google",
-            );
-          } finally {
-            setGoogleLoading(false);
-          }
-        },
-        error_callback: (err) => {
-          setGoogleLoading(false);
-          // បើ popup ត្រូវបានប្លុក ឬបិទដោយ browser -> redirect ជំនួស
-          if (
-            err?.type === "popup_failed_to_open" ||
-            err?.type === "popup_closed"
-          ) {
-            redirectToGoogleAuth();
-            return;
-          }
-          fail(err?.message || "មិនអាចបើកផ្ទាំង Google Sign-In បានទេ");
-        },
-      });
+    const redirectUri = `${window.location.origin}/auth/google/callback`;
+    const params = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "openid email profile",
+      prompt: "select_account",
+      access_type: "offline",
+      state,
+    });
 
-      tokenClient.requestAccessToken();
-    } catch {
-      setGoogleLoading(false);
-      redirectToGoogleAuth();
-    }
+    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   };
+
   /* ---------- OTP ---------- */
   const submitOtp = async (code) => {
     if (loading || success) return;
