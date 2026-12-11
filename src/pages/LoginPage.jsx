@@ -206,10 +206,22 @@ const maskEmail = (v = "") => {
 function GoogleIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-      <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
-      <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z" />
-      <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
     </svg>
   );
 }
@@ -353,13 +365,68 @@ export default function LoginPage() {
         fail(res.message || "ចូលមិនបានជោគជ័យ សូមព្យាយាមម្តងទៀត");
       }
     } catch (err) {
-      fail(err?.response?.data?.message || err.message || "មានបញ្ហាបណ្តាញ ឬម៉ាស៊ីនមេ");
+      fail(
+        err?.response?.data?.message ||
+          err.message ||
+          "មានបញ្ហាបណ្តាញ ឬម៉ាស៊ីនមេ",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   /* ---------- google login ---------- */
+  // const handleGoogleLogin = () => {
+  //   setErrorMsg("");
+  //   setInfoMsg("");
+
+  //   if (!GOOGLE_CLIENT_ID) {
+  //     fail("មិនទាន់បានកំណត់ VITE_GOOGLE_CLIENT_ID នៅក្នុង .env ទេ");
+  //     return;
+  //   }
+  //   if (!window.google?.accounts?.oauth2) {
+  //     fail("កំពុងផ្ទុកសេវាកម្ម Google សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិច...");
+  //     return;
+  //   }
+
+  //   setGoogleLoading(true);
+
+  //   const tokenClient = window.google.accounts.oauth2.initTokenClient({
+  //     client_id: GOOGLE_CLIENT_ID,
+  //     scope: "openid email profile",
+  //     callback: async (tokenResponse) => {
+  //       if (tokenResponse.error || !tokenResponse.access_token) {
+  //         setGoogleLoading(false);
+  //         fail("ការចូលជាមួយ Google ត្រូវបានបោះបង់");
+  //         return;
+  //       }
+
+  //       try {
+  //         const res = await loginWithGoogle(tokenResponse.access_token);
+
+  //         if (res.require_otp) {
+  //           enterOtpStep(res, "");
+  //           return;
+  //         }
+  //         if (res.success || res.token) {
+  //           finishLogin(700);
+  //         } else {
+  //           fail(res.message || "មិនអាចចូលប្រើជាមួយគណនី Google បានទេ");
+  //         }
+  //       } catch (err) {
+  //         fail(err?.response?.data?.message || err.message || "មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់គណនី Google");
+  //       } finally {
+  //         setGoogleLoading(false);
+  //       }
+  //     },
+  //     error_callback: () => {
+  //       setGoogleLoading(false);
+  //     },
+  //   });
+
+  //   tokenClient.requestAccessToken();
+  // };
+
   const handleGoogleLogin = () => {
     setErrorMsg("");
     setInfoMsg("");
@@ -368,49 +435,84 @@ export default function LoginPage() {
       fail("មិនទាន់បានកំណត់ VITE_GOOGLE_CLIENT_ID នៅក្នុង .env ទេ");
       return;
     }
+
+    const redirectToGoogleAuth = () => {
+      const state = crypto.randomUUID?.() || String(Date.now());
+      sessionStorage.setItem("google_oauth_state", state);
+
+      const redirectUri = `${window.location.origin}/auth/google/callback`;
+      const params = new URLSearchParams({
+        client_id: GOOGLE_CLIENT_ID,
+        redirect_uri: redirectUri,
+        response_type: "code", // ឬ "token" បើ backend រំពឹង access_token
+        scope: "openid email profile",
+        prompt: "select_account",
+        state,
+      });
+
+      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+    };
+
+    // បើ GIS មិនទាន់ផ្ទុក ឬ browser ប្លុក popup -> fallback ទៅ redirect
     if (!window.google?.accounts?.oauth2) {
-      fail("កំពុងផ្ទុកសេវាកម្ម Google សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិច...");
+      redirectToGoogleAuth();
       return;
     }
 
     setGoogleLoading(true);
 
-    const tokenClient = window.google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID,
-      scope: "openid email profile",
-      callback: async (tokenResponse) => {
-        if (tokenResponse.error || !tokenResponse.access_token) {
-          setGoogleLoading(false);
-          fail("ការចូលជាមួយ Google ត្រូវបានបោះបង់");
-          return;
-        }
-
-        try {
-          const res = await loginWithGoogle(tokenResponse.access_token);
-
-          if (res.require_otp) {
-            enterOtpStep(res, "");
+    try {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "openid email profile",
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error || !tokenResponse.access_token) {
+            setGoogleLoading(false);
+            fail("ការចូលជាមួយ Google ត្រូវបានបោះបង់");
             return;
           }
-          if (res.success || res.token) {
-            finishLogin(700);
-          } else {
-            fail(res.message || "មិនអាចចូលប្រើជាមួយគណនី Google បានទេ");
+
+          try {
+            const res = await loginWithGoogle(tokenResponse.access_token);
+            if (res.require_otp) {
+              enterOtpStep(res, "");
+              return;
+            }
+            if (res.success || res.token) {
+              finishLogin(700);
+            } else {
+              fail(res.message || "មិនអាចចូលប្រើជាមួយគណនី Google បានទេ");
+            }
+          } catch (err) {
+            fail(
+              err?.response?.data?.message ||
+                err.message ||
+                "មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់គណនី Google",
+            );
+          } finally {
+            setGoogleLoading(false);
           }
-        } catch (err) {
-          fail(err?.response?.data?.message || err.message || "មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់គណនី Google");
-        } finally {
+        },
+        error_callback: (err) => {
           setGoogleLoading(false);
-        }
-      },
-      error_callback: () => {
-        setGoogleLoading(false);
-      },
-    });
+          // បើ popup ត្រូវបានប្លុក ឬបិទដោយ browser -> redirect ជំនួស
+          if (
+            err?.type === "popup_failed_to_open" ||
+            err?.type === "popup_closed"
+          ) {
+            redirectToGoogleAuth();
+            return;
+          }
+          fail(err?.message || "មិនអាចបើកផ្ទាំង Google Sign-In បានទេ");
+        },
+      });
 
-    tokenClient.requestAccessToken();
+      tokenClient.requestAccessToken();
+    } catch {
+      setGoogleLoading(false);
+      redirectToGoogleAuth();
+    }
   };
-
   /* ---------- OTP ---------- */
   const submitOtp = async (code) => {
     if (loading || success) return;
@@ -433,7 +535,11 @@ export default function LoginPage() {
         setTimeout(() => otpInputRefs.current[0]?.focus(), 50);
       }
     } catch (err) {
-      fail(err?.response?.data?.message || err.message || "លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតកំណត់");
+      fail(
+        err?.response?.data?.message ||
+          err.message ||
+          "លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតកំណត់",
+      );
       setOtpValues(emptyOtp());
       setTimeout(() => otpInputRefs.current[0]?.focus(), 50);
     } finally {
@@ -448,7 +554,8 @@ export default function LoginPage() {
 
   const fillOtp = (digits, from = 0) => {
     const next = [...otpValues];
-    for (let i = 0; i < digits.length && from + i < OTP_LEN; i += 1) next[from + i] = digits[i];
+    for (let i = 0; i < digits.length && from + i < OTP_LEN; i += 1)
+      next[from + i] = digits[i];
     setOtpValues(next);
     setErrorMsg("");
     const focusAt = Math.min(from + digits.length, OTP_LEN - 1);
@@ -464,7 +571,10 @@ export default function LoginPage() {
       setOtpValues(next);
       return;
     }
-    fillOtp(digits.length > 1 ? digits : digits.slice(-1), digits.length > 1 && index === 0 ? 0 : index);
+    fillOtp(
+      digits.length > 1 ? digits : digits.slice(-1),
+      digits.length > 1 && index === 0 ? 0 : index,
+    );
   };
 
   const handleOtpKeyDown = (e, index) => {
@@ -487,7 +597,10 @@ export default function LoginPage() {
 
   const handleOtpPaste = (e) => {
     e.preventDefault();
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, OTP_LEN);
+    const digits = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, OTP_LEN);
     if (digits) fillOtp(digits, 0);
   };
 
@@ -503,7 +616,11 @@ export default function LoginPage() {
       setCooldown(RESEND_COOLDOWN);
       setTimeout(() => otpInputRefs.current[0]?.focus(), 80);
     } catch (err) {
-      fail(err?.response?.data?.message || err.message || "មិនអាចផ្ញើ OTP ម្ដងទៀតបានទេ");
+      fail(
+        err?.response?.data?.message ||
+          err.message ||
+          "មិនអាចផ្ញើ OTP ម្ដងទៀតបានទេ",
+      );
     } finally {
       setResending(false);
     }
@@ -541,7 +658,10 @@ export default function LoginPage() {
               <br />
               ស្គាល់ស្តុកឲ្យច្បាស់
             </h1>
-            <p>ការបញ្ជាទិញ វិក្កយបត្រ ស្តុក និងរបាយការណ៍ សម្រាប់ហាងរបស់អ្នក ក្នុងកន្លែងតែមួយ។</p>
+            <p>
+              ការបញ្ជាទិញ វិក្កយបត្រ ស្តុក និងរបាយការណ៍ សម្រាប់ហាងរបស់អ្នក
+              ក្នុងកន្លែងតែមួយ។
+            </p>
 
             <div className="lg-chips">
               <span className="lg-chip" style={{ "--i": 0 }}>
@@ -577,13 +697,24 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="lg-foot">© {new Date().getFullYear()} POS &amp; Inventory</div>
+          <div className="lg-foot">
+            © {new Date().getFullYear()} POS &amp; Inventory
+          </div>
         </aside>
 
         {/* Form */}
         <main className="lg-side">
-          <form className="lg-card" onSubmit={otpStep ? handleVerifyOtp : handleLogin} noValidate={otpStep}>
-            <div className={`lg-shake${shake ? " on" : ""}`} onAnimationEnd={(e) => e.animationName === "lg-shake" && setShake(false)}>
+          <form
+            className="lg-card"
+            onSubmit={otpStep ? handleVerifyOtp : handleLogin}
+            noValidate={otpStep}
+          >
+            <div
+              className={`lg-shake${shake ? " on" : ""}`}
+              onAnimationEnd={(e) =>
+                e.animationName === "lg-shake" && setShake(false)
+              }
+            >
               <div className="lg-mlogo lg-in" style={{ "--d": 0 }}>
                 <div className="lg-logo">P</div>
                 POS &amp; Inventory
@@ -598,7 +729,8 @@ export default function LoginPage() {
                     ផ្ទៀងផ្ទាត់ OTP
                   </h2>
                   <p className="lg-sub lg-in" style={{ "--d": 1 }}>
-                    យើងបានផ្ញើលេខកូដ {OTP_LEN} ខ្ទង់ទៅកាន់ <b>{maskEmail(otpEmail || email)}</b>
+                    យើងបានផ្ញើលេខកូដ {OTP_LEN} ខ្ទង់ទៅកាន់{" "}
+                    <b>{maskEmail(otpEmail || email)}</b>
                   </p>
 
                   {errorMsg && (
@@ -616,10 +748,17 @@ export default function LoginPage() {
 
                   <div className="lg-field lg-in" style={{ "--d": 2 }}>
                     <label id="lg-otp-label">លេខកូដ OTP</label>
-                    <div className={`lg-otp ${otpState}`} role="group" aria-labelledby="lg-otp-label" onPaste={handleOtpPaste}>
+                    <div
+                      className={`lg-otp ${otpState}`}
+                      role="group"
+                      aria-labelledby="lg-otp-label"
+                      onPaste={handleOtpPaste}
+                    >
                       {otpValues.map((digit, idx) => (
                         <React.Fragment key={idx}>
-                          {idx === OTP_LEN / 2 && <span className="lg-otp-dash" aria-hidden="true" />}
+                          {idx === OTP_LEN / 2 && (
+                            <span className="lg-otp-dash" aria-hidden="true" />
+                          )}
                           <input
                             ref={(el) => {
                               otpInputRefs.current[idx] = el;
@@ -639,10 +778,17 @@ export default function LoginPage() {
                         </React.Fragment>
                       ))}
                     </div>
-                    <p className="lg-otp-hint">អាចបិទភ្ជាប់ (Paste) លេខកូដទាំង {OTP_LEN} ខ្ទង់ម្តងបាន</p>
+                    <p className="lg-otp-hint">
+                      អាចបិទភ្ជាប់ (Paste) លេខកូដទាំង {OTP_LEN} ខ្ទង់ម្តងបាន
+                    </p>
                   </div>
 
-                  <button type="submit" className={`lg-btn lg-in ${btnState}`} style={{ "--d": 3 }} disabled={loading || success}>
+                  <button
+                    type="submit"
+                    className={`lg-btn lg-in ${btnState}`}
+                    style={{ "--d": 3 }}
+                    disabled={loading || success}
+                  >
                     {success ? (
                       <>
                         <Check size={19} strokeWidth={3} />
@@ -658,12 +804,29 @@ export default function LoginPage() {
                     )}
                   </button>
 
-                  <div className="lg-opts lg-in" style={{ "--d": 4, marginTop: 18 }}>
-                    <button type="button" className="lg-link" onClick={backToLogin} disabled={loading || success}>
+                  <div
+                    className="lg-opts lg-in"
+                    style={{ "--d": 4, marginTop: 18 }}
+                  >
+                    <button
+                      type="button"
+                      className="lg-link"
+                      onClick={backToLogin}
+                      disabled={loading || success}
+                    >
                       ← ត្រឡប់ក្រោយ
                     </button>
-                    <button type="button" className="lg-link" onClick={handleResendOtp} disabled={resending || loading || success || cooldown > 0}>
-                      {resending ? "កំពុងផ្ញើ..." : cooldown > 0 ? `ផ្ញើ OTP ម្ដងទៀត (${cooldown}s)` : "ផ្ញើ OTP ម្ដងទៀត"}
+                    <button
+                      type="button"
+                      className="lg-link"
+                      onClick={handleResendOtp}
+                      disabled={resending || loading || success || cooldown > 0}
+                    >
+                      {resending
+                        ? "កំពុងផ្ញើ..."
+                        : cooldown > 0
+                          ? `ផ្ញើ OTP ម្ដងទៀត (${cooldown}s)`
+                          : "ផ្ញើ OTP ម្ដងទៀត"}
                     </button>
                   </div>
                 </div>
@@ -684,7 +847,9 @@ export default function LoginPage() {
                   )}
 
                   <div className="lg-field lg-in" style={{ "--d": 2 }}>
-                    <label htmlFor="lg-email">អ៊ីមែល ឬ ឈ្មោះអ្នកប្រើប្រាស់</label>
+                    <label htmlFor="lg-email">
+                      អ៊ីមែល ឬ ឈ្មោះអ្នកប្រើប្រាស់
+                    </label>
                     <div className="lg-input">
                       <Mail size={18} />
                       <input
@@ -709,8 +874,12 @@ export default function LoginPage() {
                         autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        onKeyDown={(e) => setCaps(Boolean(e.getModifierState?.("CapsLock")))}
-                        onKeyUp={(e) => setCaps(Boolean(e.getModifierState?.("CapsLock")))}
+                        onKeyDown={(e) =>
+                          setCaps(Boolean(e.getModifierState?.("CapsLock")))
+                        }
+                        onKeyUp={(e) =>
+                          setCaps(Boolean(e.getModifierState?.("CapsLock")))
+                        }
                         onBlur={() => setCaps(false)}
                         required
                         placeholder="••••••••"
@@ -719,9 +888,17 @@ export default function LoginPage() {
                         type="button"
                         className="lg-eye"
                         onClick={() => setShowPassword((s) => !s)}
-                        aria-label={showPassword ? "លាក់ពាក្យសម្ងាត់" : "បង្ហាញពាក្យសម្ងាត់"}
+                        aria-label={
+                          showPassword
+                            ? "លាក់ពាក្យសម្ងាត់"
+                            : "បង្ហាញពាក្យសម្ងាត់"
+                        }
                       >
-                        {showPassword ? <EyeOff key="off" size={18} /> : <Eye key="on" size={18} />}
+                        {showPassword ? (
+                          <EyeOff key="off" size={18} />
+                        ) : (
+                          <Eye key="on" size={18} />
+                        )}
                       </button>
                     </div>
                     {caps && (
@@ -733,7 +910,11 @@ export default function LoginPage() {
 
                   <div className="lg-opts lg-in" style={{ "--d": 4 }}>
                     <label className="lg-check">
-                      <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        checked={remember}
+                        onChange={(e) => setRemember(e.target.checked)}
+                      />
                       <span className="lg-box">
                         <Check size={12} strokeWidth={3.5} />
                       </span>
@@ -744,7 +925,12 @@ export default function LoginPage() {
                     </Link>
                   </div>
 
-                  <button type="submit" className={`lg-btn lg-in ${btnState}`} style={{ "--d": 5 }} disabled={loading || googleLoading || success}>
+                  <button
+                    type="submit"
+                    className={`lg-btn lg-in ${btnState}`}
+                    style={{ "--d": 5 }}
+                    disabled={loading || googleLoading || success}
+                  >
                     {success ? (
                       <>
                         <Check size={19} strokeWidth={3} />
@@ -764,7 +950,13 @@ export default function LoginPage() {
                     ឬ
                   </div>
 
-                  <button type="button" className="lg-gbtn lg-in" style={{ "--d": 6 }} onClick={handleGoogleLogin} disabled={loading || googleLoading || success}>
+                  <button
+                    type="button"
+                    className="lg-gbtn lg-in"
+                    style={{ "--d": 6 }}
+                    onClick={handleGoogleLogin}
+                    disabled={loading || googleLoading || success}
+                  >
                     {googleLoading ? (
                       <>
                         <Loader2 size={18} className="lg-spin" />
