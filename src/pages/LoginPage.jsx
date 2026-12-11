@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import {
   loginUser,
-  loginWithGoogle,
   verifyLoginOtp,
   resendLoginOtp,
 } from "../services/authService";
@@ -291,11 +290,17 @@ export default function LoginPage() {
   const redirectTimer = useRef(null);
   const total = useCountUp(9);
 
-  // ពិនិត្យមើលបើ Redirect មកពី Session / Token Expire
+  // ពិនិត្យមើលបើ Redirect មកពី Session / Token Expire ឬ Google OAuth error
   useEffect(() => {
     const reason = searchParams.get("reason");
+    const oauthErr = searchParams.get("oauth_error");
     if (reason === "expired" || reason === "session_expired") {
       setErrorMsg("Session របស់អ្នកបានផុតកំណត់ហើយ សូម Login ម្ដងទៀត។");
+      setInfoMsg("");
+      setShake(true);
+      setSearchParams({}, { replace: true });
+    } else if (oauthErr) {
+      setErrorMsg(decodeURIComponent(oauthErr));
       setInfoMsg("");
       setShake(true);
       setSearchParams({}, { replace: true });
@@ -309,16 +314,6 @@ export default function LoginPage() {
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [cooldown]);
-
-  useEffect(() => {
-    if (document.getElementById("google-gsi-script")) return;
-    const script = document.createElement("script");
-    script.id = "google-gsi-script";
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
-    document.body.appendChild(script);
-  }, []);
 
   const fail = (msg) => {
     setErrorMsg(msg);
@@ -375,58 +370,7 @@ export default function LoginPage() {
     }
   };
 
-  /* ---------- google login ---------- */
-  // const handleGoogleLogin = () => {
-  //   setErrorMsg("");
-  //   setInfoMsg("");
-
-  //   if (!GOOGLE_CLIENT_ID) {
-  //     fail("មិនទាន់បានកំណត់ VITE_GOOGLE_CLIENT_ID នៅក្នុង .env ទេ");
-  //     return;
-  //   }
-  //   if (!window.google?.accounts?.oauth2) {
-  //     fail("កំពុងផ្ទុកសេវាកម្ម Google សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិច...");
-  //     return;
-  //   }
-
-  //   setGoogleLoading(true);
-
-  //   const tokenClient = window.google.accounts.oauth2.initTokenClient({
-  //     client_id: GOOGLE_CLIENT_ID,
-  //     scope: "openid email profile",
-  //     callback: async (tokenResponse) => {
-  //       if (tokenResponse.error || !tokenResponse.access_token) {
-  //         setGoogleLoading(false);
-  //         fail("ការចូលជាមួយ Google ត្រូវបានបោះបង់");
-  //         return;
-  //       }
-
-  //       try {
-  //         const res = await loginWithGoogle(tokenResponse.access_token);
-
-  //         if (res.require_otp) {
-  //           enterOtpStep(res, "");
-  //           return;
-  //         }
-  //         if (res.success || res.token) {
-  //           finishLogin(700);
-  //         } else {
-  //           fail(res.message || "មិនអាចចូលប្រើជាមួយគណនី Google បានទេ");
-  //         }
-  //       } catch (err) {
-  //         fail(err?.response?.data?.message || err.message || "មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់គណនី Google");
-  //       } finally {
-  //         setGoogleLoading(false);
-  //       }
-  //     },
-  //     error_callback: () => {
-  //       setGoogleLoading(false);
-  //     },
-  //   });
-
-  //   tokenClient.requestAccessToken();
-  // };
-
+  /* ---------- google login (redirect flow - no popup) ---------- */
   const handleGoogleLogin = () => {
     setErrorMsg("");
     setInfoMsg("");
@@ -438,8 +382,15 @@ export default function LoginPage() {
 
     setGoogleLoading(true);
 
-    const state = crypto.randomUUID?.() || String(Date.now());
-    sessionStorage.setItem("google_oauth_state", state);
+    const state =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now());
+    try {
+      sessionStorage.setItem("google_oauth_state", state);
+    } catch {
+      // ignore storage error
+    }
 
     const redirectUri = `${window.location.origin}/auth/google/callback`;
     const params = new URLSearchParams({
@@ -762,7 +713,9 @@ export default function LoginPage() {
                       type="button"
                       className="lg-link"
                       onClick={handleResendOtp}
-                      disabled={resending || loading || success || cooldown > 0}
+                      disabled={
+                        resending || loading || success || cooldown > 0
+                      }
                     >
                       {resending
                         ? "កំពុងផ្ញើ..."
@@ -775,7 +728,7 @@ export default function LoginPage() {
               ) : (
                 <div key="login">
                   <h2 className="lg-in" style={{ "--d": 0 }}>
-                    សូមស្វាគមន៍ត្រឡប់មកវិញ
+                    ស្វាគមន៍ការត្រឡប់មកវិញ
                   </h2>
                   <p className="lg-sub lg-in" style={{ "--d": 1 }}>
                     ចូលគណនីរបស់អ្នក ដើម្បីគ្រប់គ្រងការលក់ និងស្តុក
@@ -787,21 +740,26 @@ export default function LoginPage() {
                       <span>{errorMsg}</span>
                     </div>
                   )}
+                  {infoMsg && !errorMsg && (
+                    <div className="lg-info" role="status">
+                      <ShieldCheck size={17} />
+                      <span>{infoMsg}</span>
+                    </div>
+                  )}
 
                   <div className="lg-field lg-in" style={{ "--d": 2 }}>
-                    <label htmlFor="lg-email">
-                      អ៊ីមែល ឬ ឈ្មោះអ្នកប្រើប្រាស់
-                    </label>
+                    <label htmlFor="lg-email">អ៊ីមែល ឬ ឈ្មោះអ្នកប្រើប្រាស់</label>
                     <div className="lg-input">
                       <Mail size={18} />
                       <input
                         id="lg-email"
                         type="text"
                         autoComplete="username"
+                        placeholder="admin@example.com ឬ ឈ្មោះ"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        disabled={loading || success || googleLoading}
                         required
-                        placeholder="admin@example.com ឬ ឈ្មោះ"
                       />
                     </div>
                   </div>
@@ -814,33 +772,25 @@ export default function LoginPage() {
                         id="lg-password"
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
+                        placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        onKeyDown={(e) =>
-                          setCaps(Boolean(e.getModifierState?.("CapsLock")))
-                        }
                         onKeyUp={(e) =>
-                          setCaps(Boolean(e.getModifierState?.("CapsLock")))
+                          setCaps(e.getModifierState?.("CapsLock") || false)
                         }
-                        onBlur={() => setCaps(false)}
+                        disabled={loading || success || googleLoading}
                         required
-                        placeholder="••••••••"
                       />
                       <button
                         type="button"
                         className="lg-eye"
-                        onClick={() => setShowPassword((s) => !s)}
+                        onClick={() => setShowPassword((v) => !v)}
                         aria-label={
-                          showPassword
-                            ? "លាក់ពាក្យសម្ងាត់"
-                            : "បង្ហាញពាក្យសម្ងាត់"
+                          showPassword ? "លាក់ពាក្យសម្ងាត់" : "បង្ហាញពាក្យសម្ងាត់"
                         }
+                        disabled={loading || success}
                       >
-                        {showPassword ? (
-                          <EyeOff key="off" size={18} />
-                        ) : (
-                          <Eye key="on" size={18} />
-                        )}
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>
                     </div>
                     {caps && (
@@ -856,13 +806,14 @@ export default function LoginPage() {
                         type="checkbox"
                         checked={remember}
                         onChange={(e) => setRemember(e.target.checked)}
+                        disabled={loading || success}
                       />
                       <span className="lg-box">
-                        <Check size={12} strokeWidth={3.5} />
+                        <Check size={13} strokeWidth={3} />
                       </span>
                       ចងចាំខ្ញុំ
                     </label>
-                    <Link to="/forgot-password" className="lg-link">
+                    <Link className="lg-link" to="/forgot-password">
                       ភ្លេចពាក្យសម្ងាត់?
                     </Link>
                   </div>
@@ -871,38 +822,38 @@ export default function LoginPage() {
                     type="submit"
                     className={`lg-btn lg-in ${btnState}`}
                     style={{ "--d": 5 }}
-                    disabled={loading || googleLoading || success}
+                    disabled={loading || success || googleLoading}
                   >
                     {success ? (
                       <>
                         <Check size={19} strokeWidth={3} />
-                        ចូលជោគជ័យ
+                        ចូលប្រើប្រាស់ជោគជ័យ
                       </>
                     ) : loading ? (
                       <>
                         <Loader2 size={18} className="lg-spin" />
-                        កំពុងចូល...
+                        កំពុងចូលប្រើប្រាស់...
                       </>
                     ) : (
                       "ចូលប្រើប្រាស់"
                     )}
                   </button>
 
-                  <div className="lg-div lg-in" style={{ "--d": 5.5 }}>
+                  <div className="lg-div lg-in" style={{ "--d": 6 }}>
                     ឬ
                   </div>
 
                   <button
                     type="button"
                     className="lg-gbtn lg-in"
-                    style={{ "--d": 6 }}
+                    style={{ "--d": 7 }}
                     onClick={handleGoogleLogin}
-                    disabled={loading || googleLoading || success}
+                    disabled={loading || success || googleLoading}
                   >
                     {googleLoading ? (
                       <>
                         <Loader2 size={18} className="lg-spin" />
-                        កំពុងភ្ជាប់ជាមួយ Google...
+                        កំពុងបញ្ជូនទៅ Google...
                       </>
                     ) : (
                       <>
@@ -912,9 +863,9 @@ export default function LoginPage() {
                     )}
                   </button>
 
-                  <p className="lg-signup lg-in" style={{ "--d": 6.5 }}>
+                  <p className="lg-signup lg-in" style={{ "--d": 8 }}>
                     មិនទាន់មានគណនី?
-                    <Link to="/register" className="lg-link">
+                    <Link className="lg-link" to="/register">
                       ចុះឈ្មោះ
                     </Link>
                   </p>

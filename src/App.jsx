@@ -372,6 +372,7 @@ export default function App() {
           }
         />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="/profile/profilepage" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
