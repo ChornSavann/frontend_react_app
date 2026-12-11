@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://168.144.102.58/api/:path*"
+      "destination": "https://134.209.101.7.nip.io/api/:path*"
     },
     {
       "source": "/(.*)",
