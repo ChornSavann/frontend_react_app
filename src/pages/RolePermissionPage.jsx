@@ -1,15 +1,31 @@
 // src/pages/RolePermissionPage.jsx
-import React, { useEffect, useState, useMemo } from 'react';
-import { ShieldCheck, Lock, Gauge, ShieldOff, Search, RefreshCw, Plus, Eye, Pencil, Trash2, X } from 'lucide-react';
-import { listRoles, deleteRole, listPermissions } from '../services/rolePermissionService';
-import Layout from '../components/Layout';
-import CreateRoleModal from './roles/CreateRoleModal';
-import EditRoleModal from './roles/EditRoleModal';
-import ViewRoleModal from './roles/ViewRoleModal';
-import PermissionListModal from './roles/PermissionListModal';
-import ConfirmDeleteModal from './brands/ConfirmDeleteModal';
-import ToastrContainer, { toastr } from '../components/Toastr';
-import { useTranslation } from '../utils/translations';
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  ShieldCheck,
+  Lock,
+  Gauge,
+  ShieldOff,
+  Search,
+  RefreshCw,
+  Plus,
+  Eye,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  listRoles,
+  deleteRole,
+  listPermissions,
+} from "../services/rolePermissionService";
+import Layout from "../components/Layout";
+import CreateRoleModal from "./roles/CreateRoleModal";
+import EditRoleModal from "./roles/EditRoleModal";
+import ViewRoleModal from "./roles/ViewRoleModal";
+import PermissionListModal from "./roles/PermissionListModal";
+import ConfirmDeleteModal from "./brands/ConfirmDeleteModal";
+import ToastrContainer, { toastr } from "../components/Toastr";
+import { useTranslation } from "../utils/translations";
 
 const css = `
 .ro { --ink:#0f1f1d; --muted:#6a8280; --line:#e6eeec; --teal:#0f766e;
@@ -144,20 +160,38 @@ const css = `
 @media (prefers-reduced-motion: reduce) { .ro-meter i, .ro-ghost i { animation: none !important; } .ro-shield { transition: none; } }
 `;
 
-const TONES = [['#e0f4f1', '#0f766e'], ['#e3eeff', '#2563eb'], ['#eee8ff', '#7c3aed'], ['#fff1d6', '#d97706'], ['#fdecea', '#c0392b'], ['#ecf6d8', '#4d7c0f']];
-const toneFor = (s = '') => TONES[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
+const TONES = [
+  ["#e0f4f1", "#0f766e"],
+  ["#e3eeff", "#2563eb"],
+  ["#eee8ff", "#7c3aed"],
+  ["#fff1d6", "#d97706"],
+  ["#fdecea", "#c0392b"],
+  ["#ecf6d8", "#4d7c0f"],
+];
+const toneFor = (s = "") =>
+  TONES[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
 const permsOf = (r) => (Array.isArray(r.permissions) ? r.permissions : []);
 const fmtDate = (value) => {
-  if (!value) return '-';
+  if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
 
 function useCountUp(target, decimals = 0, duration = 1000) {
   const [v, setV] = useState(0);
   useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return undefined; }
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setV(target);
+      return undefined;
+    }
     let raf, start;
     const tick = (t) => {
       if (start === undefined) start = t;
@@ -168,15 +202,26 @@ function useCountUp(target, decimals = 0, duration = 1000) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target, duration]);
-  return v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return v.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 function Tile({ label, target, decimals = 0, icon: Icon, tone, hero, delay }) {
   const shown = useCountUp(target, decimals);
   return (
-    <div className={`ro-tile${hero ? ' hero' : ''}`} style={{ '--d': `${delay}ms` }}>
-      <div className={`ro-chip-i ${tone}`}><Icon size={20} strokeWidth={2} /></div>
-      <div><span>{label}</span><b>{shown}</b></div>
+    <div
+      className={`ro-tile${hero ? " hero" : ""}`}
+      style={{ "--d": `${delay}ms` }}
+    >
+      <div className={`ro-chip-i ${tone}`}>
+        <Icon size={20} strokeWidth={2} />
+      </div>
+      <div>
+        <span>{label}</span>
+        <b>{shown}</b>
+      </div>
     </div>
   );
 }
@@ -188,9 +233,9 @@ export default function RolePermissionPage() {
   const [roles, setRoles] = useState([]);
   const [allPerms, setAllPerms] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [search, setSearch] = useState('');
-  const [sort, setSort] = useState('name');
+  const [errorMsg, setErrorMsg] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("name");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isPermissionListOpen, setIsPermissionListOpen] = useState(false);
@@ -198,7 +243,7 @@ export default function RolePermissionPage() {
   const [editingRole, setEditingRole] = useState(null);
   const [deletingRole, setDeletingRole] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     fetchRoles();
@@ -207,14 +252,20 @@ export default function RolePermissionPage() {
   const fetchRoles = async () => {
     try {
       setLoading(true);
-      setErrorMsg('');
-      const [res, permRes] = await Promise.all([listRoles(), listPermissions().catch(() => [])]);
+      setErrorMsg("");
+      const [res, permRes] = await Promise.all([
+        listRoles(),
+        listPermissions().catch(() => []),
+      ]);
       const items = res?.data || res?.roles || (Array.isArray(res) ? res : []);
-      const perms = permRes?.data || permRes?.permissions || (Array.isArray(permRes) ? permRes : []);
+      const perms =
+        permRes?.data ||
+        permRes?.permissions ||
+        (Array.isArray(permRes) ? permRes : []);
       setRoles(Array.isArray(items) ? items : []);
       setAllPerms(Array.isArray(perms) ? perms : []);
     } catch (error) {
-      console.error('Error fetching roles:', error);
+      console.error("Error fetching roles:", error);
       const msg = error.message || tro.fetchError;
       setErrorMsg(msg);
       toastr.error(tro.toastErrorTitle, msg);
@@ -223,13 +274,16 @@ export default function RolePermissionPage() {
     }
   };
 
-  const askDelete = (r) => { setDeleteError(''); setDeletingRole(r); };
+  const askDelete = (r) => {
+    setDeleteError("");
+    setDeletingRole(r);
+  };
 
   const handleConfirmDelete = async () => {
     if (!deletingRole?.id) return;
     try {
       setIsDeleting(true);
-      setDeleteError('');
+      setDeleteError("");
       await deleteRole(deletingRole.id);
       setDeletingRole(null);
       toastr.success(tro.toastDeleteSuccessTitle, tro.toastDeleteSuccessMsg);
@@ -245,13 +299,25 @@ export default function RolePermissionPage() {
 
   const stats = useMemo(() => {
     const assigned = roles.reduce((s, r) => s + permsOf(r).length, 0);
-    const totalPerms = allPerms.length || new Set(roles.flatMap((r) => permsOf(r).map((p) => p.id))).size;
-    return { roles: roles.length, totalPerms, avg: roles.length ? assigned / roles.length : 0, empty: roles.filter((r) => permsOf(r).length === 0).length };
+    const totalPerms =
+      allPerms.length ||
+      new Set(roles.flatMap((r) => permsOf(r).map((p) => p.id))).size;
+    return {
+      roles: roles.length,
+      totalPerms,
+      avg: roles.length ? assigned / roles.length : 0,
+      empty: roles.filter((r) => permsOf(r).length === 0).length,
+    };
   }, [roles, allPerms]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = roles.filter((r) => !q || r.name?.toLowerCase().includes(q) || permsOf(r).some((p) => p.name?.toLowerCase().includes(q)));
+    const list = roles.filter(
+      (r) =>
+        !q ||
+        r.name?.toLowerCase().includes(q) ||
+        permsOf(r).some((p) => p.name?.toLowerCase().includes(q)),
+    );
     const by = {
       name: (a, b) => String(a.name).localeCompare(String(b.name)),
       perms: (a, b) => permsOf(b).length - permsOf(a).length,
@@ -271,19 +337,68 @@ export default function RolePermissionPage() {
             <p>{tro.subHeading}</p>
           </div>
           <div className="ro-actions">
-            <button className="ro-btn primary" onClick={() => setIsCreateOpen(true)}><Plus size={16} /> {tro.addNew}</button>
-            <button className="ro-btn" onClick={() => setIsPermissionListOpen(true)}><Lock size={16} /> {tro.managePerms}</button>
-            <button className="ro-btn icon" onClick={fetchRoles} disabled={loading} aria-label={tro.refresh} title={tro.refresh}><RefreshCw size={16} className={loading ? 'ro-spin' : ''} /></button>
+            <button
+              className="ro-btn primary"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus size={16} /> {tro.addNew}
+            </button>
+            <button
+              className="ro-btn"
+              onClick={() => setIsPermissionListOpen(true)}
+            >
+              <Lock size={16} /> {tro.managePerms}
+            </button>
+            <button
+              className="ro-btn icon"
+              onClick={fetchRoles}
+              disabled={loading}
+              aria-label={tro.refresh}
+              title={tro.refresh}
+            >
+              <RefreshCw size={16} className={loading ? "ro-spin" : ""} />
+            </button>
           </div>
         </div>
 
-        {errorMsg && <div className="ro-err" role="alert"><span>{errorMsg}</span><button onClick={fetchRoles}>{tro.tryAgain}</button></div>}
+        {errorMsg && (
+          <div className="ro-err" role="alert">
+            <span>{errorMsg}</span>
+            <button onClick={fetchRoles}>{tro.tryAgain}</button>
+          </div>
+        )}
 
         <div className="ro-tiles">
-          <Tile label={tro.tileTotalRoles} target={stats.roles} icon={ShieldCheck} tone="t-dark" hero delay={0} />
-          <Tile label={tro.tileSystemPerms} target={stats.totalPerms} icon={Lock} tone="t-blue" delay={70} />
-          <Tile label={tro.tileAvgPerms} target={stats.avg} decimals={1} icon={Gauge} tone="t-green" delay={140} />
-          <Tile label={tro.tileEmptyRoles} target={stats.empty} icon={ShieldOff} tone="t-amber" delay={210} />
+          <Tile
+            label={tro.tileTotalRoles}
+            target={stats.roles}
+            icon={ShieldCheck}
+            tone="t-dark"
+            hero
+            delay={0}
+          />
+          <Tile
+            label={tro.tileSystemPerms}
+            target={stats.totalPerms}
+            icon={Lock}
+            tone="t-blue"
+            delay={70}
+          />
+          <Tile
+            label={tro.tileAvgPerms}
+            target={stats.avg}
+            decimals={1}
+            icon={Gauge}
+            tone="t-green"
+            delay={140}
+          />
+          <Tile
+            label={tro.tileEmptyRoles}
+            target={stats.empty}
+            icon={ShieldOff}
+            tone="t-amber"
+            delay={210}
+          />
         </div>
 
         <section className="ro-panel">
@@ -291,12 +406,30 @@ export default function RolePermissionPage() {
             <div className="ro-left">
               <div className="ro-search">
                 <Search size={16} />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tro.searchPlaceholder} aria-label="Search roles" />
-                {search && <button className="ro-x" onClick={() => setSearch('')} aria-label={tro.clearSearch}><X size={15} /></button>}
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={tro.searchPlaceholder}
+                  aria-label="Search roles"
+                />
+                {search && (
+                  <button
+                    className="ro-x"
+                    onClick={() => setSearch("")}
+                    aria-label={tro.clearSearch}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
               </div>
             </div>
             <div className="ro-right">
-              <select className="ro-select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort roles">
+              <select
+                className="ro-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                aria-label="Sort roles"
+              >
                 <option value="name">{tro.sortName}</option>
                 <option value="perms">{tro.sortPerms}</option>
                 <option value="newest">{tro.sortNewest}</option>
@@ -305,7 +438,15 @@ export default function RolePermissionPage() {
           </div>
 
           {loading ? (
-            <div className="ro-cards">{[0, 1, 2].map((i) => <div className="ro-card ro-ghost" key={i}><i /><i /><i /></div>)}</div>
+            <div className="ro-cards">
+              {[0, 1, 2].map((i) => (
+                <div className="ro-card ro-ghost" key={i}>
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              ))}
+            </div>
           ) : visible.length === 0 ? (
             <div className="ro-empty">
               <b>{roles.length === 0 ? tro.emptyNoData : tro.emptyNoResult}</b>
@@ -316,29 +457,99 @@ export default function RolePermissionPage() {
               {visible.map((r, i) => {
                 const perms = permsOf(r);
                 const [bg, fg] = toneFor(r.name);
-                const pct = allPerms.length ? Math.min(100, (perms.length / allPerms.length) * 100) : 0;
+                const pct = allPerms.length
+                  ? Math.min(100, (perms.length / allPerms.length) * 100)
+                  : 0;
                 return (
-                  <div className="ro-card" key={r.id ?? i} style={{ '--i': i }}>
+                  <div className="ro-card" key={r.id ?? i} style={{ "--i": i }}>
                     <div className="ro-cbody">
-                      <div className="ro-chead" onClick={() => setViewingRole(r)}>
-                        <span className="ro-shield" style={{ background: bg, color: fg }}><ShieldCheck size={20} /></span>
-                        <div style={{ minWidth: 0 }}><b>{r.name}</b><span className="ro-sub">ID #{r.id} · {fmtDate(r.created_at)}</span></div>
+                      <div
+                        className="ro-chead"
+                        onClick={() => setViewingRole(r)}
+                      >
+                        <span
+                          className="ro-shield"
+                          style={{ background: bg, color: fg }}
+                        >
+                          <ShieldCheck size={20} />
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <b>{r.name}</b>
+                          <span className="ro-sub">
+                            ID #{r.id} · {fmtDate(r.created_at)}
+                          </span>
+                        </div>
                       </div>
                       <div>
-                        <div className="ro-cov"><span>{perms.length}{allPerms.length ? ` / ${allPerms.length}` : ''} {tro.permissionsLabel}</span>{allPerms.length > 0 && <em>{pct.toFixed(0)}%</em>}</div>
-                        {allPerms.length > 0 && <div className="ro-meter"><i style={{ transform: `scaleX(${pct / 100})`, background: fg, animationDelay: `${i * 60 + 200}ms` }} /></div>}
+                        <div className="ro-cov">
+                          <span>
+                            {perms.length}
+                            {allPerms.length
+                              ? ` / ${allPerms.length}`
+                              : ""}{" "}
+                            {tro.permissionsLabel}
+                          </span>
+                          {allPerms.length > 0 && <em>{pct.toFixed(0)}%</em>}
+                        </div>
+                        {allPerms.length > 0 && (
+                          <div className="ro-meter">
+                            <i
+                              style={{
+                                transform: `scaleX(${pct / 100})`,
+                                background: fg,
+                                animationDelay: `${i * 60 + 200}ms`,
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
                       <div className="ro-chips">
-                        {perms.length === 0 ? <span className="ro-none">{tro.noPermissions}</span> : perms.slice(0, 5).map((p) => <span className="ro-chip" key={p.id}>{p.name}</span>)}
-                        {perms.length > 5 && <span className="ro-more">+{perms.length - 5}</span>}
+                        {perms.length === 0 ? (
+                          <span className="ro-none">{tro.noPermissions}</span>
+                        ) : (
+                          perms.slice(0, 5).map((p) => (
+                            <span className="ro-chip" key={p.id}>
+                              {p.name}
+                            </span>
+                          ))
+                        )}
+                        {perms.length > 5 && (
+                          <span className="ro-more">+{perms.length - 5}</span>
+                        )}
                       </div>
                     </div>
                     <div className="ro-cfoot">
-                      <button className="ro-link" onClick={() => setViewingRole(r)}>{tro.viewPermissions}</button>
+                      <button
+                        className="ro-link"
+                        onClick={() => setViewingRole(r)}
+                      >
+                        {tro.viewPermissions}
+                      </button>
                       <div className="ro-acts">
-                        <button className="ro-ib v" onClick={() => setViewingRole(r)} aria-label="View role" title={tro.viewTitle}><Eye size={15} /></button>
-                        <button className="ro-ib e" onClick={() => setEditingRole(r)} aria-label="Edit role" title={tro.editTitle}><Pencil size={15} /></button>
-                        <button className="ro-ib d" onClick={() => askDelete(r)} aria-label="Delete role" title={tro.deleteTitle}><Trash2 size={15} /></button>
+                        <button
+                          className="ro-ib v"
+                          onClick={() => setViewingRole(r)}
+                          aria-label="View role"
+                          title={tro.viewTitle}
+                        >
+                          <Eye size={15} />
+                        </button>
+                        <button
+                          className="ro-ib e"
+                          onClick={() => setEditingRole(r)}
+                          aria-label="Edit role"
+                          title={tro.editTitle}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          className="ro-ib d"
+                          onClick={() => askDelete(r)}
+                          aria-label="Delete role"
+                          title={tro.deleteTitle}
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -354,7 +565,10 @@ export default function RolePermissionPage() {
         onClose={() => setIsCreateOpen(false)}
         onSuccess={() => {
           fetchRoles();
-          toastr.success(tro.toastCreateSuccessTitle, tro.toastCreateSuccessMsg);
+          toastr.success(
+            tro.toastCreateSuccessTitle,
+            tro.toastCreateSuccessMsg,
+          );
         }}
       />
       <PermissionListModal
@@ -375,13 +589,21 @@ export default function RolePermissionPage() {
         onClose={() => setEditingRole(null)}
         onSuccess={() => {
           fetchRoles();
-          toastr.success(tro.toastUpdateSuccessTitle, tro.toastUpdateSuccessMsg);
+          toastr.success(
+            tro.toastUpdateSuccessTitle,
+            tro.toastUpdateSuccessMsg,
+          );
         }}
       />
       <ConfirmDeleteModal
         isOpen={Boolean(deletingRole)}
         title={tro.deleteModalTitle}
-        message={<>{tro.deleteModalPrefix} <b>“{deletingRole?.name}”</b> {tro.deleteModalSuffix}</>}
+        message={
+          <>
+            {tro.deleteModalPrefix} <b>“{deletingRole?.name}”</b>{" "}
+            {tro.deleteModalSuffix}
+          </>
+        }
         confirmLabel={tro.deleteModalConfirm}
         busy={isDeleting}
         error={deleteError}

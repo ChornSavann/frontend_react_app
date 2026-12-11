@@ -15,7 +15,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
+  Utensils,
   Truck,
+  Coins,
+  Receipt,
+  CircleDollarSign,
+  Landmark,
 } from "lucide-react";
 import { listproduct } from "../services/productService";
 import { useTranslation } from "../utils/translations";
@@ -27,6 +32,13 @@ const REMEMBER_KEY = "lg_remember_email";
 
 const menus = [
   { key: "dashboard", group: 0, name: "Home", path: "/dashboard", icon: Home },
+  {
+    key: "cashshift",
+    group: 1,
+    name: "Cash Shift",
+    icon: Landmark,
+    subItems: [{ name: "Cashshift", path: "/cashshift" }],
+  },
   {
     key: "sales",
     group: 1,
@@ -53,9 +65,11 @@ const menus = [
     icon: Package,
     subItems: [
       { name: "All Products", path: "/inventory" },
+      { name: "Barcode", path: "/barcode" },
       { name: "Brands", path: "/brands" },
       { name: "Categories", path: "/categories" },
       { name: "Units", path: "/units" },
+
       { name: "Stock Adjustment", path: "/stock-adjustment" },
     ],
   },
@@ -75,6 +89,13 @@ const menus = [
       { name: "All Expenses", path: "/expenses" },
       { name: "Expense Types", path: "/expense-types" },
     ],
+  },
+  {
+    key: "tables",
+    group: 1,
+    name: "Tables",
+    icon: Utensils,
+    subItems: [{ name: "Tables", path: "/tables" }],
   },
   {
     key: "purchase",
@@ -116,7 +137,8 @@ const menus = [
     name: "Reports",
     icon: FileText,
     subItems: [
-      { name: "Dialy Report", path: "/reports" },
+      { name: "Daily Report", path: "/reports" },
+      { name: "Daily Spending", path: "/category-spending" },
       { name: "Sale Report", path: "/reports/sales" },
       { name: "Purchase Report", path: "/reports/purchases" },
       { name: "Customer Report", path: "/reports/customers" },
@@ -131,9 +153,10 @@ const menus = [
     name: "Settings",
     path: "/settings",
     icon: Settings,
-    subItems:[
-      {name:"Auth Log",path:"/auth-logs"},
-    ]
+    subItems: [
+      { name: "Auth Log", path: "/auth-logs" },
+      { name: "Alert Log", path: "/alert-logs" },
+    ],
   },
 ];
 

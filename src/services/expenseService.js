@@ -1,9 +1,6 @@
 // src/services/expenseService.js
 import api from './api';
 
-// ==========================================
-// 🟢 ផ្នែកទី ១៖ ប្រភេទការចំណាយ (Expense Types)
-// ==========================================
 
 export const listExpenseTypes = async () => {
   try {
@@ -41,9 +38,7 @@ export const deleteExpenseType = async (id) => {
   }
 };
 
-// ==========================================
-// 🟢 ផ្នែកទី ២៖ ការចំណាយ (Expenses)
-// ==========================================
+
 
 export const listExpenses = async () => {
   try {

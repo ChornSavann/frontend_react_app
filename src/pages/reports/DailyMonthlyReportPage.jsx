@@ -21,6 +21,7 @@ import {
   Printer,
 } from "lucide-react";
 import Layout from "../../components/Layout";
+import DailyReportInvoiceModal from "../../components/DailyReportInvoiceModal";
 import {
   getDailyReport,
   getMonthlyReport,
@@ -34,10 +35,10 @@ const PAGE_SIZE = 10;
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
 
-.rt, .rt-portal { --ink:#0f3733; --text:#26514b; --muted:#5b7873; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e4f3ee; --line:#e1ece8;
-  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; line-height: 1.6; color-scheme: light; }
-.rt { padding: 28px 32px 44px; font-size: 14px; }
-.rt *, .rt *::before, .rt *::after, .rt-portal, .rt-portal *, .rt-portal *::before, .rt-portal *::after { box-sizing: border-box; }
+.rt { --ink:#0f3733; --text:#26514b; --muted:#5b7873; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e4f3ee; --line:#e1ece8;
+  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; line-height: 1.6; color-scheme: light;
+  padding: 28px 32px 44px; font-size: 14px; }
+.rt *, .rt *::before, .rt *::after { box-sizing: border-box; }
 
 .rt-in { animation: rt-rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 70ms); }
 @keyframes rt-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -206,69 +207,13 @@ select.rt-input { appearance: none; -webkit-appearance: none; padding-right: 38p
 .rt-pg:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .rt-pager span { min-width: 52px; text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); }
 
-/* ---------- invoice sheet (rendered in a portal on <body>) ---------- */
-.rt-ovl { position: fixed; inset: 0; z-index: 2100; display: flex; justify-content: center; align-items: center; padding: 20px;
-  background: rgba(15,55,51,.45); backdrop-filter: blur(4px); animation: rt-ovl .2s ease both; }
-@keyframes rt-ovl { from { opacity: 0; } to { opacity: 1; } }
-.rt-sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 780px; max-height: 92vh; background: #fff; border-radius: 24px; color: var(--ink);
-  box-shadow: 0 30px 70px -20px rgba(15,55,51,.5); animation: rt-pop .32s cubic-bezier(.2,1.2,.4,1) both; overflow: hidden; }
-@keyframes rt-pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-.rt-sheetbody { flex: 1; overflow-y: auto; padding: 30px 34px 10px; }
-.rt-close { all: unset; cursor: pointer; position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
-  background: #eef5f2; color: var(--muted); transition: background .2s, color .2s, transform .2s; }
-.rt-close:hover { background: #fde8e6; color: #b42318; transform: rotate(90deg); }
-.rt-close:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.rt-sheethead { text-align: center; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 2px dashed #cfe0db; }
-.rt-sbadge { display: inline-block; margin-bottom: 8px; padding: 4px 14px; border-radius: 99px; background: linear-gradient(135deg, #25998b, #176f65); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.rt-portal .rt-sheettitle { margin: 0; font-size: 22px; line-height: 1.55; font-weight: 800; color: var(--ink); }
-.rt-sheetno { margin: 2px 0 0; font-size: 14px; color: var(--muted); } .rt-sheetno b { color: var(--teal-d); }
-.rt-info { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
-.rt-infobox { padding: 14px 16px; border-radius: 16px; background: #f3f9f7; font-size: 13px; line-height: 1.7; }
-.rt-infohead { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
-.rt-infoname { font-size: 15.5px; font-weight: 800; color: var(--ink); }
-.rt-infobox p { margin: 0; color: var(--text); } .rt-infobox b { color: var(--ink); }
-.rt-infotype { font-weight: 700; color: #0f6d8f; text-transform: uppercase; }
-.rt-portal .rt-sec { margin: 0 0 10px; font-size: 14.5px; font-weight: 700; color: var(--text); }
-.rt-items { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 20px; }
-.rt-items th { padding: 9px 12px; text-align: left; background: #f3f9f7; color: var(--muted); font-size: 12px; font-weight: 700; }
-.rt-items th:first-child { border-radius: 10px 0 0 10px; } .rt-items th:last-child { border-radius: 0 10px 10px 0; }
-.rt-items td { padding: 10px 12px; border-bottom: 1px solid #eef4f2; }
-.rt-items tbody tr { break-inside: avoid; } .rt-items tbody tr:last-child td { border-bottom: 0; }
-.rt-items .c { text-align: center; } .rt-items .r { text-align: right; font-variant-numeric: tabular-nums; }
-.rt-items .pn { font-weight: 600; color: var(--ink); } .rt-items .qty { font-weight: 800; color: #0f6d8f; } .rt-items .sum { font-weight: 800; color: var(--ink); }
-.rt-items .none { text-align: center; color: var(--muted); padding: 22px; }
-.rt-totals { display: flex; justify-content: flex-end; margin-bottom: 22px; padding-top: 14px; border-top: 1px solid var(--line); break-inside: avoid; }
-.rt-totalbox { width: 290px; font-size: 14px; }
-.rt-trow { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); }
-.rt-trow span:last-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.rt-trow.disc span:last-child { color: #c0392b; } .rt-trow.disc.zero span:last-child { color: var(--muted); }
-.rt-trow.line { padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.rt-grand { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--mint); font-size: 17px; font-weight: 800; color: var(--ink); }
-.rt-grand b { color: var(--teal-d); font-size: 20px; font-variant-numeric: tabular-nums; }
-.rt-sheetfoot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 34px 20px; border-top: 1px solid var(--line); background: #fff; }
-
 @media (max-width: 1100px) { .rt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .rt { padding: 20px 16px 36px; } .rt-tiles { grid-template-columns: 1fr; } .rt .rt-title small { display: block; margin: 0; }
   .rt-fright { margin-left: 0; } .rt-search { width: 100%; } .rt-input { min-width: 140px; }
-  .rt-sheetbody { padding: 24px 18px 8px; } .rt-sheetfoot { padding: 12px 18px 16px; } .rt-info { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rt *, .rt *::before, .rt *::after, .rt-portal *, .rt-ovl, .rt-sheet { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
-
-/* ---------- print: only the invoice (portal), flowing over as many pages as needed ---------- */
-@media print {
-  @page { size: auto; margin: 10mm; }
-  html, body { display: block !important; width: auto !important; min-width: 0 !important; height: auto !important; overflow: visible !important; background: #fff !important; }
-  body > *:not(.rt-portal) { display: none !important; }
-  .rt-portal { display: block !important; width: 100% !important; }
-  .rt-noprint { display: none !important; }
-  .rt-ovl { position: static !important; display: block !important; width: 100% !important; padding: 0 !important; background: none !important; backdrop-filter: none !important; animation: none !important; }
-  .rt-sheet { position: static !important; display: block !important; width: 100% !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border-radius: 0 !important; animation: none !important; }
-  .rt-sheetbody { overflow: visible !important; padding: 0 !important; }
-  .rt-sheet, .rt-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
-  .rt-info { grid-template-columns: 1fr 1fr !important; }
+  .rt *, .rt *::before, .rt *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 `;
 
@@ -442,24 +387,6 @@ export default function DailyMonthlyReportPage() {
     setPrintPending(true);
   };
 
-  useEffect(() => {
-    if (!selectedOrder) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") closeSheet();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedOrder]);
-
-  useEffect(() => {
-    if (!selectedOrder || !printPending) return undefined;
-    const timer = setTimeout(() => {
-      setPrintPending(false);
-      window.print();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [selectedOrder, printPending]);
-
   const today = new Date();
   const todayISO = toLocalISO(today);
   const yesterdayISO = toLocalISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
@@ -569,132 +496,6 @@ export default function DailyMonthlyReportPage() {
     a.click();
     URL.revokeObjectURL(url);
   };
-
-  const orderDetails = Array.isArray(selectedOrder?.details) ? selectedOrder.details : [];
-  const orderDiscount = Number(selectedOrder?.discount_amount || 0);
-
-  const sheet = selectedOrder && (
-    <div className="rt-portal">
-      <div className="rt-ovl" onClick={closeSheet}>
-        <div
-          className="rt-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="rt-sheet-title"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button className="rt-close rt-noprint" onClick={closeSheet} aria-label={tr.closeBtn}>
-            <X size={18} />
-          </button>
-
-          <div className="rt-sheetbody">
-            {/* Header */}
-            <div className="rt-sheethead">
-              <span className="rt-sbadge">Sales Invoice</span>
-              <h2 className="rt-sheettitle" id="rt-sheet-title">
-                {tr.modalTitle}
-              </h2>
-              <p className="rt-sheetno">
-                {tr.modalInvoiceNo} <b>{selectedOrder.order_number || `#${selectedOrder.id}`}</b>
-              </p>
-            </div>
-
-            {/* Info Grid */}
-            <div className="rt-info">
-              <div className="rt-infobox">
-                <h4 className="rt-infohead">{tr.customerInfoTitle}</h4>
-                <p className="rt-infoname">{nameOf(selectedOrder)}</p>
-                <p>
-                  {tr.phoneLabel} <b>{selectedOrder.customer?.phone || "N/A"}</b>
-                </p>
-                <p>{tr.addressLabel} {selectedOrder.customer?.address || "N/A"}</p>
-              </div>
-              <div className="rt-infobox">
-                <h4 className="rt-infohead">{tr.invoiceInfoTitle}</h4>
-                <p>
-                  {tr.dateLabel} <b>{fmtDateTime(selectedOrder.created_at)}</b>
-                </p>
-                <p>
-                  {tr.typeLabel} <span className="rt-infotype">{selectedOrder.order_type || "Dine-in"}</span>
-                </p>
-                <p>
-                  {tr.statusLabel} <StatusBadge status={selectedOrder.status} />
-                </p>
-              </div>
-            </div>
-
-            {/* Items */}
-            <h4 className="rt-sec">{tr.itemsListTitle}</h4>
-            <table className="rt-items">
-              <thead>
-                <tr>
-                  <th style={{ width: 48 }}>{tr.colNo}</th>
-                  <th>{tr.colProductName}</th>
-                  <th className="c">{tr.colQty}</th>
-                  <th className="r">{tr.colUnitPrice}</th>
-                  <th className="r">{tr.colItemTotal}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orderDetails.length > 0 ? (
-                  orderDetails.map((item, i) => (
-                    <tr key={item.id ?? i}>
-                      <td>{i + 1}</td>
-                      <td className="pn">{item.product?.name || item.product_name || tr.defaultProduct}</td>
-                      <td className="c qty">{Number(item.quantity)}</td>
-                      <td className="r">${money(item.unit_price)}</td>
-                      <td className="r sum">
-                        ${money(item.total_price ?? Number(item.quantity || 0) * Number(item.unit_price || 0))}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="5" className="none">
-                      {tr.noDetails}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-
-            {/* Totals Summary */}
-            <div className="rt-totals">
-              <div className="rt-totalbox">
-                <div className="rt-trow">
-                  <span>{tr.subtotalLabel}</span>
-                  <span>${money(selectedOrder.subtotal)}</span>
-                </div>
-                <div className={`rt-trow disc${orderDiscount > 0 ? "" : " zero"}`}>
-                  <span>{tr.discountLabel}</span>
-                  <span>-${money(orderDiscount)}</span>
-                </div>
-                <div className="rt-trow line">
-                  <span>{tr.taxLabel}</span>
-                  <span>${money(selectedOrder.tax_amount)}</span>
-                </div>
-                <div className="rt-grand">
-                  <span>{tr.grandTotalLabel}</span>
-                  <b>${money(selectedOrder.total_amount)}</b>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Modal Actions */}
-          <div className="rt-sheetfoot rt-noprint">
-            <button className="rt-btn ghost" onClick={closeSheet}>
-              {tr.closeBtn}
-            </button>
-            <button className="rt-btn primary" onClick={() => window.print()}>
-              <Printer size={16} />
-              <span>{tr.printInvoiceBtn}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 
   return (
     <Layout>
@@ -1039,7 +840,16 @@ export default function DailyMonthlyReportPage() {
         </section>
 
         {/* វិក្កយបត្រ (View / Print) — render ទៅលើ <body> ដើម្បីបោះពុម្ពមិនត្រូវកាត់ដោយ layout */}
-        {sheet && createPortal(sheet, document.body)}
+        {selectedOrder &&
+          createPortal(
+            <DailyReportInvoiceModal
+              sale={selectedOrder}
+              autoPrint={printPending}
+              onAfterPrint={() => setPrintPending(false)}
+              onClose={closeSheet}
+            />,
+            document.body
+          )}
       </div>
     </Layout>
   );

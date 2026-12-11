@@ -1,7 +1,9 @@
 // src/pages/PurchasePage.jsx
 import React, { useEffect, useState, useMemo } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Receipt, DollarSign, Boxes, Clock, Search, Download, RefreshCw, Plus, Eye, Pencil, ChevronLeft, ChevronRight, X, CheckCircle2, XCircle, Package } from 'lucide-react';
 import { listPurchases } from '../services/purchaseService';
+import { listproduct } from '../services/productService';
 import Layout from '../components/Layout';
 import ViewPurchaseModal from './purchases/ViewPurchaseModal';
 import CreatePurchaseModal from './purchases/CreatePurchaseModal';
@@ -130,6 +132,14 @@ const money = (n) => `$${num(n).toLocaleString('en-US', { minimumFractionDigits:
 const statusOf = (p) => String(p.status || '').toLowerCase();
 const qtyOf = (p) => (Array.isArray(p.items) ? p.items : []).reduce((a, it) => a + Number(it.quantity || 0), 0);
 
+const extractProducts = (res) => {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.data?.data)) return res.data.data;
+  if (Array.isArray(res?.products)) return res.products;
+  return [];
+};
+
 const formatDate = (value) => {
   if (!value) return '-';
   const d = new Date(value);
@@ -192,6 +202,8 @@ function StatusBadge({ status, tp }) {
 export default function PurchasePage() {
   const { t } = useTranslation();
   const tp = t.purchases;
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -203,12 +215,55 @@ export default function PurchasePage() {
   const [page, setPage] = useState(1);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [preselectedProduct, setPreselectedProduct] = useState(null);
   const [viewingPurchase, setViewingPurchase] = useState(null);
   const [editingPurchase, setEditingPurchase] = useState(null);
 
   useEffect(() => {
     fetchPurchases();
   }, []);
+
+  // ចាប់ Product ដែលអស់ស្តុក ពី Appbar Notification (state ឬ ?product_id=) ហើយបើក CreatePurchaseModal ដោយស្វ័យប្រវត្តិ
+  useEffect(() => {
+    const stateProd = location.state?.preselectedProduct;
+    const queryProdId = searchParams.get('product_id');
+
+    if (stateProd?.id) {
+      setPreselectedProduct(stateProd);
+      setIsCreateOpen(true);
+      window.history.replaceState({}, document.title);
+      if (queryProdId) {
+        setSearchParams({}, { replace: true });
+      }
+      return;
+    }
+
+    if (queryProdId) {
+      let cancelled = false;
+      (async () => {
+        try {
+          const prodRes = await listproduct();
+          if (cancelled) return;
+          const allProducts = extractProducts(prodRes);
+          const matched = allProducts.find((p) => String(p.id) === String(queryProdId));
+          setPreselectedProduct(matched || { id: queryProdId });
+          setIsCreateOpen(true);
+        } catch {
+          if (!cancelled) {
+            setPreselectedProduct({ id: queryProdId });
+            setIsCreateOpen(true);
+          }
+        } finally {
+          if (!cancelled) {
+            setSearchParams({}, { replace: true });
+          }
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [location.state, searchParams, setSearchParams]);
 
   const fetchPurchases = async () => {
     try {
@@ -305,7 +360,15 @@ export default function PurchasePage() {
             <p>{tp.subHeading}</p>
           </div>
           <div className="pc-actions">
-            <button className="pc-btn primary" onClick={() => setIsCreateOpen(true)}><Plus size={16} /> {tp.addNew}</button>
+            <button
+              className="pc-btn primary"
+              onClick={() => {
+                setPreselectedProduct(null);
+                setIsCreateOpen(true);
+              }}
+            >
+              <Plus size={16} /> {tp.addNew}
+            </button>
             <button className="pc-btn" onClick={exportCsv} disabled={visible.length === 0}><Download size={16} /> {tp.exportCsv}</button>
             <button className="pc-btn" onClick={fetchPurchases} disabled={loading}><RefreshCw size={16} className={loading ? 'pc-spin' : ''} /> {tp.refresh}</button>
           </div>
@@ -413,10 +476,15 @@ export default function PurchasePage() {
 
       <CreatePurchaseModal
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        preselectedProduct={preselectedProduct}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setPreselectedProduct(null);
+        }}
         onSuccess={() => {
           fetchPurchases();
           toastr.success(tp.toastCreateSuccessTitle, tp.toastCreateSuccessMsg);
+          window.dispatchEvent(new Event('stock-updated'));
         }}
         existingSuppliers={existingSuppliers}
       />
@@ -433,6 +501,7 @@ export default function PurchasePage() {
         onSuccess={() => {
           fetchPurchases();
           toastr.success(tp.toastUpdateSuccessTitle, tp.toastUpdateSuccessMsg);
+          window.dispatchEvent(new Event('stock-updated'));
         }}
         existingSuppliers={existingSuppliers}
       />

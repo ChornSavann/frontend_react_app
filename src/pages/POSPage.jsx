@@ -1,5 +1,6 @@
 // src/pages/POSPage.jsx
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Search,
   Trash2,
@@ -20,9 +21,10 @@ import {
   ChevronDown,
   User,
   Check,
-  Phone,
   ScanBarcode,
-  Barcode,
+  PauseCircle,
+  LayoutGrid,
+  ArrowLeft,
 } from "lucide-react";
 import Layout from "../components/Layout";
 import PosInvoiceModal from "../components/PosInvoiceModal";
@@ -34,11 +36,29 @@ import {
   createCustomer,
   getExpense,
 } from "../services/posService";
+import { listTables } from "../services/tableService";
 import ToastrContainer, { toastr } from "../components/Toastr";
 import { useTranslation } from "../utils/translations";
 import { resolveProductImage } from "../services/api";
 
+const POS_TRANSFER_KEY = "pos_web_transfer_order_v1";
+const POS_TABLE_HOLDS_KEY = "pos_web_table_holds_v1";
 const EXCHANGE_RATE = 4100; // 1 USD = 4,100 ៛
+
+const DEFAULT_TABLES = [
+  { id: 1, name: "តុលេខ១", status: "available" },
+  { id: 2, name: "តុលេខ២", status: "available" },
+  { id: 3, name: "តុលេខ៣", status: "available" },
+  { id: 4, name: "តុលេខ៤", status: "available" },
+  { id: 5, name: "តុលេខ៥", status: "available" },
+  { id: 6, name: "តុលេខ៦", status: "available" },
+  { id: 7, name: "តុលេខ៧", status: "available" },
+  { id: 8, name: "តុលេខ៨", status: "available" },
+  { id: 9, name: "តុលេខ៩", status: "available" },
+  { id: 10, name: "តុលេខ១០", status: "available" },
+  { id: 11, name: "តុលេខ១១", status: "available" },
+  { id: 12, name: "តុលេខ១២", status: "available" },
+];
 
 const SHOP = {
   name: "RESTAURANT SHOP",
@@ -72,7 +92,6 @@ const getCurrentUserId = () => {
   return 1;
 };
 
-// Helper សម្រាប់ទាញពាក្យបកប្រែចេញពី pos_text ក្នុង useTranslation()
 const resolvePosTranslate = (t, key, fallback = "") => {
   if (!t) return fallback || key;
   if (typeof t === "object" && t.pos_text && t.pos_text[key]) {
@@ -88,6 +107,46 @@ const resolvePosTranslate = (t, key, fallback = "") => {
   }
   return fallback || key;
 };
+
+const loadHeldTables = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(POS_TABLE_HOLDS_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+};
+
+const findHeldEntryForTable = (heldMap, tb) => {
+  if (!tb || !heldMap || typeof heldMap !== "object") return null;
+  if (tb.id !== undefined && tb.id !== null && heldMap[String(tb.id)]) {
+    const direct = heldMap[String(tb.id)];
+    if (direct && Array.isArray(direct.items) && direct.items.length > 0) {
+      return direct;
+    }
+  }
+  return (
+    Object.values(heldMap).find(
+      (h) =>
+        h &&
+        Array.isArray(h.items) &&
+        h.items.length > 0 &&
+        ((tb.id !== undefined &&
+          h.table_id !== undefined &&
+          String(h.table_id) === String(tb.id)) ||
+          (tb.name &&
+            String(h.table_name || "")
+              .trim()
+              .toLowerCase() ===
+              String(tb.name || "")
+                .trim()
+                .toLowerCase())),
+    ) || null
+  );
+};
+
+const isTableHeldEntry = (heldMap, tb) =>
+  Boolean(findHeldEntryForTable(heldMap, tb));
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap');
@@ -247,38 +306,36 @@ body.dark .pos,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: nowrap;
 }
 
-.pos-type-switch {
-  display: inline-flex;
-  background: var(--surface-3);
-  padding: 3px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  gap: 2px;
-  flex-shrink: 0;
-}
-.pos-type-btn {
+.pos-table-badge-btn {
   all: unset;
   cursor: pointer;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1.5px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--muted);
+  gap: 6px;
   white-space: nowrap;
-  transition: all 0.16s ease;
+  flex-shrink: 0;
+  transition: all 0.15s;
 }
-.pos-type-btn:hover { color: var(--ink); }
-.pos-type-btn.on {
-  background: linear-gradient(135deg, #25998b, #176f65);
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(31, 138, 125, 0.32);
+.pos-table-badge-btn:hover {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.pos-table-badge-btn.selected {
+  border-color: var(--teal);
+  background: var(--mint);
+  color: var(--teal-d);
 }
 
 /* --- CUSTOM SEARCHABLE CUSTOMER DROPDOWN --- */
@@ -396,9 +453,7 @@ body.dark .pos,
   outline: none;
   transition: border-color 0.15s;
 }
-.pos-cust-search-inp:focus {
-  border-color: var(--teal);
-}
+.pos-cust-search-inp:focus { border-color: var(--teal); }
 .pos-cust-clear-s {
   all: unset;
   cursor: pointer;
@@ -437,12 +492,8 @@ body.dark .pos,
   gap: 8px;
   transition: background 0.12s;
 }
-.pos-cust-opt:hover {
-  background: var(--surface-2);
-}
-.pos-cust-opt.active {
-  background: var(--mint);
-}
+.pos-cust-opt:hover { background: var(--surface-2); }
+.pos-cust-opt.active { background: var(--mint); }
 .pos-cust-opt-left {
   display: flex;
   align-items: center;
@@ -468,10 +519,7 @@ body.dark .pos,
   color: #fff;
   border-color: var(--teal);
 }
-.pos-cust-meta {
-  min-width: 0;
-  flex: 1;
-}
+.pos-cust-meta { min-width: 0; flex: 1; }
 .pos-cust-opt-name {
   font-size: 12.5px;
   font-weight: 700;
@@ -505,14 +553,14 @@ body.dark .pos,
 .pos-add-cust-btn {
   all: unset;
   cursor: pointer;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   background: var(--mint);
   color: var(--teal-d);
-  border-radius: 10px;
+  border-radius: 9px;
   border: 1.5px solid var(--input-border);
   transition: all 0.15s;
 }
@@ -523,7 +571,6 @@ body.dark .pos,
   transform: translateY(-1px);
 }
 
-/* 5-Column Cart Header & Rows */
 .pos-cart-headers {
   display: grid;
   grid-template-columns: 1fr 54px 58px 74px 66px 26px;
@@ -637,7 +684,6 @@ body.dark .pos,
 }
 .pos-del-item:hover { background: var(--danger-soft); }
 
-/* Cart Footer with Discount & Tax Controls */
 .pos-cart-footer {
   background: var(--surface-2);
   border-top: 1px solid var(--line);
@@ -749,27 +795,170 @@ body.dark .pos,
   box-shadow: 0 4px 12px rgba(23, 111, 101, 0.25);
 }
 
-/* --- RIGHT SIDE: Categories & Products --- */
+/* --- RIGHT SIDE: Table Selector Panel (First Step) & Clean Categories/Products --- */
 .pos-right {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow: hidden;
 }
 
+.pos-table-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--card-shadow);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pos-table-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.pos-table-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #2563eb;
+}
+html.dark .pos-table-panel-title, .dark .pos-table-panel-title {
+  color: var(--teal-d);
+}
+.pos-table-count-pill {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pos-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 14px;
+  overflow-y: auto;
+  padding: 2px 4px 12px;
+  align-content: start;
+}
+
+.pos-table-card {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 18px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  transition: all 0.16s ease;
+}
+.pos-table-card:hover {
+  border-color: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: var(--hover-shadow);
+}
+.pos-table-card.selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+.pos-table-card.is-hold {
+  border-color: #c4b5fd;
+  background: linear-gradient(180deg, #faf5ff 0%, var(--surface) 65%);
+}
+.pos-table-card.is-hold:hover {
+  border-color: #7c3aed;
+}
+html.dark .pos-table-card.is-hold, .dark .pos-table-card.is-hold {
+  border-color: rgba(167, 139, 250, 0.5);
+  background: linear-gradient(180deg, rgba(124, 58, 237, 0.16) 0%, var(--surface) 65%);
+}
+
+.pos-table-icon-box {
+  width: 44px;
+  height: 36px;
+  border-radius: 6px;
+  background: #d97706;
+  border-bottom: 5px solid #92400e;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.pos-table-icon-box::before,
+.pos-table-icon-box::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  width: 4px;
+  height: 5px;
+  background: #78350f;
+}
+.pos-table-icon-box::before { left: 4px; }
+.pos-table-icon-box::after { right: 4px; }
+
+.pos-table-card.is-hold .pos-table-icon-box {
+  background: #7c3aed;
+  border-bottom-color: #5b21b6;
+}
+.pos-table-card.is-hold .pos-table-icon-box::before,
+.pos-table-card.is-hold .pos-table-icon-box::after {
+  background: #4c1d95;
+}
+
+.pos-table-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.pos-table-status-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid #86efac;
+  background: #f0fdf4;
+  color: #16a34a;
+}
+.pos-table-status-badge.hold {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+/* Clean Categories & Toolbar */
 .pos-cats-bar {
   display: flex;
-  gap: 7px;
+  align-items: center;
+  gap: 8px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 4px 4px 8px;
   scrollbar-width: thin;
 }
 .pos-cat-tab {
   all: unset;
   cursor: pointer;
-  height: 38px;
-  padding: 0 15px;
-  border-radius: 11px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
   background: var(--surface);
   border: 1.5px solid var(--line);
   font-weight: 700;
@@ -780,6 +969,7 @@ body.dark .pos,
   align-items: center;
   justify-content: center;
   gap: 6px;
+  flex-shrink: 0;
   transition: all 0.16s ease;
 }
 .pos-cat-tab:hover {
@@ -791,30 +981,33 @@ body.dark .pos,
   background: linear-gradient(135deg, #ef4444, #d93829);
   color: #fff;
   border-color: transparent;
-  box-shadow: 0 5px 14px rgba(222, 75, 63, 0.32);
+  box-shadow: 0 4px 10px rgba(222, 75, 63, 0.25);
 }
 
 .pos-prod-toolbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 10px;
+  flex-wrap: nowrap;
 }
 .pos-prod-search {
   position: relative;
   flex: 1;
-  max-width: 340px;
+  min-width: 160px;
+  display: flex;
+  align-items: center;
 }
 .pos-prod-search svg {
   position: absolute;
   left: 13px;
-  top: 11px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--muted);
   pointer-events: none;
 }
 .pos-prod-search input {
   width: 100%;
-  height: 39px;
+  height: 38px;
   padding: 0 14px 0 38px;
   font: inherit;
   font-size: 13px;
@@ -830,19 +1023,26 @@ body.dark .pos,
   border-color: var(--teal);
   box-shadow: 0 0 0 3px rgba(31, 138, 125, 0.14);
 }
-
-.pos-products-grid {
-  flex: 1;
-  overflow-y: auto;
+.pos-refresh-btn {
+  all: unset;
+  cursor: pointer;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  color: var(--muted);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
-  gap: 12px;
-  align-content: start;
-  padding: 2px 2px 12px;
-  scrollbar-width: thin;
+  place-items: center;
+  transition: all 0.15s ease;
+}
+.pos-refresh-btn:hover {
+  background: var(--mint);
+  color: var(--teal-d);
+  border-color: var(--line-strong);
 }
 
-/* --- COMPACT PRODUCT CARDS (ទំហំតូចល្មម ដាក់បានច្រើនកាតក្នុងមួយជួរ) --- */
 .pos-products-grid {
   flex: 1;
   overflow-y: auto;
@@ -1046,7 +1246,6 @@ body.dark .pos,
   background: var(--surface-2);
 }
 
-/* --- COMPACT & CLEAN PAYMENT MODAL STYLES --- */
 .pos-modal-pay {
   width: 100%;
   max-width: 545px;
@@ -1589,6 +1788,13 @@ function DeliveryMapPicker({
 export default function POSPage() {
   const { t } = useTranslation();
   const tr = (key, fb) => resolvePosTranslate(t, key, fb);
+  const location = useLocation();
+
+  // ត្រូវចុចជ្រើសតុមុនគេ ទើបចូល Order បាន (លើកលែងតែ Delivery)
+  const [tables, setTables] = useState(DEFAULT_TABLES);
+  const [selectedTableId, setSelectedTableId] = useState(null);
+  const [isTableStep, setIsTableStep] = useState(true);
+  const [heldByTable, setHeldByTable] = useState(() => loadHeldTables());
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -1613,6 +1819,7 @@ export default function POSPage() {
   const [isPayOpen, setIsPayOpen] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lastReceipt, setLastReceipt] = useState(null);
 
@@ -1649,55 +1856,264 @@ export default function POSPage() {
     customer_lng: 104.915,
   });
 
-  useEffect(() => {
-    fetchData();
-    fetchCustomers();
-    fetchExpenses();
-  }, []);
-
-  // បិទផ្ទាំងជ្រើសរើសអតិថិជនពេលចុចក្រៅប្រអប់
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (
-        custDropdownRef.current &&
-        !custDropdownRef.current.contains(e.target)
-      ) {
-        setIsCustMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Auto-focus ប្រអប់ស្វែងរកអតិថិជនពេលបើក Dropdown
-  useEffect(() => {
-    if (isCustMenuOpen) {
-      setTimeout(() => custSearchInputRef.current?.focus(), 60);
-    } else {
-      setCustSearchQuery("");
-    }
-  }, [isCustMenuOpen]);
-
-  const selectedCustomerObj = useMemo(
+  const selectedTableObj = useMemo(
     () =>
-      customers.find((c) => String(c.id) === String(selectedCustomer)) || null,
-    [customers, selectedCustomer],
+      tables.find((tb) => String(tb.id) === String(selectedTableId)) || null,
+    [tables, selectedTableId],
   );
 
-  const filteredCustomers = useMemo(() => {
-    const q = custSearchQuery.trim().toLowerCase();
-    if (!q) return customers;
-    return customers.filter(
-      (c) =>
-        c.name?.toLowerCase().includes(q) ||
-        String(c.phone || "")
-          .toLowerCase()
-          .includes(q) ||
-        c.email?.toLowerCase().includes(q),
-    );
-  }, [customers, custSearchQuery]);
+  // ពេល Delivery មិនបាច់ទារតុទេ; លើកលែងតែ Hold និងចូល Order (dine_in)
+  const needsTableSelection = orderType !== "delivery";
+  const isWaitingForTable =
+    needsTableSelection && (isTableStep || !selectedTableObj);
 
-  // Filter in-stock products (stock_quantity > 0) and active categories
+  const saveHeldMap = (nextMap) => {
+    setHeldByTable(nextMap);
+    try {
+      localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(nextMap));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const clearCart = () => {
+    setCart([]);
+    setDiscountPct("");
+    setDiscountAmt("");
+    setTaxPct("");
+  };
+
+  // Cancel Hold: Clear Cart និងលុប Hold របស់តុទាំង State និង localStorage
+  const handleCancelHoldForTable = (targetTable = selectedTableObj) => {
+    clearCart();
+    setSelectedCustomer("");
+
+    setHeldByTable((prev) => {
+      const next = { ...prev };
+
+      if (targetTable) {
+        if (targetTable.id !== undefined && targetTable.id !== null) {
+          delete next[String(targetTable.id)];
+        }
+        Object.keys(next).forEach((k) => {
+          const entry = next[k];
+          const sameId =
+            targetTable.id !== undefined &&
+            entry?.table_id !== undefined &&
+            String(entry.table_id) === String(targetTable.id);
+          const sameName =
+            targetTable.name &&
+            String(entry?.table_name || k)
+              .trim()
+              .toLowerCase() === String(targetTable.name).trim().toLowerCase();
+
+          if (sameId || sameName) {
+            delete next[k];
+          }
+        });
+      }
+
+      try {
+        localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+
+      return next;
+    });
+
+    setSelectedTableId(null);
+    setIsTableStep(true);
+    toastr.info(tr("pos_msg_notice"), "បាន Cancel hold និងដោះតុទៅជាទំនេរ");
+  };
+
+  const currentTableIsHeld =
+    needsTableSelection && isTableHeldEntry(heldByTable, selectedTableObj);
+
+  const handleRequestCancel = () => {
+    if (isWaitingForTable || (!currentTableIsHeld && cart.length === 0)) return;
+    setIsCancelConfirmOpen(true);
+  };
+
+  const handleConfirmCancel = () => {
+    setIsCancelConfirmOpen(false);
+    handleCancelHoldForTable(selectedTableObj);
+  };
+
+  // ចុចលើតុណាមួយ ទើបបើកចូល Order របស់តុនោះបាន
+  const handleSelectTableForOrder = (tb) => {
+    setSelectedTableId(tb.id);
+    setOrderType("dine_in");
+    setIsTableStep(false);
+
+    const heldOrder = findHeldEntryForTable(heldByTable, tb);
+
+    if (
+      heldOrder &&
+      Array.isArray(heldOrder.items) &&
+      heldOrder.items.length > 0
+    ) {
+      setCart(heldOrder.items);
+      setSelectedCustomer(heldOrder.customerId || "");
+      setDiscountPct(heldOrder.discountPct || "");
+      setDiscountAmt(heldOrder.discountAmt || "");
+      setTaxPct(heldOrder.taxPct || "");
+      toastr.info(tb.name, "Loaded held order for this table");
+    } else {
+      clearCart();
+    }
+  };
+
+  // Hold Table: រក្សា Order បច្ចុប្បន្នទុកសម្រាប់តុដែលជ្រើសរើស រួចត្រឡប់ទៅជ្រើសតុ
+  const handleHoldTable = () => {
+    if (!selectedTableObj) {
+      toastr.error(tr("pos_msg_notice"), "សូមជ្រើសរើសតុជាមុនសិន");
+      setIsTableStep(true);
+      return;
+    }
+    if (cart.length === 0) {
+      toastr.error(tr("pos_msg_notice"), tr("pos_msg_empty_cart_warn"));
+      return;
+    }
+
+    const key = String(selectedTableObj.id);
+    const nextMap = {
+      ...heldByTable,
+      [key]: {
+        table_id: selectedTableObj.id,
+        table_name: selectedTableObj.name,
+        items: cart,
+        customerId: selectedCustomer,
+        discountPct,
+        discountAmt,
+        taxPct,
+        savedAt: new Date().toISOString(),
+      },
+    };
+    saveHeldMap(nextMap);
+    clearCart();
+    setSelectedTableId(null);
+    setIsTableStep(true);
+    toastr.success(selectedTableObj.name, "Hold Table saved");
+  };
+
+  const applyTransferOrderToState = (rawOrder, sourceTables = []) => {
+    if (
+      !rawOrder ||
+      !Array.isArray(rawOrder.items) ||
+      rawOrder.items.length === 0
+    ) {
+      return false;
+    }
+
+    const mappedItems = rawOrder.items.map((it) => ({
+      id: it.id,
+      name: it.name,
+      sku: it.sku || "",
+      price: Number(it.price ?? it.selling_price ?? 0),
+      quantity: Number(it.qty ?? it.quantity ?? 1),
+      discount_pct: Number(it.discount_pct ?? 0),
+    }));
+
+    const discVal = Number(rawOrder.discount ?? rawOrder.discount_amount ?? 0);
+
+    setDiscountAmt(discVal > 0 ? String(discVal) : "");
+    setDiscountPct("");
+    setTaxPct("");
+
+    if (rawOrder.order_type === "delivery") {
+      // Delivery: មិនបាច់ទារតុទេ ចូល Cart និង Products ដើម្បីអាច Pay បានភ្លាមៗ
+      setOrderType("delivery");
+      setSelectedTableId(null);
+      setCart(mappedItems);
+      setIsTableStep(false);
+    } else {
+      // Hold / Dine-in Order: រក្សាតុទុកជា Hold ហើយឱ្យជ្រើសតុមុនចូល Order
+      setOrderType("dine_in");
+      const targetName = String(rawOrder.table_name || "").trim();
+
+      if (targetName) {
+        const pool = sourceTables.length > 0 ? sourceTables : tables;
+        const existingTable = pool.find(
+          (tb) =>
+            String(tb.name || "")
+              .trim()
+              .toLowerCase() === targetName.toLowerCase(),
+        );
+
+        const resolvedTable = existingTable || {
+          id: `table-${targetName.toLowerCase().replace(/\s+/g, "-")}`,
+          name: targetName,
+          status: "occupied",
+        };
+
+        if (!existingTable) {
+          setTables((prev) => {
+            const alreadyThere = prev.some(
+              (tb) =>
+                String(tb.name || "")
+                  .trim()
+                  .toLowerCase() === targetName.toLowerCase(),
+            );
+            return alreadyThere ? prev : [...prev, resolvedTable];
+          });
+        }
+
+        setSelectedTableId(resolvedTable.id);
+        setCart([]);
+        setIsTableStep(true);
+
+        setHeldByTable((prev) => {
+          const nextMap = { ...prev };
+          const key = String(resolvedTable.id);
+          nextMap[key] = {
+            table_id: resolvedTable.id,
+            table_name: resolvedTable.name,
+            items: mappedItems,
+            customerId: "",
+            discountPct: "",
+            discountAmt: discVal > 0 ? String(discVal) : "",
+            taxPct: "",
+            savedAt: rawOrder.created_at || new Date().toISOString(),
+          };
+          try {
+            localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(nextMap));
+          } catch {
+            // ignore storage quota errors
+          }
+          return nextMap;
+        });
+      } else {
+        setCart(mappedItems);
+        setIsTableStep(true);
+      }
+    }
+
+    setDeliveryInfo((prev) => ({
+      ...prev,
+      receiver_name: rawOrder.customer_name || prev.receiver_name,
+      receiver_phone: rawOrder.customer_phone || prev.receiver_phone,
+      delivery_address: rawOrder.address || prev.delivery_address,
+      note: rawOrder.note || rawOrder.order_no || prev.note,
+    }));
+
+    return true;
+  };
+
+  const fetchTables = async () => {
+    try {
+      const res = await listTables({ active_only: true });
+      const list = Array.isArray(res)
+        ? res
+        : res?.data || res?.data?.data || [];
+      if (Array.isArray(list) && list.length > 0) {
+        setTables(list);
+      }
+    } catch (err) {
+      console.warn("Using default tables in POSPage:", err);
+    }
+  };
+
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -1760,7 +2176,98 @@ export default function POSPage() {
     }
   };
 
-  // ✅ មុខងារបោះពុម្ពវិក្កយបត្រត្រួតពិនិត្យតម្លៃ (Pre-Bill / Check Bill) មុនពេលគិតលុយ
+  useEffect(() => {
+    let active = true;
+
+    const initPos = async () => {
+      let loadedTables = DEFAULT_TABLES;
+      try {
+        const res = await listTables({ active_only: true });
+        const list = Array.isArray(res)
+          ? res
+          : res?.data || res?.data?.data || [];
+        if (Array.isArray(list) && list.length > 0 && active) {
+          loadedTables = list;
+          setTables(list);
+        }
+      } catch (err) {
+        console.warn("Using default tables in POSPage:", err);
+      }
+
+      let rawOrder = location.state?.transferOrder || null;
+      if (!rawOrder) {
+        try {
+          const saved = localStorage.getItem(POS_TRANSFER_KEY);
+          if (saved) rawOrder = JSON.parse(saved);
+        } catch {
+          rawOrder = null;
+        }
+      }
+
+      if (rawOrder && active) {
+        const applied = applyTransferOrderToState(rawOrder, loadedTables);
+        if (applied) {
+          try {
+            localStorage.removeItem(POS_TRANSFER_KEY);
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      if (active) {
+        await Promise.all([fetchData(), fetchCustomers(), fetchExpenses()]);
+      }
+    };
+
+    initPos();
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (
+        custDropdownRef.current &&
+        !custDropdownRef.current.contains(e.target)
+      ) {
+        setIsCustMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (isCustMenuOpen) {
+      setTimeout(() => custSearchInputRef.current?.focus(), 60);
+    } else {
+      setCustSearchQuery("");
+    }
+  }, [isCustMenuOpen]);
+
+  const selectedCustomerObj = useMemo(
+    () =>
+      customers.find((c) => String(c.id) === String(selectedCustomer)) || null,
+    [customers, selectedCustomer],
+  );
+
+  const filteredCustomers = useMemo(() => {
+    const q = custSearchQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name?.toLowerCase().includes(q) ||
+        String(c.phone || "")
+          .toLowerCase()
+          .includes(q) ||
+        c.email?.toLowerCase().includes(q),
+    );
+  }, [customers, custSearchQuery]);
+
   const handlePrintCheckBill = () => {
     if (cart.length === 0) {
       toastr.error(tr("pos_msg_notice"), tr("pos_msg_empty_cart_warn"));
@@ -1771,7 +2278,7 @@ export default function POSPage() {
     const checkOrderNo = `CHK-${String(Date.now()).slice(-6)}`;
 
     setLastReceipt({
-      is_check_bill: true, // សម្គាល់ថាជាវិក្កយបត្រត្រួតពិនិត្យតម្លៃ (មិនទាន់បង់ប្រាក់)
+      is_check_bill: true,
       order_number: checkOrderNo,
       invoice_number: checkOrderNo,
       created_at: new Date().toISOString(),
@@ -1779,6 +2286,7 @@ export default function POSPage() {
         custObj?.name || deliveryInfo.receiver_name || tr("pos_walk_in"),
       customer_phone: custObj?.phone || deliveryInfo.receiver_phone || "",
       order_type: orderType,
+      table_name: orderType === "dine_in" ? selectedTableObj?.name : null,
       subtotal: Number(totals.subtotal.toFixed(2)),
       discount_amount: Number(totals.discount.toFixed(2)),
       tax_amount: Number(totals.tax.toFixed(2)),
@@ -1809,6 +2317,7 @@ export default function POSPage() {
 
     setIsInvoiceOpen(true);
   };
+
   const handleAddCustomer = async (e) => {
     e.preventDefault();
     try {
@@ -1842,6 +2351,12 @@ export default function POSPage() {
   };
 
   const addToCart = (product) => {
+    if (isWaitingForTable) {
+      toastr.error(tr("pos_msg_notice"), "សូមជ្រើសរើសតុជាមុនសិន");
+      setIsTableStep(true);
+      return;
+    }
+
     const maxStock = Number(product.stock_quantity ?? product.stock ?? 0);
     if (maxStock <= 0) {
       toastr.error(tr("pos_msg_out_stock_title"), `${product.name}`);
@@ -1880,6 +2395,10 @@ export default function POSPage() {
   const handleBarcodeKeyDown = (e) => {
     if (e.key === "Enter" && barcodeInput.trim()) {
       e.preventDefault();
+      if (isWaitingForTable) {
+        toastr.error(tr("pos_msg_notice"), "សូមជ្រើសរើសតុជាមុនសិន");
+        return;
+      }
       const q = barcodeInput.trim().toLowerCase();
       const found = products.find(
         (p) =>
@@ -1933,13 +2452,6 @@ export default function POSPage() {
     setCart((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const clearCart = () => {
-    setCart([]);
-    setDiscountPct("");
-    setDiscountAmt("");
-    setTaxPct("");
-  };
-
   const cartQtyMap = useMemo(() => {
     const map = {};
     cart.forEach((item) => {
@@ -1948,7 +2460,6 @@ export default function POSPage() {
     return map;
   }, [cart]);
 
-  // Calculate Subtotal, Item Discount, Order Discount, Tax & Total
   const totals = useMemo(() => {
     const grossSubtotal = cart.reduce(
       (sum, item) => sum + item.price * item.quantity,
@@ -2090,6 +2601,13 @@ export default function POSPage() {
           custObj?.address || deliveryInfo.delivery_address || null,
         customer_point: custObj?.points ?? 1,
 
+        table_id:
+          orderType === "dine_in" && typeof selectedTableObj?.id === "number"
+            ? selectedTableObj.id
+            : null,
+        table_name:
+          orderType === "dine_in" ? selectedTableObj?.name || null : null,
+
         subtotal: Number(totals.subtotal.toFixed(2)),
         discount_amount: Number(totals.discount.toFixed(2)),
         tax_amount: Number(totals.tax.toFixed(2)),
@@ -2142,6 +2660,25 @@ export default function POSPage() {
       const res = await createPosOrder(payload);
       const savedOrder = res?.data || payload;
 
+      if (selectedTableObj && isTableHeldEntry(heldByTable, selectedTableObj)) {
+        const nextMap = { ...heldByTable };
+        Object.keys(nextMap).forEach((k) => {
+          const entry = nextMap[k];
+          if (
+            String(k) === String(selectedTableObj.id) ||
+            String(entry?.table_id) === String(selectedTableObj.id) ||
+            (selectedTableObj.name &&
+              String(entry?.table_name || "")
+                .trim()
+                .toLowerCase() ===
+                String(selectedTableObj.name).trim().toLowerCase())
+          ) {
+            delete nextMap[k];
+          }
+        });
+        saveHeldMap(nextMap);
+      }
+
       toastr.success(
         tr("pos_msg_success"),
         res?.message || tr("pos_msg_order_success"),
@@ -2169,12 +2706,10 @@ export default function POSPage() {
           (orderType === "delivery" ? deliveryInfo : null),
       });
 
-      setCart([]);
-      setDiscountPct("");
-      setDiscountAmt("");
-      setTaxPct("");
+      clearCart();
       setIsPayOpen(false);
       setIsInvoiceOpen(true);
+      setIsTableStep(true);
       fetchData();
     } catch (err) {
       console.error("Checkout error:", err);
@@ -2199,29 +2734,36 @@ export default function POSPage() {
       <ToastrContainer />
       <div className="pos">
         <div className="pos-layout">
-          {/* LEFT: Cart & Checkout Summary */}
+          {/* LEFT: Table Indicator, Customer & Cart */}
           <div className="pos-left">
             <div className="pos-cart-top">
-              <div className="pos-type-switch">
+              {orderType === "delivery" ? (
                 <button
                   type="button"
-                  className={`pos-type-btn${
-                    orderType === "dine_in" ? " on" : ""
-                  }`}
-                  onClick={() => setOrderType("dine_in")}
+                  className="pos-table-badge-btn selected"
+                  onClick={() => {
+                    setOrderType("dine_in");
+                    setIsTableStep(true);
+                  }}
+                  title="Delivery Order (No Table Required)"
                 >
-                  <Utensils size={13} /> {tr("pos_dine_in")}
+                  <Truck size={13} />
+                  <span>Delivery</span>
                 </button>
+              ) : (
                 <button
                   type="button"
-                  className={`pos-type-btn${
-                    orderType === "delivery" ? " on" : ""
+                  className={`pos-table-badge-btn${
+                    selectedTableObj ? " selected" : ""
                   }`}
-                  onClick={() => setOrderType("delivery")}
+                  onClick={() => setIsTableStep(true)}
                 >
-                  <Truck size={13} /> {tr("pos_delivery")}
+                  <Utensils size={13} />
+                  <span>
+                    {selectedTableObj ? selectedTableObj.name : "សូមជ្រើសរើសតុ"}
+                  </span>
                 </button>
-              </div>
+              )}
 
               {/* ✅ CUSTOM SEARCHABLE CUSTOMER DROPDOWN */}
               <div className="pos-cust-box" ref={custDropdownRef}>
@@ -2258,7 +2800,6 @@ export default function POSPage() {
 
                   {isCustMenuOpen && (
                     <div className="pos-cust-menu">
-                      {/* Search Input Box inside Dropdown */}
                       <div className="pos-cust-search-wrap">
                         <Search size={13} className="s-ico" />
                         <input
@@ -2283,9 +2824,7 @@ export default function POSPage() {
                         )}
                       </div>
 
-                      {/* Options List */}
                       <div className="pos-cust-list">
-                        {/* Walk-In Customer Option */}
                         <button
                           type="button"
                           className={`pos-cust-opt${
@@ -2396,6 +2935,7 @@ export default function POSPage() {
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
                 onKeyDown={handleBarcodeKeyDown}
+                disabled={isWaitingForTable}
                 placeholder={tr("pos_barcode_ph")}
               />
               <span className="pos-barcode-ico-right">
@@ -2403,7 +2943,6 @@ export default function POSPage() {
               </span>
             </div>
 
-            {/* 5-Column Cart Headers */}
             <div className="pos-cart-headers">
               <span>{tr("pos_col_item")}</span>
               <span style={{ textAlign: "right" }}>{tr("pos_col_price")}</span>
@@ -2414,7 +2953,18 @@ export default function POSPage() {
             </div>
 
             <div className="pos-items-list">
-              {cart.length === 0 ? (
+              {isWaitingForTable ? (
+                <div
+                  style={{
+                    textAlign: "center",
+                    padding: "64px 20px",
+                    color: "var(--muted)",
+                    fontSize: 13,
+                  }}
+                >
+                  សូមជ្រើសរើសតុដើម្បីចាប់ផ្ដើម
+                </div>
+              ) : cart.length === 0 ? (
                 <div
                   style={{
                     textAlign: "center",
@@ -2427,6 +2977,11 @@ export default function POSPage() {
                     style={{ margin: "0 auto 10px", opacity: 0.35 }}
                   />
                   <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                    {selectedTableObj
+                      ? `${selectedTableObj.name} · `
+                      : orderType === "delivery"
+                        ? "Delivery · "
+                        : ""}
                     {tr("pos_empty_cart")}
                   </div>
                   <div style={{ fontSize: 11.5, marginTop: 3, opacity: 0.8 }}>
@@ -2514,7 +3069,6 @@ export default function POSPage() {
               )}
             </div>
 
-            {/* Cart Footer with Order Discount (%, $) & Tax VAT (%) */}
             <div className="pos-cart-footer">
               <div className="pos-summary-grid">
                 <div className="pos-summary-cell">
@@ -2589,21 +3143,27 @@ export default function POSPage() {
               </div>
 
               <div className="pos-action-grid">
-                <button className="pos-act-btn cancel" onClick={clearCart}>
-                  <Trash2 size={13} /> {tr("pos_btn_clear")}
-                </button>
                 <button
-                  className="pos-act-btn hold"
-                  onClick={() =>
-                    setOrderType(
-                      orderType === "delivery" ? "dine_in" : "delivery",
-                    )
+                  type="button"
+                  className="pos-act-btn cancel"
+                  onClick={handleRequestCancel}
+                  disabled={
+                    isWaitingForTable ||
+                    (!currentTableIsHeld && cart.length === 0)
                   }
                 >
-                  <Truck size={13} />{" "}
-                  {orderType === "delivery"
-                    ? tr("pos_delivery")
-                    : tr("pos_btn_hold")}
+                  <Trash2 size={13} />{" "}
+                  {currentTableIsHeld ? "Cancel Hold" : tr("pos_btn_clear")}
+                </button>
+                <button
+                  type="button"
+                  className="pos-act-btn hold"
+                  onClick={handleHoldTable}
+                  disabled={
+                    isWaitingForTable || !selectedTableObj || cart.length === 0
+                  }
+                >
+                  <PauseCircle size={13} /> Hold Table
                 </button>
                 <button
                   type="button"
@@ -2613,117 +3173,286 @@ export default function POSPage() {
                 >
                   <Printer size={13} /> {tr("pos_btn_print")}
                 </button>
-                <button className="pos-act-btn pay" onClick={handleOpenPay}>
+                <button
+                  type="button"
+                  className="pos-act-btn pay"
+                  onClick={handleOpenPay}
+                  disabled={cart.length === 0}
+                >
                   <CheckCircle2 size={15} /> {tr("pos_btn_pay")}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* RIGHT: Categories & Products Grid */}
+          {/* RIGHT: Step 1 = Select Table Grid (for Dine-in/Hold); Step 2 = Products Grid */}
           <div className="pos-right">
-            <div className="pos-cats-bar">
-              <button
-                className={`pos-cat-tab${
-                  selectedCategory === "all" ? " on" : ""
-                }`}
-                onClick={() => setSelectedCategory("all")}
-              >
-                {tr("pos_all_cats")}
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  className={`pos-cat-tab${
-                    String(selectedCategory) === String(cat.id) ? " on" : ""
-                  }`}
-                  onClick={() => setSelectedCategory(cat.id)}
-                >
-                  {cat.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="pos-prod-toolbar">
-              <div className="pos-prod-search">
-                <Search size={16} />
-                <input
-                  type="text"
-                  placeholder={tr("pos_search_prod_ph")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                className="pos-cat-tab"
-                onClick={fetchData}
-                title={tr("pos_refresh")}
-              >
-                <RefreshCw size={14} />
-              </button>
-            </div>
-
-            <div className="pos-products-grid">
-              {loading ? (
-                <div className="pos-empty-products">
-                  {tr("pos_loading_prods")}
-                </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="pos-empty-products">{tr("pos_no_prods")}</div>
-              ) : (
-                filteredProducts.map((p) => {
-                  const img = resolveProductImage(p);
-                  const price = Number(p.selling_price || p.price || 0);
-                  const stock = Number(p.stock_quantity ?? p.stock ?? 0);
-                  const inCartQty = cartQtyMap[p.id] || 0;
-
-                  return (
-                    <div
-                      className={`pos-prod-card${
-                        inCartQty > 0 ? " in-cart" : ""
-                      }`}
-                      key={p.id}
-                      onClick={() => addToCart(p)}
+            {isWaitingForTable ? (
+              <div className="pos-table-panel">
+                <div className="pos-table-panel-head">
+                  <div className="pos-table-panel-title">
+                    <LayoutGrid size={17} />
+                    <span>ជ្រើសរើសតុអាហារ</span>
+                  </div>
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 8 }}
+                  >
+                    <button
+                      type="button"
+                      className="pos-cat-tab"
+                      style={{ height: 30, padding: "0 10px", fontSize: 12 }}
+                      onClick={fetchTables}
+                      title={tr("pos_refresh")}
                     >
-                      <div className="pos-prod-imgwrap">
-                        {inCartQty > 0 && (
-                          <span className="pos-prod-qty-badge">
-                            {inCartQty}
-                          </span>
-                        )}
-                        <span className="pos-prod-stock-badge">
-                          {tr("pos_stock_badge")} {stock}
+                      <RefreshCw size={13} />
+                    </button>
+                    <span className="pos-table-count-pill">
+                      តុសរុប: {tables.length}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pos-tables-grid">
+                  {tables.map((tb) => {
+                    const held = isTableHeldEntry(heldByTable, tb);
+                    const isSelected =
+                      String(tb.id) === String(selectedTableId);
+                    return (
+                      <button
+                        type="button"
+                        key={tb.id}
+                        className={`pos-table-card${
+                          isSelected ? " selected" : ""
+                        }${held ? " is-hold" : ""}`}
+                        onClick={() => handleSelectTableForOrder(tb)}
+                      >
+                        <div className="pos-table-icon-box" />
+                        <div className="pos-table-name">{tb.name}</div>
+                        <span
+                          className={`pos-table-status-badge${
+                            held ? " hold" : ""
+                          }`}
+                        >
+                          {held ? "Hold" : "ទំនេរ"}
                         </span>
-                        {img ? (
-                          <img
-                            src={img}
-                            alt={p.name}
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                            }}
-                          />
-                        ) : (
-                          <div className="pos-prod-ph">
-                            {(p.name || "P").charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                      </div>
-                      <div className="pos-prod-info">
-                        <div className="pos-prod-name" title={p.name}>
-                          {p.name}
-                        </div>
-                        <div className="pos-prod-price">
-                          ${price.toFixed(2)}
-                        </div>
-                      </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="pos-cats-bar">
+                  <button
+                    className={`pos-cat-tab${
+                      selectedCategory === "all" ? " on" : ""
+                    }`}
+                    onClick={() => setSelectedCategory("all")}
+                  >
+                    {tr("pos_all_cats")}
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      className={`pos-cat-tab${
+                        String(selectedCategory) === String(cat.id) ? " on" : ""
+                      }`}
+                      onClick={() => setSelectedCategory(cat.id)}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pos-prod-toolbar">
+                  {orderType === "delivery" ? (
+                    <button
+                      type="button"
+                      className="pos-cat-tab on"
+                      style={{ height: 38, padding: "0 13px" }}
+                      onClick={() => {
+                        setOrderType("dine_in");
+                        setIsTableStep(true);
+                      }}
+                    >
+                      <Truck size={14} /> Delivery Order
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pos-cat-tab"
+                      style={{ height: 38, padding: "0 13px" }}
+                      onClick={() => setIsTableStep(true)}
+                    >
+                      <ArrowLeft size={14} /> ប្ដូរតុ ({selectedTableObj?.name})
+                    </button>
+                  )}
+
+                  <div className="pos-prod-search">
+                    <Search size={16} />
+                    <input
+                      type="text"
+                      placeholder={tr("pos_search_prod_ph")}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="pos-refresh-btn"
+                    onClick={fetchData}
+                    title={tr("pos_refresh")}
+                  >
+                    <RefreshCw size={15} />
+                  </button>
+                </div>
+
+                <div className="pos-products-grid">
+                  {loading ? (
+                    <div className="pos-empty-products">
+                      {tr("pos_loading_prods")}
                     </div>
-                  );
-                })
-              )}
-            </div>
+                  ) : filteredProducts.length === 0 ? (
+                    <div className="pos-empty-products">
+                      {tr("pos_no_prods")}
+                    </div>
+                  ) : (
+                    filteredProducts.map((p) => {
+                      const img = resolveProductImage(p);
+                      const price = Number(p.selling_price || p.price || 0);
+                      const stock = Number(p.stock_quantity ?? p.stock ?? 0);
+                      const inCartQty = cartQtyMap[p.id] || 0;
+
+                      return (
+                        <div
+                          className={`pos-prod-card${
+                            inCartQty > 0 ? " in-cart" : ""
+                          }`}
+                          key={p.id}
+                          onClick={() => addToCart(p)}
+                        >
+                          <div className="pos-prod-imgwrap">
+                            {inCartQty > 0 && (
+                              <span className="pos-prod-qty-badge">
+                                {inCartQty}
+                              </span>
+                            )}
+                            <span className="pos-prod-stock-badge">
+                              {tr("pos_stock_badge")} {stock}
+                            </span>
+                            {img ? (
+                              <img
+                                src={img}
+                                alt={p.name}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                            ) : (
+                              <div className="pos-prod-ph">
+                                {(p.name || "P").charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                          </div>
+                          <div className="pos-prod-info">
+                            <div className="pos-prod-name" title={p.name}>
+                              {p.name}
+                            </div>
+                            <div className="pos-prod-price">
+                              ${price.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
+
+        {/* --- MODAL: CONFIRM CANCEL HOLD / CLEAR --- */}
+        {isCancelConfirmOpen && (
+          <div
+            className="pos-ovl"
+            style={{ zIndex: 2300 }}
+            onClick={() => setIsCancelConfirmOpen(false)}
+          >
+            <div
+              className="pos-modal"
+              style={{ maxWidth: 400 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="pos-mhead"
+                style={{
+                  background: "linear-gradient(135deg, #e11d48, #be123c)",
+                }}
+              >
+                <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Trash2 size={17} />{" "}
+                  {currentTableIsHeld
+                    ? "បញ្ជាក់ការ Cancel Hold"
+                    : "បញ្ជាក់ការសម្អាត Order"}
+                </h3>
+                <button
+                  type="button"
+                  style={{ all: "unset", cursor: "pointer", color: "#fff" }}
+                  onClick={() => setIsCancelConfirmOpen(false)}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="pos-mbody" style={{ padding: "18px" }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13.5,
+                    color: "var(--ink)",
+                    fontWeight: 600,
+                  }}
+                >
+                  {currentTableIsHeld
+                    ? `តើអ្នកពិតជាចង់ Cancel Hold និងលុប Order របស់ "${
+                        selectedTableObj?.name || "តុ"
+                      }" មែនទេ?`
+                    : `តើអ្នកពិតជាចង់សម្អាតទំនិញក្នុង Order របស់ "${
+                        selectedTableObj?.name || "តុ"
+                      }" មែនទេ?`}
+                </p>
+                <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>
+                  ទិន្នន័យដែលបានបញ្ចូលនឹងត្រូវសម្អាត
+                  ហើយតុនឹងត្រឡប់ទៅជាស្ថានភាពទំនេរ។
+                </p>
+              </div>
+
+              <div
+                className="pos-mfoot"
+                style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}
+              >
+                <button
+                  type="button"
+                  className="pos-act-btn hold"
+                  style={{ width: 95, height: 36, background: "#6b7280" }}
+                  onClick={() => setIsCancelConfirmOpen(false)}
+                >
+                  បោះបង់
+                </button>
+                <button
+                  type="button"
+                  className="pos-act-btn cancel"
+                  style={{ width: 115, height: 36 }}
+                  onClick={handleConfirmCancel}
+                >
+                  <CheckCircle2 size={14} /> យល់ព្រម
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* --- MODAL: ADD CUSTOMER --- */}
         {isAddCustOpen && (
@@ -2870,7 +3599,6 @@ export default function POSPage() {
               </div>
 
               <div className="pay-mbody-grid">
-                {/* LEFT COLUMN: Inputs & Options */}
                 <div className="pay-col-left">
                   <div className="pay-top-box">
                     <div className="pay-top-row usd">
@@ -2978,7 +3706,6 @@ export default function POSPage() {
                     </div>
                   </div>
 
-                  {/* DELIVERY EXTRA FIELDS + MAP PICKER */}
                   {orderType === "delivery" && (
                     <div className="pay-delivery-box">
                       <div
@@ -3162,7 +3889,6 @@ export default function POSPage() {
                     </div>
                   )}
 
-                  {/* Change calculation */}
                   <div
                     style={{
                       display: "flex",
@@ -3192,7 +3918,6 @@ export default function POSPage() {
                     </span>
                   </div>
 
-                  {/* Allow Debt Checkbox & Debt Info */}
                   <div
                     style={{ display: "flex", alignItems: "center", gap: 6 }}
                   >
@@ -3262,7 +3987,6 @@ export default function POSPage() {
                   </div>
                 </div>
 
-                {/* RIGHT COLUMN: Quick Cash Buttons */}
                 <div className="pay-col-right">
                   <div
                     style={{

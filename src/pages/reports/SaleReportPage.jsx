@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Sidebar, { SIDEBAR_WIDTH } from "../../components/Sidebar";
 import Appbar from "../../components/Appbar";
+import SaleInvoiceModal from "../../components/SaleInvoiceModal";
 import {
   Search,
   ShoppingBag,
@@ -149,83 +150,16 @@ const css = `
 .sr .sr-emptytitle { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--ink); }
 .sr-emptytext { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
 
-/* ---------- invoice sheet (view + print) ---------- */
-.sr-ovl { position: fixed; inset: 0; z-index: 2100; display: flex; justify-content: center; align-items: center; padding: 20px;
-  background: rgba(15,55,51,.45); backdrop-filter: blur(4px); animation: sr-ovl .2s ease both; }
-@keyframes sr-ovl { from { opacity: 0; } to { opacity: 1; } }
-.sr-sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 780px; max-height: 92vh; background: #fff; border-radius: 24px; color: var(--ink);
-  box-shadow: 0 30px 70px -20px rgba(15,55,51,.5); animation: sr-pop .32s cubic-bezier(.2,1.2,.4,1) both; overflow: hidden; }
-@keyframes sr-pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-.sr-sheetbody { flex: 1; overflow-y: auto; padding: 30px 34px 10px; }
-.sr-x { all: unset; cursor: pointer; position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
-  background: #eef5f2; color: var(--muted); transition: background .2s, color .2s, transform .2s; }
-.sr-x:hover { background: #fde8e6; color: #b42318; transform: rotate(90deg); }
-.sr-x:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-
-.sr-sheethead { text-align: center; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 2px dashed #cfe0db; }
-.sr-badge { display: inline-block; margin-bottom: 8px; padding: 4px 14px; border-radius: 99px; background: linear-gradient(135deg, #25998b, #176f65); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.sr .sr-sheettitle { margin: 0; font-size: 22px; line-height: 1.55; font-weight: 800; color: var(--ink); }
-.sr-sheetno { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
-.sr-sheetno b { color: var(--teal-d); }
-
-.sr-info { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
-.sr-infobox { padding: 14px 16px; border-radius: 16px; background: #f3f9f7; font-size: 13px; line-height: 1.7; }
-.sr-infohead { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
-.sr-infoname { font-size: 15.5px; font-weight: 800; color: var(--ink); }
-.sr-infobox p { margin: 0; color: var(--text); }
-.sr-infobox b { color: var(--ink); }
-.sr-infotype { font-weight: 700; color: #0f6d8f; text-transform: uppercase; }
-
-.sr .sr-sec { margin: 0 0 10px; font-size: 14.5px; font-weight: 700; color: var(--text); }
-.sr-items { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 20px; }
-.sr-items th { padding: 9px 12px; text-align: left; background: #f3f9f7; color: var(--muted); font-size: 12px; font-weight: 700; }
-.sr-items th:first-child { border-radius: 10px 0 0 10px; } .sr-items th:last-child { border-radius: 0 10px 10px 0; }
-.sr-items td { padding: 10px 12px; border-bottom: 1px solid #eef4f2; }
-.sr-items tbody tr { break-inside: avoid; }
-.sr-items tbody tr:last-child td { border-bottom: 0; }
-.sr-items .c { text-align: center; } .sr-items .r { text-align: right; font-variant-numeric: tabular-nums; }
-.sr-items .pn { font-weight: 600; color: var(--ink); }
-.sr-items .qty { font-weight: 800; color: #0f6d8f; }
-.sr-items .sum { font-weight: 800; color: var(--ink); }
-.sr-items .none { text-align: center; color: var(--muted); padding: 22px; }
-
-.sr-totals { display: flex; justify-content: flex-end; margin-bottom: 22px; padding-top: 14px; border-top: 1px solid var(--line); break-inside: avoid; }
-.sr-totalbox { width: 290px; font-size: 14px; }
-.sr-trow { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); }
-.sr-trow span:last-child { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.sr-trow.disc span:last-child { color: #c0392b; }
-.sr-trow.disc.zero span:last-child { color: var(--muted); }
-.sr-trow.line { padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.sr-grand { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--mint); font-size: 17px; font-weight: 800; color: var(--ink); }
-.sr-grand b { color: var(--teal-d); font-size: 20px; font-variant-numeric: tabular-nums; }
-
-.sr-sheetfoot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 34px 20px; border-top: 1px solid var(--line); background: #fff; }
-
 @media (max-width: 720px) {
   .sr-body { padding: 20px 16px 36px; }
   .sr .sr-title small { display: block; margin: 0; }
-  .sr-sheetbody { padding: 24px 18px 8px; }
-  .sr-sheetfoot { padding: 12px 18px 16px; }
-  .sr-info { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sr *, .sr *::before, .sr *::after, .sr-ovl, .sr-sheet { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .sr *, .sr *::before, .sr *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-
-/* ---------- print: only the invoice, flowing over as many pages as needed ---------- */
 @media print {
-  @page { size: auto; margin: 10mm; }
-  html, body { display: block !important; width: auto !important; min-width: 0 !important; height: auto !important; overflow: visible !important; }
-  #root { display: block !important; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; text-align: left !important; }
-  .sr, .sr-ovl, .sr-sheet { width: 100% !important; }
   .sr-noprint { display: none !important; }
   .sr { position: static !important; overflow: visible !important; inset: auto !important; background: #fff !important; }
-  .sr-ovl { position: static !important; display: block !important; padding: 0 !important; background: none !important; backdrop-filter: none !important; animation: none !important; }
-  .sr-sheet { position: static !important; display: block !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border-radius: 0 !important; animation: none !important; }
-  .sr-sheetbody { overflow: visible !important; padding: 0 !important; }
-  .sr-sheet, .sr-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
-  .sr-info { grid-template-columns: 1fr 1fr !important; }
-  .sr-items { width: 100% !important; }
 }
 `;
 
@@ -270,6 +204,7 @@ export default function SaleReportPage() {
 
   useEffect(() => {
     fetchSales();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchSales = async () => {
@@ -292,24 +227,6 @@ export default function SaleReportPage() {
   useEffect(() => {
     setPage(1);
   }, [search]);
-
-  useEffect(() => {
-    if (!selectedSale) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") closeSheet();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedSale]);
-
-  useEffect(() => {
-    if (!selectedSale || !printPending) return undefined;
-    const timer = setTimeout(() => {
-      setPrintPending(false);
-      window.print();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [selectedSale, printPending]);
 
   const closeSheet = () => {
     setPrintPending(false);
@@ -353,8 +270,6 @@ export default function SaleReportPage() {
   ];
 
   const hasSearch = search.trim() !== "";
-  const details = Array.isArray(selectedSale?.details) ? selectedSale.details : [];
-  const discount = Number(selectedSale?.discount_amount || 0);
 
   return (
     <>
@@ -585,128 +500,12 @@ export default function SaleReportPage() {
         </div>
 
         {/* PRINT MODAL / INVOICE VIEW */}
-        {selectedSale && (
-          <div className="sr-ovl" onClick={closeSheet}>
-            <div
-              className="sr-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="sr-sheet-title"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button className="sr-x sr-noprint" onClick={closeSheet} aria-label={tsr.closeBtn}>
-                <X size={18} />
-              </button>
-
-              <div className="sr-sheetbody">
-                {/* Header */}
-                <div className="sr-sheethead">
-                  <span className="sr-badge">Sales Invoice</span>
-                  <h2 className="sr-sheettitle" id="sr-sheet-title">
-                    {tsr.modalTitle}
-                  </h2>
-                  <p className="sr-sheetno">
-                    {tsr.modalInvoiceNo} <b>{selectedSale.order_number || `#${selectedSale.id}`}</b>
-                  </p>
-                </div>
-
-                {/* Info Grid */}
-                <div className="sr-info">
-                  <div className="sr-infobox">
-                    <h4 className="sr-infohead">{tsr.customerInfoTitle}</h4>
-                    <p className="sr-infoname">{selectedSale.customer?.name || tsr.walkInCustomer}</p>
-                    <p>
-                      {tsr.phoneLabel} <b>{selectedSale.customer?.phone || "N/A"}</b>
-                    </p>
-                    <p>{tsr.addressLabel} {selectedSale.customer?.address || "N/A"}</p>
-                  </div>
-
-                  <div className="sr-infobox">
-                    <h4 className="sr-infohead">{tsr.invoiceInfoTitle}</h4>
-                    <p>
-                      {tsr.dateLabel} <b>{fmtDateTime(selectedSale.created_at) || "-"}</b>
-                    </p>
-                    <p>
-                      {tsr.typeLabel} <span className="sr-infotype">{selectedSale.order_type || "Dine-in"}</span>
-                    </p>
-                    <p>
-                      {tsr.statusLabel}{" "}
-                      <span className={`sr-status ${statusTone(selectedSale.status)}`}>{selectedSale.status || "-"}</span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Items */}
-                <h4 className="sr-sec">{tsr.itemsListTitle}</h4>
-                <table className="sr-items">
-                  <thead>
-                    <tr>
-                      <th style={{ width: 48 }}>{tsr.colNo}</th>
-                      <th>{tsr.colProductName}</th>
-                      <th className="c">{tsr.colQty}</th>
-                      <th className="r">{tsr.colUnitPrice}</th>
-                      <th className="r">{tsr.colItemTotal}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {details.length > 0 ? (
-                      details.map((item, i) => (
-                        <tr key={item.id ?? i}>
-                          <td>{i + 1}</td>
-                          <td className="pn">{item.product?.name || item.product_name || tsr.defaultProduct}</td>
-                          <td className="c qty">{Number(item.quantity)}</td>
-                          <td className="r">${money(item.unit_price)}</td>
-                          <td className="r sum">
-                            ${money(item.total_price ?? Number(item.quantity || 0) * Number(item.unit_price || 0))}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="5" className="none">
-                          {tsr.noDetails}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {/* Totals Summary */}
-                <div className="sr-totals">
-                  <div className="sr-totalbox">
-                    <div className="sr-trow">
-                      <span>{tsr.subtotalLabel}</span>
-                      <span>${money(selectedSale.subtotal)}</span>
-                    </div>
-                    <div className={`sr-trow disc${discount > 0 ? "" : " zero"}`}>
-                      <span>{tsr.discountLabel}</span>
-                      <span>-${money(discount)}</span>
-                    </div>
-                    <div className="sr-trow line">
-                      <span>{tsr.taxLabel}</span>
-                      <span>${money(selectedSale.tax_amount)}</span>
-                    </div>
-                    <div className="sr-grand">
-                      <span>{tsr.grandTotalLabel}</span>
-                      <b>${money(selectedSale.total_amount)}</b>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="sr-sheetfoot sr-noprint">
-                <button className="sr-btn ghost" onClick={closeSheet}>
-                  {tsr.closeBtn}
-                </button>
-                <button className="sr-btn primary" onClick={() => window.print()}>
-                  <Printer size={16} />
-                  <span>{tsr.printInvoiceBtn}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <SaleInvoiceModal
+          sale={selectedSale}
+          autoPrint={printPending}
+          onAfterPrint={() => setPrintPending(false)}
+          onClose={closeSheet}
+        />
       </div>
     </>
   );

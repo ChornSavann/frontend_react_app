@@ -1,8 +1,8 @@
 // src/pages/reports/PurchaseReportPage.jsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { ShoppingBag, DollarSign, Gauge, BadgePercent, Search, Download, RefreshCw, Printer, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import Layout from '../../components/Layout';
+import PurchaseReportInvoiceModal from '../../components/PurchaseReportInvoiceModal';
 import { getPurchaseReports } from '../../services/reportService';
 import ToastrContainer, { toastr } from '../../components/Toastr';
 import { useTranslation } from '../../utils/translations';
@@ -80,19 +80,6 @@ const css = `
 .pr-ib.d:hover { background: #fdecea; color: #c0392b; border-color: #f6cfca; }
 .pr-ib:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
-.pr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 16px; }
-.pr-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden;
-  transition: transform .22s, box-shadow .22s, border-color .22s; animation: pr-up .45s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 35ms) backwards; }
-.pr-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(12,37,38,.09); border-color: #d3e2df; }
-.pr-stage { position: relative; height: 112px; display: grid; place-items: center; cursor: pointer; font-size: 38px; font-weight: 800; color: var(--teal);
-  background: radial-gradient(160px 80px at 50% 0%, rgba(15,118,110,.08), transparent 70%), #f6faf9; border-bottom: 1px solid var(--line); }
-.pr-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 18px; transition: transform .3s; }
-.pr-card:hover .pr-stage img { transform: scale(1.06); }
-.pr-cbody { padding: 12px 14px 8px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.pr-cbody b { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.pr-cbody .pr-desc { min-height: 36px; }
-.pr-cfoot { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 12px 14px; }
-
 .pr-empty { padding: 52px 20px; text-align: center; color: var(--muted); }
 .pr-empty b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
 .pr-skel { height: 66px; margin: 0 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
@@ -119,7 +106,7 @@ const css = `
   .pr-row { grid-template-columns: minmax(0,1fr) auto; padding: 12px 14px; gap: 6px 12px; } .pr-hide-m { display: none; }
   .pr-search, .pr-left { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .pr-tile, .pr-panel, .pr-row, .pr-card, .pr-skel i, .pr-spin { animation: none !important; } .pr-tile, .pr-card, .pr-logo, .pr-stage img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pr-tile, .pr-panel, .pr-row, .pr-skel i, .pr-spin { animation: none !important; } .pr-tile, .pr-logo { transition: none; } }
 
 .pr-num { all: unset; cursor: pointer; display: block; font-weight: 800; font-size: 13.5px; color: var(--teal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .pr-num:hover { text-decoration: underline; }
@@ -140,167 +127,12 @@ const css = `
 @media (prefers-reduced-motion: reduce) { .pr-av { transition: none; } }
 `;
 
-/* ---------- Invoice (preview + print) ---------- */
-const invCss = `
-.inv-overlay { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8,28,29,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: inv-fade .2s ease;
-  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color-scheme: light; }
-.inv-sheet { --ink:#0f1f1d; --muted:#6a8280; --line:#e3ecea; --teal:#0f766e; width: 100%; max-width: 800px; max-height: 94vh; overflow-y: auto; background: #fff; border-radius: 18px; color: var(--ink); text-align: left;
-  box-shadow: 0 30px 80px rgba(6,23,24,.35); animation: inv-rise .3s cubic-bezier(.2,.8,.2,1); font-size: 13.5px; line-height: 1.5; }
-.inv-sheet *, .inv-sheet *::before, .inv-sheet *::after { box-sizing: border-box; }
-.inv-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.inv-bar b { font-size: 14px; } .inv-bar span { color: var(--muted); font-size: 12.5px; margin-left: 8px; }
-.inv-btns { display: flex; gap: 8px; }
-.inv-btn { all: unset; box-sizing: border-box; cursor: pointer; height: 38px; padding: 0 15px; display: inline-flex; align-items: center; gap: 8px; border-radius: 11px; font-size: 13px; font-weight: 700; color: var(--ink); background: #fff; border: 1px solid #d5e3e0; transition: transform .15s, box-shadow .15s; }
-.inv-btn:hover { background: #f3f9f7; } .inv-btn.primary { color: #fff; border-color: transparent; background: linear-gradient(135deg,#0f766e,#0b5e58); box-shadow: 0 6px 16px rgba(15,118,110,.26); } .inv-btn.primary:hover { transform: translateY(-1px); }
-.inv-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.inv-paper { padding: 34px 40px 36px; }
-.inv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 22px; border-bottom: 2px solid #0c2526; }
-.inv-brand { display: flex; align-items: center; gap: 12px; }
-.inv-logo { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 19px; color: #0c2526; background: linear-gradient(145deg,#d9ff85,#9fd93f); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.inv-brand b { display: block; font-size: 16px; } .inv-brand small { color: var(--muted); font-size: 12px; }
-.inv-doc { text-align: right; } .inv-doc h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: 1.5px; font-family: inherit; color: var(--ink); } .inv-doc .no { color: var(--teal); font-weight: 800; font-size: 14px; }
-.inv-stamp { display: inline-block; margin-top: 8px; padding: 2px 12px; border: 2px solid currentColor; border-radius: 8px; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; transform: rotate(-3deg); }
-.inv-stamp.completed { color: #15803d; } .inv-stamp.pending { color: #b45309; } .inv-stamp.cancelled { color: #c0392b; } .inv-stamp.other { color: #5f7773; }
-.inv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 24px 0; }
-.inv-box h5 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); font-family: inherit; }
-.inv-box p { margin: 0 0 3px; color: #3b514d; } .inv-box p.name { font-size: 16px; font-weight: 800; color: var(--ink); }
-.inv-box dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; } .inv-box dt { color: var(--muted); } .inv-box dd { margin: 0; font-weight: 700; text-align: right; }
-.inv-table { width: 100%; border-collapse: collapse; }
-.inv-table th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 700; color: #f4faf8; background: #0c2526; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.inv-table th:first-child { border-radius: 9px 0 0 9px; } .inv-table th:last-child { border-radius: 0 9px 9px 0; }
-.inv-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.inv-table tbody tr:nth-child(even) td { background: #f7fbfa; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.inv-table .r { text-align: right; font-variant-numeric: tabular-nums; } .inv-table .c { text-align: center; }
-.inv-table td b { font-weight: 700; } .inv-table small { display: block; color: var(--muted); font-size: 11.5px; }
-.inv-empty { padding: 22px; text-align: center; color: var(--muted); }
-.inv-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; margin-top: 20px; }
-.inv-notes { flex: 1; font-size: 12.5px; color: #3b514d; } .inv-notes h5 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); font-family: inherit; }
-.inv-totals { width: 300px; flex-shrink: 0; }
-.inv-trow { display: flex; justify-content: space-between; padding: 6px 2px; color: #3b514d; font-variant-numeric: tabular-nums; } .inv-trow b { color: var(--ink); } .inv-trow.disc b { color: #c0392b; }
-.inv-grand { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-radius: 12px; color: #f4faf8; background: #0c2526; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.inv-grand span { font-size: 13px; color: #9db8b4; } .inv-grand b { font-size: 22px; font-weight: 800; letter-spacing: -.5px; color: #c8f169; font-variant-numeric: tabular-nums; }
-.inv-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 60px; }
-.inv-sign div { padding-top: 8px; border-top: 1.5px solid #a9bfbb; text-align: center; font-size: 12px; color: var(--muted); }
-.inv-thanks { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); }
-@keyframes inv-fade { from { opacity: 0; } } @keyframes inv-rise { from { opacity: 0; transform: translateY(22px) scale(.98); } }
-@media (max-width: 640px) { .inv-paper { padding: 22px 18px; } .inv-cols { grid-template-columns: 1fr; gap: 18px; } .inv-bottom { flex-direction: column; } .inv-totals { width: 100%; } .inv-head { flex-direction: column; } .inv-doc { text-align: left; } .inv-sign { gap: 20px; } }
-@media (prefers-reduced-motion: reduce) { .inv-overlay, .inv-sheet { animation: none; } }
-@media print {
-  body > *:not(.inv-portal) { display: none !important; }
-  .inv-overlay { position: static; display: block; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; }
-  .inv-sheet { max-width: none; max-height: none; overflow: visible; border-radius: 0; box-shadow: none; animation: none; }
-  .inv-bar { display: none !important; }
-  .inv-paper { padding: 0; }
-  .inv-table tr, .inv-totals, .inv-sign { break-inside: avoid; }
-  @page { size: A4; margin: 14mm; }
-}
-`;
-
+const TONES = [['#e0f4f1', '#0f766e'], ['#e3eeff', '#2563eb'], ['#eee8ff', '#7c3aed'], ['#fff1d6', '#d97706'], ['#fdecea', '#c0392b'], ['#ecf6d8', '#4d7c0f']];
+const toneFor = (s = '') => TONES[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
 const num = (v) => parseFloat(v || 0) || 0;
 const money = (n) => num(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const totalOf = (p) => num(p.total ?? p.total_amount);
 const statusOf = (p) => String(p.status || '').toLowerCase();
-
-function InvoiceModal({ purchase, autoPrint, onClose, tpr }) {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    if (!autoPrint) return undefined;
-    const t = setTimeout(() => window.print(), 400);
-    return () => clearTimeout(t);
-  }, [autoPrint, purchase]);
-
-  const items = Array.isArray(purchase.items) ? purchase.items : [];
-  const st = statusOf(purchase);
-  const stClass = ['completed', 'pending', 'cancelled'].includes(st) ? st : 'other';
-  const sup = purchase.supplier || {};
-
-  return createPortal(
-    <div className="inv-portal">
-      <style>{invCss}</style>
-      <div className="inv-overlay" onClick={onClose}>
-        <div className="inv-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Purchase invoice">
-          <div className="inv-bar">
-            <div><b>Invoice preview</b><span>{purchase.purchase_number || `#${purchase.id}`}</span></div>
-            <div className="inv-btns">
-              <button className="inv-btn" onClick={onClose}><X size={16} /> បិទ</button>
-              <button className="inv-btn primary" onClick={() => window.print()}><Printer size={16} /> បោះពុម្ពវិក្កយបត្រ</button>
-            </div>
-          </div>
-
-          <div className="inv-paper">
-            <div className="inv-head">
-              <div className="inv-brand"><div className="inv-logo">P</div><div><b>POS &amp; Inventory</b><small>Store management</small></div></div>
-              <div className="inv-doc">
-                <h1>PURCHASE INVOICE</h1>
-                <div className="no">វិក្កយបត្រទិញចូលស្តុក · {purchase.purchase_number || `#${purchase.id}`}</div>
-                <span className={`inv-stamp ${stClass}`}>{st || 'n/a'}</span>
-              </div>
-            </div>
-
-            <div className="inv-cols">
-              <div className="inv-box">
-                <h5>អ្នកផ្គត់ផ្គង់ (Supplier)</h5>
-                <p className="name">{sup.name || 'N/A'}</p>
-                {sup.company && <p>ក្រុមហ៊ុន: <b>{sup.company}</b></p>}
-                <p>ទូរស័ព្ទ: {sup.phone || 'N/A'}</p>
-                {sup.email && <p>{sup.email}</p>}
-                {sup.address && <p>{sup.address}</p>}
-              </div>
-              <div className="inv-box">
-                <h5>ព័ត៌មានវិក្កយបត្រ</h5>
-                <dl>
-                  <dt>កាលបរិច្ឆេទ</dt><dd>{purchase.created_at ? new Date(purchase.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}</dd>
-                  <dt>វិធីទូទាត់</dt><dd style={{ textTransform: 'uppercase', color: '#0f766e' }}>{purchase.payment_method || 'cash'}</dd>
-                  <dt>ស្ថានភាព</dt><dd style={{ textTransform: 'capitalize' }}>{st || '-'}</dd>
-                  {purchase.user?.name && (<><dt>អ្នកកត់ត្រា</dt><dd>{purchase.user.name}</dd></>)}
-                </dl>
-              </div>
-            </div>
-
-            <table className="inv-table">
-              <thead><tr><th style={{ width: 44 }}>ល.រ</th><th>ឈ្មោះទំនិញ (Product)</th><th className="c" style={{ width: 90 }}>ចំនួន</th><th className="r" style={{ width: 110 }}>តម្លៃឯកតា</th><th className="r" style={{ width: 120 }}>សរុប</th></tr></thead>
-              <tbody>
-                {items.length > 0 ? items.map((item, i) => (
-                  <tr key={item.id ?? i}>
-                    <td>{i + 1}</td>
-                    <td><b>{item.product?.name || item.product_name || 'ទំនិញ'}</b>{item.product?.sku && <small>SKU: {item.product.sku}</small>}</td>
-                    <td className="c"><b>{item.quantity}</b></td>
-                    <td className="r">${money(item.unit_cost)}</td>
-                    <td className="r"><b>${money(item.total_price)}</b></td>
-                  </tr>
-                )) : (
-                  <tr><td colSpan="5" className="inv-empty">(គ្មានទិន្នន័យ items ភ្ជាប់មកជាមួយវិក្កយបត្រនេះ)</td></tr>
-                )}
-              </tbody>
-            </table>
-
-            <div className="inv-bottom">
-              <div className="inv-notes">{purchase.notes && (<><h5>កំណត់ចំណាំ</h5>{purchase.notes}</>)}</div>
-              <div className="inv-totals">
-                <div className="inv-trow"><span>ទឹកប្រាក់រង (Subtotal)</span><b>${money(purchase.subtotal)}</b></div>
-                <div className="inv-trow disc"><span>បញ្ចុះតម្លៃ (Discount)</span><b>-${money(purchase.discount)}</b></div>
-                <div className="inv-trow"><span>ពន្ធ (Tax)</span><b>${money(purchase.tax)}</b></div>
-                <div className="inv-grand"><span>សរុប (Total)</span><b>${money(totalOf(purchase))}</b></div>
-              </div>
-            </div>
-
-            <div className="inv-sign"><div>អ្នករៀបចំ (Prepared by)</div><div>អ្នកទទួល (Received by)</div></div>
-            <div className="inv-thanks">សូមអរគុណ · Thank you for your business</div>
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-const TONES = [['#e0f4f1', '#0f766e'], ['#e3eeff', '#2563eb'], ['#eee8ff', '#7c3aed'], ['#fff1d6', '#d97706'], ['#fdecea', '#c0392b'], ['#ecf6d8', '#4d7c0f']];
-const toneFor = (s = '') => TONES[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
 
 function useCountUp(target, decimals = 0, duration = 1000) {
   const [v, setV] = useState(0);
@@ -359,6 +191,7 @@ export default function PurchaseReportPage() {
 
   useEffect(() => {
     fetchPurchases();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchPurchases = async () => {
@@ -539,7 +372,14 @@ export default function PurchaseReportPage() {
         </section>
       </div>
 
-      {invoice && <InvoiceModal purchase={invoice.purchase} autoPrint={invoice.auto} onClose={() => setInvoice(null)} tpr={tpr} />}
+      {invoice && (
+        <PurchaseReportInvoiceModal
+          purchase={invoice.purchase}
+          autoPrint={invoice.auto}
+          onAfterPrint={() => setInvoice((prev) => (prev ? { ...prev, auto: false } : null))}
+          onClose={() => setInvoice(null)}
+        />
+      )}
     </Layout>
   );
 }

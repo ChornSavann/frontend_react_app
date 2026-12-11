@@ -8,12 +8,37 @@ import {
   LogOut,
   Moon,
   Sun,
+  Clock,
+  PackageX,
+  AlertTriangle,
+  RefreshCw,
+  User,
 } from "lucide-react";
 import api from "../services/api";
 import { logoutUser } from "../services/authService";
 import { useTranslation } from "../utils/translations";
+import { toastr } from "./Toastr";
 
 const API_ORIGIN = (api?.defaults?.baseURL || "").replace(/\/api\/?$/, "");
+
+const extractList = (res) => {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.data?.data)) return res.data.data;
+  return [];
+};
+
+const getStockQty = (p) => {
+  const raw = p?.stock_quantity ?? p?.stock ?? p?.qty ?? p?.quantity ?? 0;
+  const num = Number(raw);
+  return Number.isNaN(num) ? 0 : num;
+};
+
+const getAlertThreshold = (p) => {
+  const raw = p?.alert_quantity ?? p?.min_stock ?? p?.reorder_level ?? 0;
+  const num = Number(raw);
+  return Number.isNaN(num) ? 0 : num;
+};
 
 // Component ទង់ជាតិកម្ពុជា (Khmer Flag SVG)
 const KhmerFlag = () => (
@@ -30,7 +55,6 @@ const KhmerFlag = () => (
   >
     <rect width="28" height="20" fill="#032EA1" />
     <rect y="5" width="28" height="10" fill="#E00025" />
-    {/* រូបប្រាសាទអង្គរវត្តសង្ខេប */}
     <path
       d="M9.5 13.5H18.5V12.5H17.5V10.5H16.5V8.5H15.8V10.5H14.6V7.5H13.4V10.5H12.2V8.5H11.5V10.5H10.5V12.5H9.5V13.5Z"
       fill="#FFFFFF"
@@ -106,7 +130,7 @@ const getLoggedUserInfo = () => {
 };
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
 
 .ab { --ink:#0f1f1d; --muted:#5e7476; --line:#e3ecea; --teal:#0f766e; --deep:#0c2526; --accent:#c8f169;
   position: sticky; top: 0; z-index: 1000; height: 72px; padding: 0 28px;
@@ -117,7 +141,9 @@ const css = `
 .ab *, .ab *::before, .ab *::after { box-sizing: border-box; }
 
 .ab .ab-title h1 { margin: 0; color: var(--ink); font-family: inherit; font-size: 20px; font-weight: 700; letter-spacing: -.4px; line-height: 1.2; }
-.ab-title p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.ab-title p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ab-clock { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--teal); font-variant-numeric: tabular-nums; }
+.ab-clock svg { width: 13px; height: 13px; flex-shrink: 0; }
 
 .ab-right { display: flex; align-items: center; gap: 12px; }
 
@@ -135,7 +161,47 @@ const css = `
 .ab-icon:hover { background: #eef5f3; color: var(--ink); }
 .ab-lang-btn { width: auto; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--line); background: #f8fbfa; }
 .ab-lang-btn:hover { background: #eef5f3; }
-.ab-dot { position: absolute; top: 10px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: #f04438; border: 2px solid #fff; }
+
+.ab-badge-num {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f04438;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(240, 68, 56, 0.35);
+}
+
+.ab-notif-wrap { position: relative; }
+.ab-notif-menu { position: absolute; right: 0; top: calc(100% + 10px); width: 325px; max-height: 390px; overflow-y: auto; padding: 8px;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px rgba(12,37,38,.16);
+  animation: ab-pop .14s ease-out; transform-origin: top right; z-index: 1200; }
+.ab-notif-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.ab-notif-head b { display: block; font-size: 13.5px; }
+.ab-notif-head span { font-size: 11.5px; color: var(--muted); }
+.ab-notif-item { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; padding: 9px 10px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: background .14s; }
+.ab-notif-item:hover { background: #f1f6f5; }
+.ab-notif-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ab-notif-name { display: block; font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-notif-sub { display: block; font-size: 11.5px; font-weight: 600; margin-top: 1px; }
+.ab-notif-sub.out { color: #d92d20; }
+.ab-notif-sub.low { color: #b45309; }
+.ab-notif-go { font-size: 11px; font-weight: 700; color: var(--teal); flex-shrink: 0; }
+.ab-notif-empty { padding: 20px 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.ab-spin { animation: ab-rot .8s linear infinite; }
+@keyframes ab-rot { to { transform: rotate(360deg); } }
 
 .ab-sep { width: 1px; height: 28px; background: var(--line); }
 
@@ -186,6 +252,7 @@ html.dark .ab, body.dark .ab, .ab.dark {
   --ink: #ecf5f3;
   --muted: #94aca8;
   --line: #1e3533;
+  --teal: #2dd4bf;
   background: rgba(12, 28, 27, 0.88);
 }
 html.dark .ab-lang-btn, body.dark .ab-lang-btn, .ab.dark .ab-lang-btn {
@@ -199,8 +266,10 @@ html.dark .ab-kbd, body.dark .ab-kbd, .ab.dark .ab-kbd { background: #0f201e; bo
 html.dark .ab-icon:hover, body.dark .ab-icon:hover, .ab.dark .ab-icon:hover,
 html.dark .ab-ubtn:hover, body.dark .ab-ubtn:hover, .ab.dark .ab-ubtn:hover,
 html.dark .ab-ubtn[aria-expanded="true"], body.dark .ab-ubtn[aria-expanded="true"], .ab.dark .ab-ubtn[aria-expanded="true"] { background: #162e2c; }
-html.dark .ab-dot, body.dark .ab-dot, .ab.dark .ab-dot { border-color: #0c1c1b; }
+html.dark .ab-badge-num, body.dark .ab-badge-num, .ab.dark .ab-badge-num { border-color: #0c1c1b; }
+html.dark .ab-notif-menu, body.dark .ab-notif-menu, .ab.dark .ab-notif-menu,
 html.dark .ab-menu, body.dark .ab-menu, .ab.dark .ab-menu { background: #112422; border-color: var(--line); box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+html.dark .ab-notif-item:hover, body.dark .ab-notif-item:hover, .ab.dark .ab-notif-item:hover,
 html.dark .ab-mitem:hover, body.dark .ab-mitem:hover, .ab.dark .ab-mitem:hover { background: #183230; }
 html.dark .ab-mitem.danger:hover, body.dark .ab-mitem.danger:hover, .ab.dark .ab-mitem.danger:hover { background: rgba(217, 45, 32, 0.15); }
 html.dark .ab-modal, body.dark .ab-modal { background: #112422; color: #ecf5f3; border-color: #1e3533; }
@@ -210,19 +279,27 @@ html.dark .ab-modal-no, body.dark .ab-modal-no { background: #183230; color: #ec
 .ab button:focus-visible, .ab-search input:focus-visible, .ab-modal-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 @media (max-width: 820px) { .ab { padding: 0 16px; } .ab-search, .ab-uinfo, .ab-sep { display: none; } .ab-title p { display: none; } }
-@media (prefers-reduced-motion: reduce) { .ab-menu, .ab-modal { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ab-menu, .ab-notif-menu, .ab-modal { animation: none; } }
 `;
 
 export default function Appbar({ title, onSearch, notifications = 0 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [stockAlerts, setStockAlerts] = useState([]);
+  const [loadingAlerts, setLoadingAlerts] = useState(false);
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
   const menuRef = useRef(null);
+  const notifRef = useRef(null);
   const searchRef = useRef(null);
+  const alertedIdsRef = useRef(new Set());
 
   const { lang, t, toggleLang } = useTranslation();
+  const isKm = lang === "km" || lang === "kh";
 
   const [dark, setDark] = useState(
     () => localStorage.getItem("theme") === "dark",
@@ -232,14 +309,98 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
 
   const pageTitle = title || t.titles[pathname] || t.appbar.defaultTitle;
 
-  const today = new Date().toLocaleDateString(
-    lang === "km" ? "km-KH" : "en-GB",
-    {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    },
-  );
+  const today = now.toLocaleDateString(isKm ? "km-KH" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  const formattedTime = now.toLocaleTimeString(isKm ? "km-KH" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const loadStockAlerts = async ({ showPopupAlert = false } = {}) => {
+    try {
+      setLoadingAlerts(true);
+      const res = await api.get("/products");
+      const products = extractList(res);
+
+      const alerts = products
+        .map((p) => {
+          const qty = getStockQty(p);
+          const threshold = getAlertThreshold(p);
+          return {
+            ...p,
+            _qty: qty,
+            _isOut: qty <= 0,
+            _isLow: qty > 0 && threshold > 0 && qty <= threshold,
+          };
+        })
+        .filter((p) => p._isOut || p._isLow)
+        .sort((a, b) => a._qty - b._qty);
+
+      setStockAlerts(alerts);
+
+      const triggerItems = alerts.filter((i) => i._isOut || i._isLow);
+      if (showPopupAlert && triggerItems.length > 0) {
+        const freshAlerts = triggerItems.filter(
+          (i) => !alertedIdsRef.current.has(i.id ?? i.name),
+        );
+        if (freshAlerts.length > 0) {
+          freshAlerts.forEach((i) => alertedIdsRef.current.add(i.id ?? i.name));
+          const names = freshAlerts
+            .slice(0, 3)
+            .map((i) => i.name || i.title || `#${i.id}`)
+            .join(", ");
+          const extra =
+            freshAlerts.length > 3 ? ` (+${freshAlerts.length - 3})` : "";
+
+          if (toastr?.warning) {
+            toastr.warning(
+              isKm ? "ជូនដំណឹងស្តុក!" : "Stock Alert!",
+              isKm
+                ? `ផលិតផលអស់/ជិតអស់ស្តុក៖ ${names}${extra}។ ចុចលើ Bell ដើម្បីចូល Purchase។`
+                : `Out/Low stock: ${names}${extra}. Click Bell to open Purchase.`,
+            );
+          } else {
+            alert(
+              isKm
+                ? `ផលិតផលអស់/ជិតអស់ស្តុក៖ ${names}${extra}`
+                : `Out/Low stock products: ${names}${extra}`,
+            );
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Stock alert check failed:", err?.message || err);
+    } finally {
+      setLoadingAlerts(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStockAlerts({ showPopupAlert: true });
+    const interval = setInterval(() => {
+      loadStockAlerts({ showPopupAlert: true });
+    }, 60000);
+
+    const onStockUpdated = () => loadStockAlerts({ showPopupAlert: true });
+    window.addEventListener("stock-updated", onStockUpdated);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("stock-updated", onStockUpdated);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -270,6 +431,8 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
     const onDown = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target))
         setOpen(false);
+      if (notifRef.current && !notifRef.current.contains(e.target))
+        setNotifOpen(false);
     };
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -277,6 +440,7 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
           setConfirmLogoutOpen(false);
         } else {
           setOpen(false);
+          setNotifOpen(false);
         }
       }
       const tag = (e.target.tagName || "").toLowerCase();
@@ -297,6 +461,16 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
     };
   }, [confirmLogoutOpen, loggingOut]);
 
+  const handleSelectStockProduct = (product) => {
+    setNotifOpen(false);
+    navigate(`/purchase?product_id=${encodeURIComponent(product.id)}`, {
+      state: {
+        preselectedProduct: product,
+        fromStockAlert: true,
+      },
+    });
+  };
+
   const handleLogout = () => {
     if (loggingOut) return;
     setOpen(false);
@@ -312,7 +486,20 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
+      const token = localStorage.getItem("auth_token");
+      if (token) {
+        await api.post(
+          "/logout",
+          {},
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+      }
       await logoutUser();
+    } catch (err) {
+      console.warn(
+        "Logout request failed:",
+        err?.response?.data || err?.message || err,
+      );
     } finally {
       setLoggingOut(false);
       setConfirmLogoutOpen(false);
@@ -320,13 +507,24 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
     }
   };
 
+  const badgeCount =
+    stockAlerts.length > 0 ? stockAlerts.length : notifications;
+  const badgeLabel = badgeCount > 99 ? "99+" : badgeCount;
+
   return (
     <>
       <style>{css}</style>
       <header className={`ab ${dark ? "dark" : ""}`}>
         <div className="ab-title">
           <h1>{pageTitle}</h1>
-          <p>{today}</p>
+          <p>
+            <span>{today}</span>
+            <span>·</span>
+            <span className="ab-clock">
+              <Clock size={13} strokeWidth={2.1} />
+              <span>{formattedTime}</span>
+            </span>
+          </p>
         </div>
 
         <div className="ab-right">
@@ -344,15 +542,14 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
             <span className="ab-kbd">/</span>
           </div>
 
-          {/* ប៊ូតុងប្តូរភាសាជាមួយទង់ជាតិខ្មែរ និង អង់គ្លេស */}
           <button
             className="ab-icon ab-lang-btn"
             onClick={toggleLang}
             title={t.appbar.switchLangTooltip}
             aria-label="Toggle language"
           >
-            {lang === "km" ? <KhmerFlag /> : <EnglishFlag />}
-            <span>{lang === "km" ? "ខ្មែរ" : "EN"}</span>
+            {isKm ? <KhmerFlag /> : <EnglishFlag />}
+            <span>{isKm ? "ខ្មែរ" : "EN"}</span>
           </button>
 
           <button
@@ -368,17 +565,120 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
             )}
           </button>
 
-          <button className="ab-icon" aria-label="Notifications">
-            <Bell size={20} strokeWidth={1.9} />
-            {notifications > 0 && <span className="ab-dot" />}
-          </button>
+          <div className="ab-notif-wrap" ref={notifRef}>
+            <button
+              type="button"
+              className="ab-icon"
+              aria-label="Notifications"
+              aria-expanded={notifOpen}
+              onClick={() => {
+                setOpen(false);
+                setNotifOpen((prev) => {
+                  const next = !prev;
+                  if (next) loadStockAlerts({ showPopupAlert: false });
+                  return next;
+                });
+              }}
+            >
+              <Bell size={20} strokeWidth={1.9} />
+              {badgeCount > 0 && (
+                <span className="ab-badge-num">{badgeLabel}</span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="ab-notif-menu" role="menu">
+                <div className="ab-notif-head">
+                  <div>
+                    <b>
+                      {isKm
+                        ? `ជូនដំណឹងស្តុក (${stockAlerts.length})`
+                        : `Stock Alerts (${stockAlerts.length})`}
+                    </b>
+                    <span>
+                      {isKm
+                        ? "ចុចលើផលិតផលដើម្បីចូល Purchase"
+                        : "Click a product to open Purchase"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="ab-icon"
+                    style={{ width: 30, height: 30 }}
+                    onClick={() => loadStockAlerts({ showPopupAlert: false })}
+                    title="Refresh"
+                  >
+                    <RefreshCw
+                      size={14}
+                      className={loadingAlerts ? "ab-spin" : ""}
+                    />
+                  </button>
+                </div>
+
+                {stockAlerts.length === 0 ? (
+                  <div className="ab-notif-empty">
+                    {isKm
+                      ? "មិនមានផលិតផលអស់ស្តុក ឬជិតអស់ស្តុកទេ"
+                      : "No out-of-stock or low-stock products"}
+                  </div>
+                ) : (
+                  stockAlerts.map((item, idx) => {
+                    const isOut = item._qty <= 0;
+                    return (
+                      <button
+                        key={item.id ?? idx}
+                        type="button"
+                        className="ab-notif-item"
+                        role="menuitem"
+                        onClick={() => handleSelectStockProduct(item)}
+                      >
+                        <span className="ab-notif-left">
+                          {isOut ? (
+                            <PackageX
+                              size={17}
+                              style={{ color: "#d92d20", flexShrink: 0 }}
+                            />
+                          ) : (
+                            <AlertTriangle
+                              size={17}
+                              style={{ color: "#d97706", flexShrink: 0 }}
+                            />
+                          )}
+                          <span style={{ minWidth: 0 }}>
+                            <span className="ab-notif-name">
+                              {item.name || item.title || `Product #${item.id}`}
+                            </span>
+                            <span
+                              className={`ab-notif-sub ${isOut ? "out" : "low"}`}
+                            >
+                              {isOut
+                                ? isKm
+                                  ? "អស់ស្តុក (Stock: 0)"
+                                  : "Out of Stock (0)"
+                                : isKm
+                                  ? `ជិតអស់ស្តុក (សល់ ${item._qty})`
+                                  : `Low Stock (${item._qty} left)`}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="ab-notif-go">Purchase →</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
 
           <div className="ab-sep" />
 
           <div className="ab-user" ref={menuRef}>
             <button
               className="ab-ubtn"
-              onClick={() => setOpen((o) => !o)}
+              onClick={() => {
+                setNotifOpen(false);
+                setOpen((o) => !o);
+              }}
               aria-haspopup="menu"
               aria-expanded={open}
             >
@@ -406,6 +706,20 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
                   <b>{userInfo.name}</b>
                   <span>{userInfo.role}</span>
                 </div>
+                <button
+                  className="ab-mitem"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    navigate("/profile/profilepage");
+                  }}
+                >
+                  <User size={17} strokeWidth={1.9} />{" "}
+                  {t?.appbar?.profile ||
+                    (lang === "km" || lang === "kh"
+                      ? "ព័ត៌មានគណនី"
+                      : "Profile")}
+                </button>
                 <button
                   className="ab-mitem"
                   role="menuitem"

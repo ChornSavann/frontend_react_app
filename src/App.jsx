@@ -32,6 +32,13 @@ import ManageDeliveryPage from "./pages/ManageDeliveryPage";
 import POSPage from "./pages/POSPage";
 import AuthLogsPage from "./pages/AuthLogsPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import PrintbarcodePage from "./pages/PrintbarcodePage";
+import OrderFormPage from "./pages/OrderFormPage";
+import TablesPage from "./pages/TablesPage";
+import CashShiftPage from "./pages/CashShiftPage";
+import LoginAlertsPage from "./pages/LoginAlertsPage";
+import ProfilePage from "./pages/profile/ProfilePage";
+import CategorySpendingPage from "./pages/reports/CategorySpendingPage";
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem("auth_token");
@@ -83,6 +90,14 @@ export default function App() {
 
         <Route
           path="/purchase"
+          element={
+            <ProtectedRoute>
+              <PurchasePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/purchases"
           element={
             <ProtectedRoute>
               <PurchasePage />
@@ -305,8 +320,59 @@ export default function App() {
           }
         />
 
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route
+          path="/alert-logs"
+          element={
+            <ProtectedRoute>
+              <LoginAlertsPage />
+            </ProtectedRoute>
+          }
+        />
 
+        <Route
+          path="/barcode"
+          element={
+            <ProtectedRoute>
+              <PrintbarcodePage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/order-form"
+          element={
+            <ProtectedRoute>
+              <OrderFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tables"
+          element={
+            <ProtectedRoute>
+              <TablesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/cashshift"
+          element={
+            <ProtectedRoute>
+              <CashShiftPage />
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/category-spending"
+          element={
+            <ProtectedRoute>
+              <CategorySpendingPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/profile/profilepage" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>

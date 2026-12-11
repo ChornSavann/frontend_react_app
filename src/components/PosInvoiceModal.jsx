@@ -12,10 +12,8 @@ import {
   Package,
   Phone,
   MapPin,
-  CreditCard,
   CheckCircle2,
   Clock,
-  AlertCircle,
 } from "lucide-react";
 
 const EXCHANGE_RATE = 4100;
@@ -46,7 +44,7 @@ const css = `
   font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', -apple-system, sans-serif;
   color: var(--ink);
   text-align: left;
-  line-height: 1.5;
+  line-height: 1.45;
   color-scheme: light;
 }
 .pv-portal, .pv-portal *, .pv-portal *::before, .pv-portal *::after {
@@ -184,7 +182,7 @@ const css = `
   overflow-y: auto;
   display: flex;
   justify-content: center;
-  padding: 22px 16px;
+  padding: 20px 16px;
 }
 
 /* ---------- THE PAPER ---------- */
@@ -197,16 +195,16 @@ const css = `
 
 .pv-paper {
   position: relative;
-  padding: 0 20px 36px;
+  padding: 0 18px 28px;
   background: #ffffff;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 12px;
   border-radius: 14px 14px 0 0;
   -webkit-mask: radial-gradient(circle 6px at 6px 100%, transparent 98%, #000) -6px 100% / 12px 100% repeat-x;
           mask: radial-gradient(circle 6px at 6px 100%, transparent 98%, #000) -6px 100% / 12px 100% repeat-x;
 }
 .pv-dialog.a4 .pv-paper {
-  padding: 0 38px 36px;
+  padding: 0 38px 34px;
   font-size: 13.5px;
   border-radius: 16px;
   -webkit-mask: none;
@@ -214,15 +212,14 @@ const css = `
   overflow: hidden;
 }
 
-/* Clean Unified Teal Top Bar */
 .pv-accent {
-  height: 6px;
-  margin: 0 -20px 20px;
+  height: 5px;
+  margin: 0 -18px 14px;
   background: linear-gradient(90deg, #1f8a7d, #145e55);
 }
-.pv-dialog.a4 .pv-accent { margin: 0 -38px 24px; height: 7px; }
+.pv-dialog.a4 .pv-accent { margin: 0 -38px 22px; height: 7px; }
 
-/* Header */
+/* Header (Centered like original, compact) */
 .pv-head {
   text-align: center;
 }
@@ -247,18 +244,18 @@ const css = `
 }
 
 .pv-logo {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 8px;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 6px;
   display: grid;
   place-items: center;
-  border-radius: 15px;
+  border-radius: 12px;
   color: #fff;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 800;
   overflow: hidden;
   background: linear-gradient(145deg, #25998b, #145e55);
-  box-shadow: 0 8px 16px -6px rgba(20, 94, 85, 0.45);
+  box-shadow: 0 6px 14px -6px rgba(20, 94, 85, 0.45);
 }
 .pv-logo img {
   width: 100%;
@@ -269,19 +266,19 @@ const css = `
 }
 .pv-dialog.a4 .pv-logo {
   margin: 0;
-  width: 60px;
-  height: 60px;
+  width: 58px;
+  height: 58px;
   flex-shrink: 0;
 }
 
 .pv-shopkh {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--ink);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 .pv-shopen {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -291,9 +288,9 @@ const css = `
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  margin-top: 3px;
-  font-size: 11.5px;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11px;
   color: var(--muted);
 }
 .pv-dialog.a4 .pv-shopmeta { justify-content: flex-start; }
@@ -303,23 +300,23 @@ const css = `
 .pv-title {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 14px 0 12px;
+  gap: 8px;
+  margin: 10px 0;
 }
 .pv-title i {
   flex: 1;
   height: 0;
-  border-top: 1.5px dashed #cbd5e1;
+  border-top: 1px dashed #cbd5e1;
 }
 .pv-title span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 12px;
+  padding: 2.5px 10px;
   border-radius: 99px;
   background: var(--teal-soft);
   border: 1px solid #b8dfd8;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--teal-d);
@@ -332,33 +329,56 @@ const css = `
   color: #334155;
 }
 
-/* Clean Unified Meta Grid */
+/* Compact Meta List (for 80mm) & Grid (for A4) */
 .pv-meta {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  padding: 11px 13px;
-  margin-bottom: 14px;
-  border-radius: 12px;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  border-radius: 10px;
   background: var(--slate-bg);
   border: 1px solid var(--line);
 }
 .pv-dialog.a4 .pv-meta {
   grid-template-columns: repeat(4, 1fr);
+  gap: 8px 12px;
+  padding: 11px 13px;
+  margin-bottom: 14px;
 }
-.pv-m { min-width: 0; }
-.pv-m small {
+.pv-m {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pv-dialog.a4 .pv-m {
   display: block;
-  font-size: 10.5px;
+}
+.pv-m small {
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pv-dialog.a4 .pv-m small {
+  display: block;
+  font-size: 10.5px;
 }
 .pv-m b {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
+  word-break: break-word;
+}
+.pv-dialog.a4 .pv-m b {
   display: block;
   font-size: 12px;
   font-weight: 800;
-  color: var(--ink);
-  word-break: break-word;
+  text-align: left;
 }
 .pv-m b svg {
   vertical-align: -2px;
@@ -366,11 +386,11 @@ const css = `
   color: var(--teal);
 }
 
-/* Items Table — Wider item column so product names don't break mid-word */
+/* Items Table — Solid Colored Header Bar */
 .pv-th, .pv-tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px 56px 64px;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 32px 50px 56px;
+  gap: 4px;
   align-items: center;
 }
 .pv-dialog.a4 .pv-th, .pv-dialog.a4 .pv-tr {
@@ -378,29 +398,38 @@ const css = `
   gap: 10px;
 }
 .pv-th {
-  padding: 7px 10px;
+  padding: 6px 9px;
   border-radius: 8px;
-  background: var(--teal-soft);
-  color: var(--teal-d);
+  background: linear-gradient(135deg, #1f8a7d 0%, #145e55 100%);
+  color: #ffffff;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.pv-dialog.a4 .pv-th { padding: 9px 14px; font-size: 12px; }
+.pv-th span,
+.pv-th .pv-c,
+.pv-th .pv-r {
+  color: #ffffff !important;
+}
+.pv-dialog.a4 .pv-th {
+  padding: 10px 14px;
+  font-size: 12px;
+  border-radius: 9px;
+}
 
 .pv-tr {
-  padding: 8px 8px;
+  padding: 5px 6px;
   border-bottom: 1px dashed #e2e8f0;
-  font-size: 12px;
+  font-size: 11.5px;
   break-inside: avoid;
 }
-.pv-dialog.a4 .pv-tr { padding: 10px 14px; font-size: 13.5px; }
+.pv-dialog.a4 .pv-tr { padding: 9px 14px; font-size: 13.5px; }
 .pv-tr:last-of-type { border-bottom: 0; }
 
 .pv-name {
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.3;
   color: var(--ink);
   overflow-wrap: break-word;
   word-break: normal;
@@ -408,8 +437,8 @@ const css = `
 .pv-name .idx {
   color: var(--muted);
   font-weight: 600;
-  margin-right: 5px;
-  font-size: 11px;
+  margin-right: 4px;
+  font-size: 10.5px;
 }
 .pv-r { text-align: right; font-variant-numeric: tabular-nums; }
 .pv-c {
@@ -422,25 +451,27 @@ const css = `
   font-weight: 800;
   color: var(--teal-d);
 }
-.pv-none { padding: 16px 0; text-align: center; color: var(--muted); }
+.pv-none { padding: 12px 0; text-align: center; color: var(--muted); }
 
 /* Totals Section */
 .pv-totwrap {
-  margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1.5px dashed #cbd5e1;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
 }
 .pv-dialog.a4 .pv-totwrap {
   display: flex;
   justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 12px;
 }
 .pv-totbox {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   width: 100%;
-  font-size: 12.5px;
+  font-size: 12px;
 }
-.pv-dialog.a4 .pv-totbox { width: 360px; font-size: 13.5px; }
+.pv-dialog.a4 .pv-totbox { width: 360px; font-size: 13.5px; gap: 5px; }
 
 .pv-line {
   display: flex;
@@ -456,41 +487,43 @@ const css = `
 }
 .pv-line.neg b { color: #dc2626; }
 
-/* Elegant Teal Grand Total Card */
+/* Grand Total Card */
 .pv-grand {
-  margin-top: 6px;
-  padding: 12px 15px;
-  border-radius: 13px;
+  margin-top: 5px;
+  padding: 9px 12px;
+  border-radius: 11px;
   color: #fff;
   background: linear-gradient(135deg, #1f8a7d 0%, #135c53 100%);
-  box-shadow: 0 8px 18px -8px rgba(20, 94, 85, 0.45);
+  box-shadow: 0 6px 14px -6px rgba(20, 94, 85, 0.45);
 }
+.pv-dialog.a4 .pv-grand { padding: 12px 15px; border-radius: 13px; }
 .pv-grand-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
 }
 .pv-grand-row b {
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+.pv-dialog.a4 .pv-grand-row b { font-size: 21px; }
 .pv-khr {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  margin-top: 5px;
-  padding-top: 5px;
+  margin-top: 4px;
+  padding-top: 4px;
   border-top: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 12px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.92);
 }
 .pv-khr b {
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -499,15 +532,15 @@ const css = `
 /* Payment Breakdown Card */
 .pv-pay {
   display: grid;
-  gap: 4px;
-  margin-top: 10px;
-  padding: 10px 13px;
+  gap: 3px;
+  margin-top: 7px;
+  padding: 8px 11px;
   background: var(--slate-bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 12px;
+  border-radius: 10px;
+  font-size: 11.5px;
 }
-.pv-dialog.a4 .pv-pay { font-size: 13px; }
+.pv-dialog.a4 .pv-pay { font-size: 13px; padding: 10px 13px; margin-top: 10px; }
 .pv-pay div {
   display: flex;
   justify-content: space-between;
@@ -524,53 +557,53 @@ const css = `
 .pv-pay .due b { color: #b45309; }
 
 .pv-checknote {
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
   color: #475569;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
 /* Delivery Card */
 .pv-deliv {
   display: grid;
-  gap: 3px;
-  margin-top: 12px;
-  padding: 10px 13px;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 8px 11px;
   background: var(--slate-bg);
-  border: 1.5px dashed #cbd5e1;
-  border-radius: 12px;
-  font-size: 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  font-size: 11.5px;
 }
 .pv-deliv strong {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 5px;
+  font-size: 12px;
   color: var(--teal-d);
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 .pv-deliv span { color: var(--muted); }
 .pv-deliv b { color: var(--ink); }
 
 /* Footer */
 .pv-note {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1.5px dashed #cbd5e1;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px dashed #cbd5e1;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 .pv-note b {
   display: block;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--ink);
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 /* Bottom Action Buttons */
@@ -601,9 +634,7 @@ const css = `
   border: 1px solid #cbd5e1;
   transition: all 0.16s ease;
 }
-.pv-btn:hover {
-  background: #e2e8f0;
-}
+.pv-btn:hover { background: #e2e8f0; }
 .pv-btn.primary {
   color: #fff;
   border: none;
@@ -623,7 +654,7 @@ const css = `
   .pv-dialog.a4 .pv-shopmeta { justify-content: center; }
 }
 
-/* ---------- PRINT MEDIA RULES ---------- */
+/* ---------- COMPACT PAPER-SAVING PRINT MEDIA RULES ---------- */
 @media print {
   html, body {
     display: block !important;
@@ -670,18 +701,209 @@ const css = `
     print-color-adjust: exact !important;
   }
 
-  /* 80mm thermal */
+  /* 80mm thermal — Centered header + high contrast + compact layout */
   .pv-dialog:not(.a4) .pv-sheet {
     width: 74mm !important;
     max-width: 100% !important;
   }
   .pv-dialog:not(.a4) .pv-paper {
-    padding: 0 2mm 6mm !important;
+    padding: 0 1.5mm 3mm !important;
     background: #fff !important;
-    font-size: 11.5px;
+    color: #000 !important;
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
     border-radius: 0 !important;
     -webkit-mask: none !important;
             mask: none !important;
+  }
+  .pv-dialog:not(.a4) .pv-accent {
+    height: 3px !important;
+    margin: 0 -1.5mm 6px !important;
+    background: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-head {
+    text-align: center !important;
+  }
+  .pv-dialog:not(.a4) .pv-head-brand {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 2px !important;
+  }
+  .pv-dialog:not(.a4) .pv-logo {
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 auto 3px !important;
+    border-radius: 9px !important;
+    font-size: 15px !important;
+    box-shadow: none !important;
+    background: #000 !important;
+    color: #fff !important;
+  }
+  .pv-dialog:not(.a4) .pv-shopkh {
+    font-size: 12.5px !important;
+    line-height: 1.25 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-shopen {
+    font-size: 9px !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-shopmeta {
+    justify-content: center !important;
+    font-size: 9.5px !important;
+    margin-top: 1px !important;
+    line-height: 1.2 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-shopmeta svg {
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-title {
+    margin: 6px 0 !important;
+  }
+  .pv-dialog:not(.a4) .pv-title span {
+    padding: 1.5px 8px !important;
+    font-size: 9.5px !important;
+    background: #e2e8f0 !important;
+    border-color: #000 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-meta {
+    padding: 5px 7px !important;
+    margin-bottom: 6px !important;
+    gap: 2px !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    border: 1px solid #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-m small {
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-m b {
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-m b svg {
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-th,
+  .pv-dialog:not(.a4) .pv-tr {
+    grid-template-columns: minmax(0, 1fr) 24px 42px 46px !important;
+    gap: 3px !important;
+  }
+  .pv-dialog:not(.a4) .pv-th {
+    padding: 4px 6px !important;
+    font-size: 9.5px !important;
+    border-radius: 5px !important;
+    background: #111827 !important;
+    color: #ffffff !important;
+  }
+  .pv-dialog:not(.a4) .pv-th span,
+  .pv-dialog:not(.a4) .pv-th .pv-c,
+  .pv-dialog:not(.a4) .pv-th .pv-r {
+    color: #ffffff !important;
+  }
+  .pv-dialog:not(.a4) .pv-tr {
+    padding: 3.5px 4px !important;
+    font-size: 10.5px !important;
+    border-bottom-color: #94a3b8 !important;
+  }
+  .pv-dialog:not(.a4) .pv-name {
+    line-height: 1.22 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-name .idx,
+  .pv-dialog:not(.a4) .pv-c,
+  .pv-dialog:not(.a4) .pv-r,
+  .pv-dialog:not(.a4) .pv-tr .sum {
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-totwrap {
+    margin-top: 5px !important;
+    padding-top: 5px !important;
+    border-top-color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-totbox {
+    gap: 2px !important;
+    font-size: 10.5px !important;
+  }
+  .pv-dialog:not(.a4) .pv-line,
+  .pv-dialog:not(.a4) .pv-line b {
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-grand {
+    margin-top: 4px !important;
+    padding: 6px 9px !important;
+    border-radius: 7px !important;
+    box-shadow: none !important;
+    background: #e2e8f0 !important;
+    border: 1px solid #000 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-grand-row {
+    font-size: 11px !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-grand-row b {
+    font-size: 15px !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-khr {
+    margin-top: 3px !important;
+    padding-top: 3px !important;
+    border-top-color: #475569 !important;
+    font-size: 10px !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-khr b {
+    font-size: 11px !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-pay {
+    margin-top: 5px !important;
+    padding: 5px 8px !important;
+    gap: 2px !important;
+    border-radius: 6px !important;
+    font-size: 10px !important;
+    background: #fff !important;
+    border: 1px solid #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-pay div,
+  .pv-dialog:not(.a4) .pv-pay b {
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-checknote {
+    background: #fff !important;
+    border-color: #000 !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-deliv {
+    margin-top: 5px !important;
+    padding: 5px 8px !important;
+    gap: 1px !important;
+    border-radius: 6px !important;
+    font-size: 10px !important;
+    background: #fff !important;
+    border: 1px solid #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-deliv strong,
+  .pv-dialog:not(.a4) .pv-deliv span,
+  .pv-dialog:not(.a4) .pv-deliv b {
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-note {
+    margin-top: 7px !important;
+    padding-top: 5px !important;
+    border-top-color: #000 !important;
+    font-size: 9.5px !important;
+    color: #000 !important;
+  }
+  .pv-dialog:not(.a4) .pv-note b {
+    font-size: 10.5px !important;
+    color: #000 !important;
   }
 
   /* A4 */
@@ -736,7 +958,7 @@ export default function PosInvoiceModal({
     } catch {
       return "80mm";
     }
-  }); // '80mm' | 'a4'
+  });
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const printedFor = useRef(null);
@@ -870,7 +1092,7 @@ export default function PosInvoiceModal({
       <style>{css}</style>
       <style>{`@media print { @page { size: ${
         a4 ? "A4" : "80mm auto"
-      }; margin: ${a4 ? "10mm" : "0"}; } }`}</style>
+      }; margin: ${a4 ? "8mm" : "0"}; } }`}</style>
 
       <div className="pv-ovl" onClick={onClose}>
         <div
@@ -943,12 +1165,12 @@ export default function PosInvoiceModal({
                       <div className="pv-shopen">{shop.name}</div>
                       {shop.address && (
                         <div className="pv-shopmeta">
-                          <MapPin size={12} /> {shop.address}
+                          <MapPin size={11} /> {shop.address}
                         </div>
                       )}
                       {shop.phone && (
                         <div className="pv-shopmeta">
-                          <Phone size={12} /> {shop.phone}
+                          <Phone size={11} /> {shop.phone}
                         </div>
                       )}
                     </div>
@@ -960,18 +1182,18 @@ export default function PosInvoiceModal({
                   <span>
                     {isCheckBill ? (
                       <>
-                        <Clock size={12} /> បង្កាន់ដៃត្រួតពិនិត្យតម្លៃ · Bill Check
+                        <Clock size={11} /> បង្កាន់ដៃត្រួតពិនិត្យតម្លៃ · Bill Check
                       </>
                     ) : (
                       <>
-                        <CheckCircle2 size={12} /> វិក្កយបត្រ · Receipt
+                        <CheckCircle2 size={11} /> វិក្កយបត្រ · Receipt
                       </>
                     )}
                   </span>
                   <i />
                 </div>
 
-                {/* Clean Meta Box */}
+                {/* Compact Meta Box */}
                 <div className="pv-meta">
                   <div className="pv-m">
                     <small>លេខវិក្កយបត្រ</small>
@@ -991,7 +1213,7 @@ export default function PosInvoiceModal({
                   <div className="pv-m">
                     <small>ប្រភេទកម្មង់</small>
                     <b>
-                      <TypeIcon size={12} />
+                      <TypeIcon size={11} />
                       {type.label}
                     </b>
                   </div>
@@ -1114,7 +1336,7 @@ export default function PosInvoiceModal({
                 {type.key === "delivery" && (
                   <div className="pv-deliv">
                     <strong>
-                      <Package size={14} /> ព័ត៌មានដឹកជញ្ជូន (Delivery Details)
+                      <Package size={13} /> ព័ត៌មានដឹកជញ្ជូន (Delivery Details)
                     </strong>
                     {deliveryObj.delivery_partner && (
                       <div>

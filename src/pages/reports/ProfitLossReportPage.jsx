@@ -29,7 +29,7 @@ const css = `
 
 .pl, .pl-print { --ink:#0f3733; --text:#26514b; --muted:#5b7873; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e4f3ee; --line:#e1ece8;
   font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; line-height: 1.6; color-scheme: light; }
-.pl { padding: 28px 32px 44px; font-size: 14px; }
+.pl { padding: 20px 15px 40px; font-size: 14px; }
 .pl *, .pl *::before, .pl *::after, .pl-print, .pl-print *, .pl-print *::before, .pl-print *::after { box-sizing: border-box; }
 .pl h2, .pl h3 { margin: 0; font-family: inherit; }
 
