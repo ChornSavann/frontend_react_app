@@ -18,6 +18,7 @@ import {
   verifyLoginOtp,
   resendLoginOtp,
 } from "../services/authService";
+import{GoogleCallbackPage} from "./GoogleCallbackPage";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');

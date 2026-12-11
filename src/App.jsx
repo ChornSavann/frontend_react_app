@@ -39,6 +39,7 @@ import CashShiftPage from "./pages/CashShiftPage";
 import LoginAlertsPage from "./pages/LoginAlertsPage";
 import ProfilePage from "./pages/profile/ProfilePage";
 import CategorySpendingPage from "./pages/reports/CategorySpendingPage";
+import GoogleCallbackPage from "./pages/GoogleCallbackPage";
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem("auth_token");
