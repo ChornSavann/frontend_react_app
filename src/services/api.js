@@ -3,11 +3,8 @@ import axios from 'axios';
 
 // const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api';
 // const DEFAULT_SERVER_API_URL = 'https://frontend-react-app-tau.vercel.app/api';
-const DEFAULT_SERVER_API_URL = '/api';
+const BASE_API_URL = import.meta.env?.VITE_API_URL || 'https://134.209.101.7.nip.io:30030/api';
 
-export const BASE_API_URL = (
-  import.meta.env?.VITE_API_URL?.trim() || DEFAULT_SERVER_API_URL
-).replace(/\/+$/, '');
 
 const TOKEN_KEYS = ['auth_token', 'token', 'access_token'];
 
