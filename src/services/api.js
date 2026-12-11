@@ -2,28 +2,12 @@
 import axios from 'axios';
 
 // const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api';
-// const DEFAULT_SERVER_API_URL = 'https://frontend-react-app-tau.vercel.app/api';
+const DEFAULT_SERVER_API_URL = 'https://frontend-react-app-tau.vercel.app/api';
 
-const BASE_API_URL =
-  import.meta.env?.VITE_API_URL || 'https://134.209.101.7.nip.io:30030/api';
-
-export const API_ORIGIN = BASE_API_URL.replace(/\/api\/?$/, '');
-
-export function resolveMediaUrl(path, folder = 'users') {
-  if (!path) return '';
-
-  // បើ backend ផ្ញើ URL ពេញលេញមក តែបាត់ :30030 លើ nip.io ឲ្យជួសជុលវា
-  if (/^https?:\/\//i.test(path)) {
-    return path.replace(
-      /^(https:\/\/134\.209\.101\.7\.nip\.io)(?=\/)/i,
-      '$1:30030'
-    );
-  }
-
-  const clean = String(path).replace(/^\/+/, '');
-  const normalized = clean.startsWith(`${folder}/`) ? clean : `${folder}/${clean}`;
-  return `${API_ORIGIN}/${normalized}`;
-}
+export const BASE_API_URL = (
+  import.meta.env?.VITE_API_URL?.trim() || DEFAULT_SERVER_API_URL
+).replace(/\/+$/, '');
+// const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://188.166.183.215:30030/api';
 
 const TOKEN_KEYS = ['auth_token', 'token', 'access_token'];
 
