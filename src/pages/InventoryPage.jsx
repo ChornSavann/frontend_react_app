@@ -1,12 +1,31 @@
 // src/pages/InventoryPage.jsx
-import React, { useEffect, useState, useMemo } from 'react';
-import { Package, Boxes, AlertTriangle, DollarSign, Search, Download, RefreshCw, ChevronLeft, ChevronRight, X, LayoutGrid, List, CheckCircle2, XCircle, Plus, Pencil, Eye } from 'lucide-react';
-import { listproduct } from '../services/productService';
-import Layout from '../components/Layout';
-import CreateProductModal from './products/CreateProductModal';
-import EditProductModal from './products/EditProductModal';
-import ViewProductModal from './products/ViewProductModal';
-import { useTranslation } from '../utils/translations';
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  Package,
+  Boxes,
+  AlertTriangle,
+  DollarSign,
+  Search,
+  Download,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  LayoutGrid,
+  List,
+  CheckCircle2,
+  XCircle,
+  Plus,
+  Pencil,
+  Eye,
+} from "lucide-react";
+import { listproduct } from "../services/productService";
+import Layout from "../components/Layout";
+import CreateProductModal from "./products/CreateProductModal";
+import EditProductModal from "./products/EditProductModal";
+import ViewProductModal from "./products/ViewProductModal";
+import { useTranslation } from "../utils/translations";
+import { exportInventoryPdf } from "../utils/exportInventoryPdf";
 
 const css = `
 .iv { --ink:#0f1f1d; --muted:#6a8280; --line:#e6eeec; --teal:#0f766e;
@@ -148,22 +167,40 @@ const css = `
 @media (prefers-reduced-motion: reduce) { .iv-tile, .iv-panel, .iv-row, .iv-card, .iv-bar i, .iv-skel i, .iv-spin { animation: none !important; } .iv-tile, .iv-card { transition: none; } }
 `;
 
-const TONES = [['#e0f4f1', '#0f766e'], ['#e3eeff', '#2563eb'], ['#eee8ff', '#7c3aed'], ['#fff1d6', '#d97706'], ['#fdecea', '#c0392b'], ['#ecf6d8', '#4d7c0f']];
-const toneFor = (name = '') => TONES[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
+const TONES = [
+  ["#e0f4f1", "#0f766e"],
+  ["#e3eeff", "#2563eb"],
+  ["#eee8ff", "#7c3aed"],
+  ["#fff1d6", "#d97706"],
+  ["#fdecea", "#c0392b"],
+  ["#ecf6d8", "#4d7c0f"],
+];
+const toneFor = (name = "") =>
+  TONES[
+    [...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length
+  ];
 
 const num = (v) => parseFloat(v || 0) || 0;
 const isActive = (p) => Number(p.is_active) === 1 || p.is_active === true;
 const stockOf = (p) => {
-  const s = num(p.stock_quantity), a = num(p.alert_quantity);
-  return s <= 0 ? 'out' : s <= a ? 'low' : 'in';
+  const s = num(p.stock_quantity),
+    a = num(p.alert_quantity);
+  return s <= 0 ? "out" : s <= a ? "low" : "in";
 };
-const unitOf = (p) => p.unit?.short_name || p.unit?.name || '';
-const money = (n) => `$${num(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const unitOf = (p) => p.unit?.short_name || p.unit?.name || "";
+const money = (n) =>
+  `$${num(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function useCountUp(target, decimals = 0, duration = 1000) {
   const [v, setV] = useState(0);
   useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return undefined; }
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setV(target);
+      return undefined;
+    }
     let raf, start;
     const tick = (t) => {
       if (start === undefined) start = t;
@@ -174,15 +211,38 @@ function useCountUp(target, decimals = 0, duration = 1000) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target, duration]);
-  return v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return v.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
-function Tile({ label, target, prefix = '', decimals = 0, icon: Icon, tone, hero, delay }) {
+function Tile({
+  label,
+  target,
+  prefix = "",
+  decimals = 0,
+  icon: Icon,
+  tone,
+  hero,
+  delay,
+}) {
   const shown = useCountUp(target, decimals);
   return (
-    <div className={`iv-tile${hero ? ' hero' : ''}`} style={{ '--d': `${delay}ms` }}>
-      <div className={`iv-chip-i ${tone}`}><Icon size={20} strokeWidth={2} /></div>
-      <div><span>{label}</span><b>{prefix}{shown}</b></div>
+    <div
+      className={`iv-tile${hero ? " hero" : ""}`}
+      style={{ "--d": `${delay}ms` }}
+    >
+      <div className={`iv-chip-i ${tone}`}>
+        <Icon size={20} strokeWidth={2} />
+      </div>
+      <div>
+        <span>{label}</span>
+        <b>
+          {prefix}
+          {shown}
+        </b>
+      </div>
     </div>
   );
 }
@@ -191,20 +251,45 @@ function Avatar({ p }) {
   const [bg, fg] = toneFor(p.name);
   return (
     <span className="iv-av" style={{ background: bg, color: fg }}>
-      {String(p.name || '?').trim().charAt(0).toUpperCase()}
-      {p.image_url && <img src={p.image_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+      {String(p.name || "?")
+        .trim()
+        .charAt(0)
+        .toUpperCase()}
+      {p.image_url && (
+        <img
+          src={p.image_url}
+          alt=""
+          loading="lazy"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+      )}
     </span>
   );
 }
 
 function StockCell({ p, i, ti }) {
-  const s = num(p.stock_quantity), a = num(p.alert_quantity), st = stockOf(p);
+  const s = num(p.stock_quantity),
+    a = num(p.alert_quantity),
+    st = stockOf(p);
   const cap = a > 0 ? a * 3 : 30;
   const pct = Math.max(s > 0 ? 6 : 0, Math.min(s / cap, 1) * 100);
   return (
     <div className="iv-stock">
-      <b>{s}<small>{unitOf(p)}</small></b>
-      <div className="iv-bar" title={`${ti.alertLevel}: ${a}`}><i className={st} style={{ transform: `scaleX(${pct / 100})`, animationDelay: `${i * 28 + 150}ms` }} /></div>
+      <b>
+        {s}
+        <small>{unitOf(p)}</small>
+      </b>
+      <div className="iv-bar" title={`${ti.alertLevel}: ${a}`}>
+        <i
+          className={st}
+          style={{
+            transform: `scaleX(${pct / 100})`,
+            animationDelay: `${i * 28 + 150}ms`,
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -212,22 +297,47 @@ function StockCell({ p, i, ti }) {
 function RowActions({ onView, onEdit, ti }) {
   return (
     <div className="iv-acts">
-      <button className="iv-ib v" onClick={onView} aria-label="View product" title={ti.viewTitle}><Eye size={15} /></button>
-      <button className="iv-ib e" onClick={onEdit} aria-label="Edit product" title={ti.editTitle}><Pencil size={15} /></button>
+      <button
+        className="iv-ib v"
+        onClick={onView}
+        aria-label="View product"
+        title={ti.viewTitle}
+      >
+        <Eye size={15} />
+      </button>
+      <button
+        className="iv-ib e"
+        onClick={onEdit}
+        aria-label="Edit product"
+        title={ti.editTitle}
+      >
+        <Pencil size={15} />
+      </button>
     </div>
   );
 }
 
 function ActiveBadge({ p, ti }) {
-  return isActive(p)
-    ? <span className="iv-badge on"><CheckCircle2 size={13} /> {ti.statusActive}</span>
-    : <span className="iv-badge off"><XCircle size={13} /> {ti.statusInactive}</span>;
+  return isActive(p) ? (
+    <span className="iv-badge on">
+      <CheckCircle2 size={13} /> {ti.statusActive}
+    </span>
+  ) : (
+    <span className="iv-badge off">
+      <XCircle size={13} /> {ti.statusInactive}
+    </span>
+  );
 }
 
 function StockWarn({ p, ti }) {
   const st = stockOf(p);
-  if (st === 'in') return null;
-  return <span className={`iv-warn ${st}`}><AlertTriangle size={11} />{st === 'out' ? ti.outOfStock : ti.lowStock}</span>;
+  if (st === "in") return null;
+  return (
+    <span className={`iv-warn ${st}`}>
+      <AlertTriangle size={11} />
+      {st === "out" ? ti.outOfStock : ti.lowStock}
+    </span>
+  );
 }
 
 export default function InventoryPage() {
@@ -236,12 +346,12 @@ export default function InventoryPage() {
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [filter, setFilter] = useState('all');
-  const [sort, setSort] = useState('name');
-  const [view, setView] = useState('list');
+  const [errorMsg, setErrorMsg] = useState("");
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("name");
+  const [view, setView] = useState("list");
   const [page, setPage] = useState(1);
 
   // Modals: create / view / edit
@@ -256,12 +366,12 @@ export default function InventoryPage() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      setErrorMsg('');
+      setErrorMsg("");
       const res = await listproduct();
       const items = res?.data || (Array.isArray(res) ? res : []);
       setProducts(Array.isArray(items) ? items : []);
     } catch (error) {
-      console.error('Error fetching products:', error);
+      console.error("Error fetching products:", error);
       setErrorMsg(error.message || ti.fetchError);
     } finally {
       setLoading(false);
@@ -270,7 +380,10 @@ export default function InventoryPage() {
 
   const categories = useMemo(() => {
     const map = new Map();
-    products.forEach((p) => { if (p.category?.id && p.category?.name) map.set(p.category.id, p.category.name); });
+    products.forEach((p) => {
+      if (p.category?.id && p.category?.name)
+        map.set(p.category.id, p.category.name);
+    });
     return Array.from(map.entries());
   }, [products]);
 
@@ -279,28 +392,45 @@ export default function InventoryPage() {
     let value = 0;
     products.forEach((p) => {
       isActive(p) ? (counts.active += 1) : (counts.inactive += 1);
-      if (stockOf(p) !== 'in') counts.low += 1;
+      if (stockOf(p) !== "in") counts.low += 1;
       value += num(p.stock_quantity) * num(p.cost_price);
     });
     return { counts, value };
   }, [products]);
 
   const existingOptions = useMemo(() => {
-    const cat = new Map(), brand = new Map(), unit = new Map();
+    const cat = new Map(),
+      brand = new Map(),
+      unit = new Map();
     products.forEach((p) => {
       if (p.category?.id) cat.set(p.category.id, p.category);
       if (p.brand?.id) brand.set(p.brand.id, p.brand);
       if (p.unit?.id) unit.set(p.unit.id, p.unit);
     });
-    return { categories: [...cat.values()], brands: [...brand.values()], units: [...unit.values()] };
+    return {
+      categories: [...cat.values()],
+      brands: [...brand.values()],
+      units: [...unit.values()],
+    };
   }, [products]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = products.filter((p) => {
-      const matchSearch = !q || p.name?.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q) || p.barcode?.toLowerCase().includes(q) || p.brand?.name?.toLowerCase().includes(q);
-      const matchCat = selectedCategory === 'all' || String(p.category_id) === String(selectedCategory);
-      const matchFilter = filter === 'all' || (filter === 'active' && isActive(p)) || (filter === 'inactive' && !isActive(p)) || (filter === 'low' && stockOf(p) !== 'in');
+      const matchSearch =
+        !q ||
+        p.name?.toLowerCase().includes(q) ||
+        p.sku?.toLowerCase().includes(q) ||
+        p.barcode?.toLowerCase().includes(q) ||
+        p.brand?.name?.toLowerCase().includes(q);
+      const matchCat =
+        selectedCategory === "all" ||
+        String(p.category_id) === String(selectedCategory);
+      const matchFilter =
+        filter === "all" ||
+        (filter === "active" && isActive(p)) ||
+        (filter === "inactive" && !isActive(p)) ||
+        (filter === "low" && stockOf(p) !== "in");
       return matchSearch && matchCat && matchFilter;
     });
     const by = {
@@ -311,32 +441,70 @@ export default function InventoryPage() {
     return [...list].sort(by);
   }, [products, search, selectedCategory, filter, sort]);
 
-  const size = view === 'grid' ? 12 : 10;
+  const size = view === "grid" ? 12 : 10;
   const pages = Math.max(1, Math.ceil(visible.length / size));
   const current = Math.min(page, pages);
   const start = (current - 1) * size;
   const rows = visible.slice(start, start + size);
-  const reset = (fn) => (v) => { fn(v); setPage(1); };
+  const reset = (fn) => (v) => {
+    fn(v);
+    setPage(1);
+  };
 
   const exportCsv = () => {
     const lines = [
-      ['Name', 'SKU', 'Barcode', 'Category', 'Brand', 'Cost', 'Price', 'Stock', 'Unit', 'Status'],
-      ...visible.map((p) => [p.name, p.sku || '', p.barcode || '', p.category?.name || '', p.brand?.name || '', num(p.cost_price), num(p.selling_price), num(p.stock_quantity), unitOf(p), isActive(p) ? 'Active' : 'Inactive']),
+      [
+        "Name",
+        "SKU",
+        "Barcode",
+        "Category",
+        "Brand",
+        "Cost",
+        "Price",
+        "Stock",
+        "Unit",
+        "Status",
+      ],
+      ...visible.map((p) => [
+        p.name,
+        p.sku || "",
+        p.barcode || "",
+        p.category?.name || "",
+        p.brand?.name || "",
+        num(p.cost_price),
+        num(p.selling_price),
+        num(p.stock_quantity),
+        unitOf(p),
+        isActive(p) ? "Active" : "Inactive",
+      ]),
     ];
-    const csv = '\uFEFF' + lines.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
+    const csv =
+      "\uFEFF" +
+      lines
+        .map((r) =>
+          r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","),
+        )
+        .join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+    );
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'inventory.csv';
+    a.download = "inventory.csv";
     a.click();
     URL.revokeObjectURL(url);
   };
-
+  const exportPdf = () => {
+    exportInventoryPdf(visible, {
+      title: ti.heading || "Inventory Report",
+      filename: "inventory.pdf",
+    });
+  };
   const FILTERS = [
-    { key: 'all', label: ti.filterAll },
-    { key: 'active', label: ti.filterActive },
-    { key: 'inactive', label: ti.filterInactive },
-    { key: 'low', label: ti.filterLow },
+    { key: "all", label: ti.filterAll },
+    { key: "active", label: ti.filterActive },
+    { key: "inactive", label: ti.filterInactive },
+    { key: "low", label: ti.filterLow },
   ];
 
   return (
@@ -349,10 +517,33 @@ export default function InventoryPage() {
             <p>{ti.subHeading}</p>
           </div>
           <div className="iv-actions">
-            <button className="iv-btn primary" onClick={() => setIsCreateOpen(true)}><Plus size={16} /> {ti.addNew}</button>
-            <button className="iv-btn" onClick={exportCsv} disabled={visible.length === 0}><Download size={16} /> {ti.exportCsv}</button>
-            <button className="iv-btn" onClick={fetchProducts} disabled={loading}>
-              <RefreshCw size={16} className={loading ? 'iv-spin' : ''} /> {ti.refresh}
+            <button
+              className="iv-btn primary"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus size={16} /> {ti.addNew}
+            </button>
+            <button
+              className="iv-btn"
+              onClick={exportCsv}
+              disabled={visible.length === 0}
+            >
+              <Download size={16} /> {ti.exportCsv}
+            </button>
+            <button
+              className="iv-btn"
+              onClick={exportPdf}
+              disabled={visible.length === 0}
+            >
+              <Download size={16} /> {ti.exportPdf || "Export PDF"}
+            </button>
+            <button
+              className="iv-btn"
+              onClick={fetchProducts}
+              disabled={loading}
+            >
+              <RefreshCw size={16} className={loading ? "iv-spin" : ""} />{" "}
+              {ti.refresh}
             </button>
           </div>
         </div>
@@ -365,10 +556,37 @@ export default function InventoryPage() {
         )}
 
         <div className="iv-tiles">
-          <Tile label={ti.tileStockValue} target={stats.value} prefix="$" decimals={2} icon={DollarSign} tone="t-dark" hero delay={0} />
-          <Tile label={ti.tileTotal} target={stats.counts.all} icon={Package} tone="t-blue" delay={70} />
-          <Tile label={ti.tileActive} target={stats.counts.active} icon={Boxes} tone="t-green" delay={140} />
-          <Tile label={ti.tileLow} target={stats.counts.low} icon={AlertTriangle} tone="t-amber" delay={210} />
+          <Tile
+            label={ti.tileStockValue}
+            target={stats.value}
+            prefix="$"
+            decimals={2}
+            icon={DollarSign}
+            tone="t-dark"
+            hero
+            delay={0}
+          />
+          <Tile
+            label={ti.tileTotal}
+            target={stats.counts.all}
+            icon={Package}
+            tone="t-blue"
+            delay={70}
+          />
+          <Tile
+            label={ti.tileActive}
+            target={stats.counts.active}
+            icon={Boxes}
+            tone="t-green"
+            delay={140}
+          />
+          <Tile
+            label={ti.tileLow}
+            target={stats.counts.low}
+            icon={AlertTriangle}
+            tone="t-amber"
+            delay={210}
+          />
         </div>
 
         <section className="iv-panel">
@@ -376,77 +594,184 @@ export default function InventoryPage() {
             <div className="iv-left">
               <div className="iv-search">
                 <Search size={16} />
-                <input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder={ti.searchPlaceholder} aria-label="Search products" />
-                {search && <button className="iv-x" onClick={() => reset(setSearch)('')} aria-label={ti.clearSearch}><X size={15} /></button>}
+                <input
+                  value={search}
+                  onChange={(e) => reset(setSearch)(e.target.value)}
+                  placeholder={ti.searchPlaceholder}
+                  aria-label="Search products"
+                />
+                {search && (
+                  <button
+                    className="iv-x"
+                    onClick={() => reset(setSearch)("")}
+                    aria-label={ti.clearSearch}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
               </div>
-              <div className="iv-chips" role="tablist" aria-label="Filter products">
+              <div
+                className="iv-chips"
+                role="tablist"
+                aria-label="Filter products"
+              >
                 {FILTERS.map((f) => (
-                  <button key={f.key} role="tab" aria-selected={filter === f.key} className={`iv-chip${filter === f.key ? ' on' : ''}`} onClick={() => reset(setFilter)(f.key)}>
-                    {f.label}<em>{stats.counts[f.key]}</em>
+                  <button
+                    key={f.key}
+                    role="tab"
+                    aria-selected={filter === f.key}
+                    className={`iv-chip${filter === f.key ? " on" : ""}`}
+                    onClick={() => reset(setFilter)(f.key)}
+                  >
+                    {f.label}
+                    <em>{stats.counts[f.key]}</em>
                   </button>
                 ))}
               </div>
             </div>
             <div className="iv-right">
-              <select className="iv-select" value={selectedCategory} onChange={(e) => reset(setSelectedCategory)(e.target.value)} aria-label="Category">
+              <select
+                className="iv-select"
+                value={selectedCategory}
+                onChange={(e) => reset(setSelectedCategory)(e.target.value)}
+                aria-label="Category"
+              >
                 <option value="all">{ti.allCategories}</option>
-                {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                {categories.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
               </select>
-              <select className="iv-select" value={sort} onChange={(e) => reset(setSort)(e.target.value)} aria-label="Sort products">
+              <select
+                className="iv-select"
+                value={sort}
+                onChange={(e) => reset(setSort)(e.target.value)}
+                aria-label="Sort products"
+              >
                 <option value="name">{ti.sortName}</option>
                 <option value="price">{ti.sortPrice}</option>
                 <option value="stock">{ti.sortStock}</option>
               </select>
               <div className="iv-view" role="group" aria-label="View">
-                <button className={`iv-chip${view === 'list' ? ' on' : ''}`} onClick={() => reset(setView)('list')} aria-label={ti.listView} aria-pressed={view === 'list'}><List size={16} /></button>
-                <button className={`iv-chip${view === 'grid' ? ' on' : ''}`} onClick={() => reset(setView)('grid')} aria-label={ti.gridView} aria-pressed={view === 'grid'}><LayoutGrid size={16} /></button>
+                <button
+                  className={`iv-chip${view === "list" ? " on" : ""}`}
+                  onClick={() => reset(setView)("list")}
+                  aria-label={ti.listView}
+                  aria-pressed={view === "list"}
+                >
+                  <List size={16} />
+                </button>
+                <button
+                  className={`iv-chip${view === "grid" ? " on" : ""}`}
+                  onClick={() => reset(setView)("grid")}
+                  aria-label={ti.gridView}
+                  aria-pressed={view === "grid"}
+                >
+                  <LayoutGrid size={16} />
+                </button>
               </div>
             </div>
           </div>
 
-          {view === 'list' && (
+          {view === "list" && (
             <div className="iv-head">
-              <span>{ti.colProduct}</span><span className="iv-hide-m">{ti.colSkuBarcode}</span><span className="iv-hide-m iv-hide-md">{ti.colCategory}</span><span>{ti.colPrice}</span><span>{ti.colStock}</span><span>{ti.colStatus}</span><span />
+              <span>{ti.colProduct}</span>
+              <span className="iv-hide-m">{ti.colSkuBarcode}</span>
+              <span className="iv-hide-m iv-hide-md">{ti.colCategory}</span>
+              <span>{ti.colPrice}</span>
+              <span>{ti.colStock}</span>
+              <span>{ti.colStatus}</span>
+              <span />
             </div>
           )}
 
           {loading ? (
-            [0, 1, 2, 3, 4].map((i) => <div className="iv-skel" key={i}><i style={{ width: 42, height: 42, borderRadius: 12 }} /><i style={{ width: '28%' }} /></div>)
+            [0, 1, 2, 3, 4].map((i) => (
+              <div className="iv-skel" key={i}>
+                <i style={{ width: 42, height: 42, borderRadius: 12 }} />
+                <i style={{ width: "28%" }} />
+              </div>
+            ))
           ) : rows.length === 0 ? (
             <div className="iv-empty">
               <b>{products.length === 0 ? ti.emptyNoData : ti.emptyNoResult}</b>
               {products.length > 0 && ti.emptyHint}
             </div>
-          ) : view === 'list' ? (
+          ) : view === "list" ? (
             <div key={`l-${filter}-${current}-${sort}-${selectedCategory}`}>
               {rows.map((p, i) => (
-                <div className="iv-row" key={p.id ?? i} style={{ '--i': i }}>
-                  <div className="iv-name iv-click" onClick={() => setViewingProduct(p)}>
+                <div className="iv-row" key={p.id ?? i} style={{ "--i": i }}>
+                  <div
+                    className="iv-name iv-click"
+                    onClick={() => setViewingProduct(p)}
+                  >
                     <Avatar p={p} />
-                    <div style={{ minWidth: 0 }}><b>{p.name}</b>{p.description && <small>{p.description}</small>}</div>
+                    <div style={{ minWidth: 0 }}>
+                      <b>{p.name}</b>
+                      {p.description && <small>{p.description}</small>}
+                    </div>
                   </div>
-                  <div className="iv-sub iv-hide-m"><b>{p.sku || '-'}</b><small>{p.barcode || '-'}</small></div>
-                  <div className="iv-sub iv-hide-m iv-hide-md"><span className="iv-tag">{p.category?.name || ti.noCategory}</span>{p.brand?.name && <small>{p.brand.name}</small>}</div>
-                  <div className="iv-price"><b>{money(p.selling_price)}</b><small>{ti.costPrefix} {money(p.cost_price)}</small></div>
+                  <div className="iv-sub iv-hide-m">
+                    <b>{p.sku || "-"}</b>
+                    <small>{p.barcode || "-"}</small>
+                  </div>
+                  <div className="iv-sub iv-hide-m iv-hide-md">
+                    <span className="iv-tag">
+                      {p.category?.name || ti.noCategory}
+                    </span>
+                    {p.brand?.name && <small>{p.brand.name}</small>}
+                  </div>
+                  <div className="iv-price">
+                    <b>{money(p.selling_price)}</b>
+                    <small>
+                      {ti.costPrefix} {money(p.cost_price)}
+                    </small>
+                  </div>
                   <StockCell p={p} i={i} ti={ti} />
-                  <div className="iv-status"><ActiveBadge p={p} ti={ti} /><StockWarn p={p} ti={ti} /></div>
-                  <RowActions onView={() => setViewingProduct(p)} onEdit={() => setEditingProduct(p)} ti={ti} />
+                  <div className="iv-status">
+                    <ActiveBadge p={p} ti={ti} />
+                    <StockWarn p={p} ti={ti} />
+                  </div>
+                  <RowActions
+                    onView={() => setViewingProduct(p)}
+                    onEdit={() => setEditingProduct(p)}
+                    ti={ti}
+                  />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="iv-cards" key={`g-${filter}-${current}-${sort}-${selectedCategory}`}>
+            <div
+              className="iv-cards"
+              key={`g-${filter}-${current}-${sort}-${selectedCategory}`}
+            >
               {rows.map((p, i) => (
-                <div className="iv-card" key={p.id ?? i} style={{ '--i': i }}>
+                <div className="iv-card" key={p.id ?? i} style={{ "--i": i }}>
                   <Avatar p={p} />
-                  <div className="iv-card-name"><b>{p.name}</b><small>{[p.category?.name, p.brand?.name].filter(Boolean).join(' · ') || p.sku || '-'}</small></div>
+                  <div className="iv-card-name">
+                    <b>{p.name}</b>
+                    <small>
+                      {[p.category?.name, p.brand?.name]
+                        .filter(Boolean)
+                        .join(" · ") ||
+                        p.sku ||
+                        "-"}
+                    </small>
+                  </div>
                   <div className="iv-card-mid">
-                    <div className="iv-price"><b>{money(p.selling_price)}</b></div>
+                    <div className="iv-price">
+                      <b>{money(p.selling_price)}</b>
+                    </div>
                     <ActiveBadge p={p} ti={ti} />
                   </div>
                   <StockCell p={p} i={i} ti={ti} />
                   <StockWarn p={p} ti={ti} />
-                  <RowActions onView={() => setViewingProduct(p)} onEdit={() => setEditingProduct(p)} ti={ti} />
+                  <RowActions
+                    onView={() => setViewingProduct(p)}
+                    onEdit={() => setEditingProduct(p)}
+                    ti={ti}
+                  />
                 </div>
               ))}
             </div>
@@ -454,11 +779,31 @@ export default function InventoryPage() {
 
           {!loading && visible.length > 0 && (
             <div className="iv-foot">
-              <span>{ti.showing} {start + 1}–{Math.min(start + size, visible.length)} {ti.of} {visible.length}</span>
+              <span>
+                {ti.showing} {start + 1}–
+                {Math.min(start + size, visible.length)} {ti.of}{" "}
+                {visible.length}
+              </span>
               <div className="iv-pager">
-                <button className="iv-pg" onClick={() => setPage(current - 1)} disabled={current === 1} aria-label="Previous page"><ChevronLeft size={16} /></button>
-                <span>{current} / {pages}</span>
-                <button className="iv-pg" onClick={() => setPage(current + 1)} disabled={current === pages} aria-label="Next page"><ChevronRight size={16} /></button>
+                <button
+                  className="iv-pg"
+                  onClick={() => setPage(current - 1)}
+                  disabled={current === 1}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span>
+                  {current} / {pages}
+                </span>
+                <button
+                  className="iv-pg"
+                  onClick={() => setPage(current + 1)}
+                  disabled={current === pages}
+                  aria-label="Next page"
+                >
+                  <ChevronRight size={16} />
+                </button>
               </div>
             </div>
           )}

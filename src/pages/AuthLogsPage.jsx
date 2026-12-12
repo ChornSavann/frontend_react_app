@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   ShieldCheck,
   LogIn,
@@ -23,13 +23,13 @@ import {
   CalendarDays,
   CircleDot,
   RotateCcw,
-} from 'lucide-react';
-import Layout from '../components/Layout';
-import RingStat from '../components/RingStat ';
-import { getAuthLogs, forceLogoutUser } from '../services/authLogService';
-import { resolveProductImage } from '../services/api';
-import ToastrContainer, { toastr } from '../components/Toastr';
-import { useTranslation } from '../utils/translations';
+} from "lucide-react";
+import Layout from "../components/Layout";
+import RingStat from "../components/RingStat ";
+import { getAuthLogs, forceLogoutUser } from "../services/authLogService";
+import { resolveProductImage } from "../services/api";
+import ToastrContainer, { toastr } from "../components/Toastr";
+import { useTranslation } from "../utils/translations";
 
 const PAGE_SIZE = 10;
 
@@ -67,6 +67,7 @@ body.dark .al, body.dark .al-portal,
 }
 
 .al {
+  min-height: calc(100vh - 72px);
   padding: 22px 24px 30px;
   font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', -apple-system, sans-serif;
   color: var(--ink);
@@ -532,7 +533,7 @@ html.dark .al-pill.r2, .dark .al-pill.r2 { color: #60a5fa; }
 .al-badge.other { background: #e3eeff; color: #2563eb; border: 1px solid #bfdbfe; }
 html.dark .al-badge.login, .dark .al-badge.login { background: rgba(34, 197, 94, 0.18); color: #4ade80; border-color: rgba(34, 197, 94, 0.32); }
 html.dark .al-badge.logout, .dark .al-badge.logout { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.32); }
-html.dark .al-badge.other, .dark .al-badge.other { background: rgba(59, 130, 46, 0.18); color: #60a5fa; border-color: rgba(59, 130, 246, 0.32); }
+html.dark .al-badge.other, .dark .al-badge.other { background: rgba(59, 130, 246, 0.18); color: #60a5fa; border-color: rgba(59, 130, 246, 0.32); }
 
 .al-time { font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .al-time small { display: block; font-size: 11px; color: var(--muted); }
@@ -851,60 +852,130 @@ html.dark .al-tl i.out, .dark .al-tl i.out { background: rgba(245, 158, 11, 0.2)
 @media (prefers-reduced-motion: reduce) {
   .al-panel, .al-row, .al-skel i, .al-dot::after, .al-modal { animation: none !important; }
 }
+
+/* ============ DARK MODE FIXES (design មិនប្តូរ) ============ */
+html.dark .al, body.dark .al, [data-theme="dark"] .al, .dark .al {
+  background: var(--bg-page);
+}
+html.dark .al-panel, .dark .al-panel { box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.7); }
+html.dark .al-btn:hover:not(:disabled), .dark .al-btn:hover:not(:disabled) { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45); }
+html.dark .al-sb.on, .dark .al-sb.on { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+html.dark .al-modal, .dark .al-modal { box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.85); }
+html.dark .al-ovl, .dark .al-ovl { background: rgba(2, 10, 9, 0.72); }
+html.dark .al-avatar img, .dark .al-avatar img { background: var(--surface-3); }
+html.dark .al-pill.r3, .dark .al-pill.r3 { border-color: rgba(45, 212, 191, 0.3); }
+html.dark .al-pill.r1, .dark .al-pill.r1 { background: rgba(167, 139, 250, 0.16); border-color: rgba(167, 139, 250, 0.32); }
+html.dark .al-pill.r2, .dark .al-pill.r2 { background: rgba(96, 165, 250, 0.16); border-color: rgba(96, 165, 250, 0.32); }
+html.dark .al-tl i.oth, .dark .al-tl i.oth { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
+html.dark .al-presence.off, .dark .al-presence.off { background: rgba(140, 168, 163, 0.14); }
+html.dark .al-confirm .ico, .dark .al-confirm .ico { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+html.dark .al-ib.force, .dark .al-ib.force { color: #fb7185; border-color: rgba(251, 113, 133, 0.3); background: rgba(251, 113, 133, 0.08); }
+html.dark .al-ib.force:hover:not(:disabled), .dark .al-ib.force:hover:not(:disabled) { background: #e11d48; color: #fff; border-color: #e11d48; }
+html.dark .al-err button, .dark .al-err button { color: #fecaca; }
+html.dark .al-select, .dark .al-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238da9a4' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+html.dark .al-select option, .dark .al-select option { background: #11211f; color: #ecfdf5; }
 `;
 
 const tsOf = (l) =>
-  new Date(String(l.timestamp || l.created_at || '').replace(' ', 'T')).getTime() ||
+  new Date(
+    String(l.timestamp || l.created_at || "").replace(" ", "T"),
+  ).getTime() ||
   Number(l.id) ||
   0;
 
-const upper = (s) => String(s || '').toUpperCase();
+const upper = (s) => String(s || "").toUpperCase();
 
 const fmtDateParts = (val) => {
-  if (!val) return { date: '-', time: '' };
-  const d = new Date(String(val).replace(' ', 'T'));
+  if (!val) return { date: "-", time: "" };
+  const d = new Date(String(val).replace(" ", "T"));
   if (Number.isNaN(d.getTime())) {
-    const [dt, tm] = String(val).split(' ');
-    return { date: dt || val, time: tm || '' };
+    const [dt, tm] = String(val).split(" ");
+    return { date: dt || val, time: tm || "" };
   }
   return {
-    date: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-    time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    date: d.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    time: d.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }),
   };
 };
 
 const resolveUserAvatar = (user) => {
-  if (!user) return '';
+  if (!user) return "";
   if (user.image_url) return user.image_url;
   if (user.image) return resolveProductImage(user);
-  return '';
+  return "";
 };
 
 const getRoleInfo = (user, fallbackRole, isKm) => {
   const roleObj = user?.role || fallbackRole || null;
   const rId = Number(user?.role_id ?? roleObj?.id ?? 0);
-  const roleName = roleObj?.name || roleObj?.role_name || roleObj?.title || '';
-  const roleDesc = roleObj?.description || '';
-  let cls = 'r3';
-  if (rId === 1 || /super|admin/i.test(roleName)) cls = 'r1';
-  else if (rId === 2) cls = 'r2';
+  const roleName = roleObj?.name || roleObj?.role_name || roleObj?.title || "";
+  const roleDesc = roleObj?.description || "";
+  let cls = "r3";
+  if (rId === 1 || /super|admin/i.test(roleName)) cls = "r1";
+  else if (rId === 2) cls = "r2";
 
-  if (roleName) return { id: rId || null, text: roleName, description: roleDesc, cls, roleObj };
-  if (rId === 1) return { id: 1, text: isKm ? 'អ្នកគ្រប់គ្រង (Admin)' : 'Admin', description: '', cls: 'r1', roleObj };
-  if (rId === 2) return { id: 2, text: isKm ? 'អ្នកប្រើប្រាស់ (User)' : 'User', description: '', cls: 'r2', roleObj };
-  if (rId === 3) return { id: 3, text: isKm ? 'បុគ្គលិក (Role #3)' : 'Role #3', description: '', cls: 'r3', roleObj };
-  return { id: rId || null, text: rId ? `Role #${rId}` : 'N/A', description: '', cls: '', roleObj };
+  if (roleName)
+    return {
+      id: rId || null,
+      text: roleName,
+      description: roleDesc,
+      cls,
+      roleObj,
+    };
+  if (rId === 1)
+    return {
+      id: 1,
+      text: isKm ? "អ្នកគ្រប់គ្រង (Admin)" : "Admin",
+      description: "",
+      cls: "r1",
+      roleObj,
+    };
+  if (rId === 2)
+    return {
+      id: 2,
+      text: isKm ? "អ្នកប្រើប្រាស់ (User)" : "User",
+      description: "",
+      cls: "r2",
+      roleObj,
+    };
+  if (rId === 3)
+    return {
+      id: 3,
+      text: isKm ? "បុគ្គលិក (Role #3)" : "Role #3",
+      description: "",
+      cls: "r3",
+      roleObj,
+    };
+  return {
+    id: rId || null,
+    text: rId ? `Role #${rId}` : "N/A",
+    description: "",
+    cls: "",
+    roleObj,
+  };
 };
 
-function UserAvatar({ user, sizeClass = '', online }) {
+function UserAvatar({ user, sizeClass = "", online }) {
   const [imgErr, setImgErr] = useState(false);
   const src = resolveUserAvatar(user);
-  const initial = (user?.name || 'U').trim().charAt(0).toUpperCase();
+  const initial = (user?.name || "U").trim().charAt(0).toUpperCase();
   return (
     <div className="al-avwrap">
       <div className={`al-avatar ${sizeClass}`}>
         <span>{initial}</span>
-        {src && !imgErr && <img src={src} alt="" onError={() => setImgErr(true)} />}
+        {src && !imgErr && (
+          <img src={src} alt="" onError={() => setImgErr(true)} />
+        )}
       </div>
       {online && <span className="al-dot" title="Online" />}
     </div>
@@ -913,17 +984,17 @@ function UserAvatar({ user, sizeClass = '', online }) {
 
 export default function AuthLogsPage() {
   const { lang, t } = useTranslation();
-  const isKm = lang === 'km' || lang === 'kh';
+  const isKm = lang === "km" || lang === "kh";
   const tal = t?.authLogs || {};
   const tr = (key, kmText, enText) => tal[key] || (isKm ? kmText : enText);
 
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [query, setQuery] = useState('');
-  const [actionFilter, setActionFilter] = useState('ALL');
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [sort, setSort] = useState('newest');
+  const [errorMsg, setErrorMsg] = useState("");
+  const [query, setQuery] = useState("");
+  const [actionFilter, setActionFilter] = useState("ALL");
+  const [roleFilter, setRoleFilter] = useState("ALL");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [viewLog, setViewLog] = useState(null);
   const [targetForceUser, setTargetForceUser] = useState(null);
@@ -936,32 +1007,38 @@ export default function AuthLogsPage() {
   useEffect(() => {
     if (!viewLog && !targetForceUser) return undefined;
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== "Escape") return;
       if (targetForceUser) {
         if (!forcingLogout) setTargetForceUser(null);
       } else {
         setViewLog(null);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [viewLog, targetForceUser, forcingLogout]);
 
   const fetchLogs = async () => {
     try {
       setLoading(true);
-      setErrorMsg('');
+      setErrorMsg("");
       const res = await getAuthLogs();
-      const list = Array.isArray(res) ? res : res?.data?.data || res?.data || [];
+      const list = Array.isArray(res)
+        ? res
+        : res?.data?.data || res?.data || [];
       setLogs(Array.isArray(list) ? list : []);
     } catch (err) {
-      console.error('Error fetching auth logs:', err);
+      console.error("Error fetching auth logs:", err);
       const msg =
         err?.response?.data?.message ||
         err?.message ||
-        tr('fetchError', 'មិនអាចទាញយកប្រវត្តិចូលប្រព័ន្ធបានទេ', 'Failed to load auth logs');
+        tr(
+          "fetchError",
+          "មិនអាចទាញយកប្រវត្តិចូលប្រព័ន្ធបានទេ",
+          "Failed to load auth logs",
+        );
       setErrorMsg(msg);
-      toastr.error(tr('errorTitle', 'បរាជ័យ', 'Error'), msg);
+      toastr.error(tr("errorTitle", "បរាជ័យ", "Error"), msg);
     } finally {
       setLoading(false);
     }
@@ -973,7 +1050,7 @@ export default function AuthLogsPage() {
     setTargetForceUser({
       id: uid,
       name: logItem?.user?.name || `User #${uid}`,
-      email: logItem?.user?.email || '',
+      email: logItem?.user?.email || "",
     });
   };
 
@@ -987,18 +1064,21 @@ export default function AuthLogsPage() {
         (isKm
           ? `បានបង្ខំ ${targetForceUser.name} ចាកចេញពីប្រព័ន្ធដោយជោគជ័យ`
           : `Forced ${targetForceUser.name} to log out`);
-      toastr.success(isKm ? 'ជោគជ័យ' : 'Success', successMsg);
-      if (viewLog && (viewLog.user_id ?? viewLog.user?.id) === targetForceUser.id) {
+      toastr.success(isKm ? "ជោគជ័យ" : "Success", successMsg);
+      if (
+        viewLog &&
+        (viewLog.user_id ?? viewLog.user?.id) === targetForceUser.id
+      ) {
         setViewLog(null);
       }
       setTargetForceUser(null);
       await fetchLogs();
     } catch (err) {
       toastr.error(
-        isKm ? 'បរាជ័យ' : 'Error',
+        isKm ? "បរាជ័យ" : "Error",
         err?.response?.data?.message ||
           err?.message ||
-          (isKm ? 'បរាជ័យក្នុងការបង្ខំ Logout' : 'Failed to force logout user')
+          (isKm ? "បរាជ័យក្នុងការបង្ខំ Logout" : "Failed to force logout user"),
       );
     } finally {
       setForcingLogout(false);
@@ -1012,7 +1092,11 @@ export default function AuthLogsPage() {
       if (uid === undefined || uid === null) return;
       const tt = tsOf(l);
       const prev = m.get(uid);
-      if (!prev || tt > prev.t || (tt === prev.t && Number(l.id) > Number(prev.log.id))) {
+      if (
+        !prev ||
+        tt > prev.t ||
+        (tt === prev.t && Number(l.id) > Number(prev.log.id))
+      ) {
         m.set(uid, { t: tt, log: l });
       }
     });
@@ -1022,19 +1106,19 @@ export default function AuthLogsPage() {
   const isOnlineRow = (l) => {
     const uid = l.user_id ?? l.user?.id;
     const e = latestByUser.get(uid);
-    return Boolean(e && e.log.id === l.id && upper(e.log.action) === 'LOGIN');
+    return Boolean(e && e.log.id === l.id && upper(e.log.action) === "LOGIN");
   };
 
   const isUserCurrentlyOnline = (uid) => {
     const e = latestByUser.get(uid);
-    return Boolean(e && upper(e.log.action) === 'LOGIN');
+    return Boolean(e && upper(e.log.action) === "LOGIN");
   };
 
   const roleOptions = useMemo(() => {
     const map = new Map();
     logs.forEach((l) => {
       const info = getRoleInfo(l.user, l.role, isKm);
-      if (info.text && info.text !== 'N/A') map.set(info.text, info.text);
+      if (info.text && info.text !== "N/A") map.set(info.text, info.text);
     });
     return Array.from(map.values());
   }, [logs, isKm]);
@@ -1048,19 +1132,30 @@ export default function AuthLogsPage() {
 
     logs.forEach((l) => {
       const act = upper(l.action);
-      if (act === 'LOGIN') loginCount += 1;
-      else if (act === 'LOGOUT') logoutCount += 1;
-      if (l.user_id || l.user?.id) uniqueUsers.add(String(l.user_id ?? l.user?.id));
-      const d = new Date(String(l.timestamp || l.created_at || '').replace(' ', 'T'));
-      if (!Number.isNaN(d.getTime()) && d.toDateString() === todayStr) today += 1;
+      if (act === "LOGIN") loginCount += 1;
+      else if (act === "LOGOUT") logoutCount += 1;
+      if (l.user_id || l.user?.id)
+        uniqueUsers.add(String(l.user_id ?? l.user?.id));
+      const d = new Date(
+        String(l.timestamp || l.created_at || "").replace(" ", "T"),
+      );
+      if (!Number.isNaN(d.getTime()) && d.toDateString() === todayStr)
+        today += 1;
     });
 
     let online = 0;
     latestByUser.forEach((e) => {
-      if (upper(e.log.action) === 'LOGIN') online += 1;
+      if (upper(e.log.action) === "LOGIN") online += 1;
     });
 
-    return { total: logs.length, loginCount, logoutCount, uniqueUsers: uniqueUsers.size, online, today };
+    return {
+      total: logs.length,
+      loginCount,
+      logoutCount,
+      uniqueUsers: uniqueUsers.size,
+      online,
+      today,
+    };
   }, [logs, latestByUser]);
 
   const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
@@ -1070,10 +1165,11 @@ export default function AuthLogsPage() {
     const list = logs.filter((l) => {
       const act = upper(l.action);
       const matchAction =
-        actionFilter === 'ALL' || (actionFilter === 'ONLINE' ? isOnlineRow(l) : act === actionFilter);
+        actionFilter === "ALL" ||
+        (actionFilter === "ONLINE" ? isOnlineRow(l) : act === actionFilter);
       const u = l.user || {};
       const roleInfo = getRoleInfo(u, l.role, isKm);
-      const matchRole = roleFilter === 'ALL' || roleInfo.text === roleFilter;
+      const matchRole = roleFilter === "ALL" || roleInfo.text === roleFilter;
       const matchSearch =
         !q ||
         [
@@ -1087,20 +1183,27 @@ export default function AuthLogsPage() {
           u.role_id,
           roleInfo.text,
           roleInfo.description,
-        ].some((val) => String(val ?? '').toLowerCase().includes(q));
+        ].some((val) =>
+          String(val ?? "")
+            .toLowerCase()
+            .includes(q),
+        );
       return matchAction && matchRole && matchSearch;
     });
 
-    return [...list].sort((a, b) => (sort === 'oldest' ? tsOf(a) - tsOf(b) : tsOf(b) - tsOf(a)));
+    return [...list].sort((a, b) =>
+      sort === "oldest" ? tsOf(a) - tsOf(b) : tsOf(b) - tsOf(a),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logs, query, actionFilter, roleFilter, sort, isKm, latestByUser]);
 
-  const hasActiveFilter = Boolean(query.trim()) || actionFilter !== 'ALL' || roleFilter !== 'ALL';
+  const hasActiveFilter =
+    Boolean(query.trim()) || actionFilter !== "ALL" || roleFilter !== "ALL";
 
   const clearAllFilters = () => {
-    setQuery('');
-    setActionFilter('ALL');
-    setRoleFilter('ALL');
+    setQuery("");
+    setActionFilter("ALL");
+    setRoleFilter("ALL");
     setPage(1);
   };
 
@@ -1115,77 +1218,128 @@ export default function AuthLogsPage() {
 
   const exportCsv = () => {
     const lines = [
-      ['Log ID', 'User ID', 'User Name', 'Email', 'Phone', 'Role ID', 'Role Name', 'Role Description', 'Action', 'Timestamp'],
+      [
+        "Log ID",
+        "User ID",
+        "User Name",
+        "Email",
+        "Phone",
+        "Role ID",
+        "Role Name",
+        "Role Description",
+        "Action",
+        "Timestamp",
+      ],
       ...filteredLogs.map((l) => {
         const r = getRoleInfo(l.user, l.role, isKm);
         return [
           l.id,
-          l.user_id ?? l.user?.id ?? '',
-          l.user?.name || '-',
-          l.user?.email || '-',
-          l.user?.phone || '-',
-          l.user?.role_id ?? r.id ?? '',
+          l.user_id ?? l.user?.id ?? "",
+          l.user?.name || "-",
+          l.user?.email || "-",
+          l.user?.phone || "-",
+          l.user?.role_id ?? r.id ?? "",
           r.text,
-          r.description || '-',
-          l.action || '-',
-          l.timestamp || '',
+          r.description || "-",
+          l.action || "-",
+          l.timestamp || "",
         ];
       }),
     ];
-    const csv = '\uFEFF' + lines.map((r) => r.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
+    const csv =
+      "\uFEFF" +
+      lines
+        .map((r) =>
+          r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","),
+        )
+        .join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+    );
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'auth-logs-report.csv';
+    a.download = "auth-logs-report.csv";
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const vInfo = viewLog ? getRoleInfo(viewLog.user, viewLog.role, isKm) : null;
-  const vUid = viewLog ? viewLog.user_id ?? viewLog.user?.id : null;
+  const vUid = viewLog ? (viewLog.user_id ?? viewLog.user?.id) : null;
   const vHistory = useMemo(() => {
     if (!viewLog || vUid === null || vUid === undefined) return [];
-    return logs.filter((l) => (l.user_id ?? l.user?.id) === vUid).sort((a, b) => tsOf(b) - tsOf(a));
+    return logs
+      .filter((l) => (l.user_id ?? l.user?.id) === vUid)
+      .sort((a, b) => tsOf(b) - tsOf(a));
   }, [logs, viewLog, vUid]);
-  const lastIn = vHistory.find((l) => upper(l.action) === 'LOGIN');
-  const lastOut = vHistory.find((l) => upper(l.action) === 'LOGOUT');
-  const vOnline = vHistory.length > 0 && upper(vHistory[0].action) === 'LOGIN';
+  const lastIn = vHistory.find((l) => upper(l.action) === "LOGIN");
+  const lastOut = vHistory.find((l) => upper(l.action) === "LOGOUT");
+  const vOnline = vHistory.length > 0 && upper(vHistory[0].action) === "LOGIN";
   const fmtShort = (l) => {
-    if (!l) return '-';
+    if (!l) return "-";
     const d = fmtDateParts(l.timestamp || l.created_at);
     return `${d.date} ${d.time.slice(0, 5)}`;
   };
 
   const confirmModal = targetForceUser && (
     <div className="al-portal">
-      <div className="al-ovl" onClick={() => !forcingLogout && setTargetForceUser(null)}>
-        <div className="al-modal confirm" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="al-ovl"
+        onClick={() => !forcingLogout && setTargetForceUser(null)}
+      >
+        <div
+          className="al-modal confirm"
+          role="alertdialog"
+          aria-modal="true"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="al-confirm">
-            <div className="ico"><UserX size={26} /></div>
-            <h4>{isKm ? 'បញ្ជាក់បង្ខំ Logout' : 'Confirm force logout'}</h4>
+            <div className="ico">
+              <UserX size={26} />
+            </div>
+            <h4>{isKm ? "បញ្ជាក់បង្ខំ Logout" : "Confirm force logout"}</h4>
             <p>
-              {isKm ? 'តើអ្នកយល់ព្រមបង្ខំឱ្យ ' : 'Force '}
+              {isKm ? "តើអ្នកយល់ព្រមបង្ខំឱ្យ " : "Force "}
               <b>{targetForceUser.name}</b>
-              {targetForceUser.email ? ` (${targetForceUser.email})` : ''}
+              {targetForceUser.email ? ` (${targetForceUser.email})` : ""}
               {isKm
-                ? ' ចាកចេញពីប្រព័ន្ធភ្លាមៗ (Token នឹងត្រូវលុបចោល) មែនទេ?'
-                : ' to log out immediately and revoke the active session?'}
+                ? " ចាកចេញពីប្រព័ន្ធភ្លាមៗ (Token នឹងត្រូវលុបចោល) មែនទេ?"
+                : " to log out immediately and revoke the active session?"}
             </p>
           </div>
-          <div className="al-mfoot" style={{ background: 'transparent', borderTop: 0, justifyContent: 'stretch' }}>
-            <button type="button" className="al-btn" style={{ flex: 1 }} onClick={() => setTargetForceUser(null)} disabled={forcingLogout} autoFocus>
-              {isKm ? 'បោះបង់' : 'Cancel'}
+          <div
+            className="al-mfoot"
+            style={{
+              background: "transparent",
+              borderTop: 0,
+              justifyContent: "stretch",
+            }}
+          >
+            <button
+              type="button"
+              className="al-btn"
+              style={{ flex: 1 }}
+              onClick={() => setTargetForceUser(null)}
+              disabled={forcingLogout}
+              autoFocus
+            >
+              {isKm ? "បោះបង់" : "Cancel"}
             </button>
-            <button type="button" className="al-btn danger" style={{ flex: 1 }} onClick={handleConfirmForceLogout} disabled={forcingLogout}>
+            <button
+              type="button"
+              className="al-btn danger"
+              style={{ flex: 1 }}
+              onClick={handleConfirmForceLogout}
+              disabled={forcingLogout}
+            >
               {forcingLogout ? (
                 <>
                   <Loader2 size={15} className="al-spin" />
-                  {isKm ? 'កំពុងដំណើរការ...' : 'Processing...'}
+                  {isKm ? "កំពុងដំណើរការ..." : "Processing..."}
                 </>
               ) : (
                 <>
                   <UserX size={15} />
-                  {isKm ? 'បង្ខំ Logout' : 'Force logout'}
+                  {isKm ? "បង្ខំ Logout" : "Force logout"}
                 </>
               )}
             </button>
@@ -1198,14 +1352,24 @@ export default function AuthLogsPage() {
   const detailModal = viewLog && (
     <div className="al-portal">
       <div className="al-ovl" onClick={() => setViewLog(null)}>
-        <div className="al-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="al-modal"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="al-mhead">
             <h3>
-              <ShieldCheck size={18} />{' '}
-              {tr('modalTitle', 'ព័ត៌មានលម្អិតនៃសកម្មភាព', 'Auth log details')}{' '}
+              <ShieldCheck size={18} />{" "}
+              {tr("modalTitle", "ព័ត៌មានលម្អិតនៃសកម្មភាព", "Auth log details")}{" "}
               <span className="al-mhead-id">#{viewLog.id}</span>
             </h3>
-            <button type="button" className="al-mclose" onClick={() => setViewLog(null)} aria-label="Close">
+            <button
+              type="button"
+              className="al-mclose"
+              onClick={() => setViewLog(null)}
+              aria-label="Close"
+            >
               <X size={17} />
             </button>
           </div>
@@ -1215,7 +1379,7 @@ export default function AuthLogsPage() {
               <UserAvatar user={viewLog.user} sizeClass="lg" online={vOnline} />
               <div className="al-banner-info">
                 <h4>{viewLog.user?.name || `User #${vUid}`}</h4>
-                <p>{viewLog.user?.email || '-'}</p>
+                <p>{viewLog.user?.email || "-"}</p>
                 <div className="al-chips">
                   <span className={`al-pill ${vInfo.cls}`}>
                     <KeyRound size={11} />
@@ -1223,20 +1387,24 @@ export default function AuthLogsPage() {
                   </span>
                   <span
                     className={`al-badge ${
-                      upper(viewLog.action) === 'LOGIN'
-                        ? 'login'
-                        : upper(viewLog.action) === 'LOGOUT'
-                          ? 'logout'
-                          : 'other'
+                      upper(viewLog.action) === "LOGIN"
+                        ? "login"
+                        : upper(viewLog.action) === "LOGOUT"
+                          ? "logout"
+                          : "other"
                     }`}
                   >
-                    {upper(viewLog.action) === 'LOGIN' ? <LogIn size={12} /> : <LogOut size={12} />}
+                    {upper(viewLog.action) === "LOGIN" ? (
+                      <LogIn size={12} />
+                    ) : (
+                      <LogOut size={12} />
+                    )}
                     {upper(viewLog.action)}
                   </span>
                   {vOnline && (
                     <span className="al-badge login">
                       <CircleDot size={12} />
-                      {isKm ? 'កំពុងអនឡាញ' : 'Online now'}
+                      {isKm ? "កំពុងអនឡាញ" : "Online now"}
                     </span>
                   )}
                 </div>
@@ -1245,22 +1413,30 @@ export default function AuthLogsPage() {
 
             <div className="al-mstats">
               <div className="al-mstat">
-                <span><Activity size={13} /> {isKm ? 'សកម្មភាពសរុប' : 'Total activity'}</span>
+                <span>
+                  <Activity size={13} />{" "}
+                  {isKm ? "សកម្មភាពសរុប" : "Total activity"}
+                </span>
                 <b>{vHistory.length}</b>
               </div>
               <div className="al-mstat">
-                <span><LogIn size={13} /> {isKm ? 'ចូលចុងក្រោយ' : 'Last login'}</span>
+                <span>
+                  <LogIn size={13} /> {isKm ? "ចូលចុងក្រោយ" : "Last login"}
+                </span>
                 <b>{fmtShort(lastIn)}</b>
               </div>
               <div className="al-mstat">
-                <span><LogOut size={13} /> {isKm ? 'ចេញចុងក្រោយ' : 'Last logout'}</span>
+                <span>
+                  <LogOut size={13} /> {isKm ? "ចេញចុងក្រោយ" : "Last logout"}
+                </span>
                 <b>{fmtShort(lastOut)}</b>
               </div>
             </div>
 
             <div className="al-card">
               <div className="al-ctitle">
-                <Clock size={13} /> {isKm ? 'សកម្មភាពថ្មីៗរបស់អ្នកប្រើនេះ' : 'Recent activity'}
+                <Clock size={13} />{" "}
+                {isKm ? "សកម្មភាពថ្មីៗរបស់អ្នកប្រើនេះ" : "Recent activity"}
               </div>
               <ul className="al-tl">
                 {vHistory.slice(0, 6).map((l) => {
@@ -1268,14 +1444,26 @@ export default function AuthLogsPage() {
                   const d = fmtDateParts(l.timestamp || l.created_at);
                   return (
                     <li key={l.id}>
-                      <i className={a === 'LOGIN' ? 'in' : a === 'LOGOUT' ? 'out' : 'oth'}>
-                        {a === 'LOGIN' ? <LogIn size={13} /> : <LogOut size={13} />}
+                      <i
+                        className={
+                          a === "LOGIN" ? "in" : a === "LOGOUT" ? "out" : "oth"
+                        }
+                      >
+                        {a === "LOGIN" ? (
+                          <LogIn size={13} />
+                        ) : (
+                          <LogOut size={13} />
+                        )}
                       </i>
                       <div className="al-tl-body">
                         <b>{a}</b>
-                        <small>{d.date} · {d.time}</small>
+                        <small>
+                          {d.date} · {d.time}
+                        </small>
                       </div>
-                      {l.id === viewLog.id && <em>{isKm ? 'កំណត់ត្រានេះ' : 'This record'}</em>}
+                      {l.id === viewLog.id && (
+                        <em>{isKm ? "កំណត់ត្រានេះ" : "This record"}</em>
+                      )}
                     </li>
                   );
                 })}
@@ -1284,27 +1472,56 @@ export default function AuthLogsPage() {
 
             <div className="al-card">
               <div className="al-ctitle">
-                <UserCheck size={13} /> {tr('userInfoSection', 'គណនីអ្នកប្រើប្រាស់', 'Account')}
+                <UserCheck size={13} />{" "}
+                {tr("userInfoSection", "គណនីអ្នកប្រើប្រាស់", "Account")}
               </div>
-              <div className="al-kv"><span>User ID</span><b>#{vUid ?? '-'}</b></div>
-              <div className="al-kv"><span>{tr('colPhone', 'លេខទូរស័ព្ទ', 'Phone')}</span><b>{viewLog.user?.phone || '-'}</b></div>
-              <div className="al-kv"><span>{isKm ? 'តួនាទី' : 'Role'}</span><b>{vInfo.text}{vInfo.id ? ` (#${vInfo.id})` : ''}</b></div>
+              <div className="al-kv">
+                <span>User ID</span>
+                <b>#{vUid ?? "-"}</b>
+              </div>
+              <div className="al-kv">
+                <span>{tr("colPhone", "លេខទូរស័ព្ទ", "Phone")}</span>
+                <b>{viewLog.user?.phone || "-"}</b>
+              </div>
+              <div className="al-kv">
+                <span>{isKm ? "តួនាទី" : "Role"}</span>
+                <b>
+                  {vInfo.text}
+                  {vInfo.id ? ` (#${vInfo.id})` : ""}
+                </b>
+              </div>
               {vInfo.roleObj?.description && (
-                <div className="al-kv"><span>{isKm ? 'ការពិពណ៌នាតួនាទី' : 'Role description'}</span><b>{vInfo.roleObj.description}</b></div>
+                <div className="al-kv">
+                  <span>{isKm ? "ការពិពណ៌នាតួនាទី" : "Role description"}</span>
+                  <b>{vInfo.roleObj.description}</b>
+                </div>
               )}
-              <div className="al-kv"><span>{tr('colTimestamp', 'ពេលវេលានៃកំណត់ត្រា', 'Record time')}</span><b>{viewLog.timestamp}</b></div>
+              <div className="al-kv">
+                <span>
+                  {tr("colTimestamp", "ពេលវេលានៃកំណត់ត្រា", "Record time")}
+                </span>
+                <b>{viewLog.timestamp}</b>
+              </div>
             </div>
           </div>
 
           <div className="al-mfoot">
             {vUid && (
-              <button type="button" className="al-btn danger" onClick={() => openForceLogout(viewLog)}>
+              <button
+                type="button"
+                className="al-btn danger"
+                onClick={() => openForceLogout(viewLog)}
+              >
                 <UserX size={15} />
-                {isKm ? 'បង្ខំ Logout' : 'Force logout'}
+                {isKm ? "បង្ខំ Logout" : "Force logout"}
               </button>
             )}
-            <button type="button" className="al-btn primary" onClick={() => setViewLog(null)}>
-              {tr('closeBtn', 'បិទផ្ទាំង', 'Close')}
+            <button
+              type="button"
+              className="al-btn primary"
+              onClick={() => setViewLog(null)}
+            >
+              {tr("closeBtn", "បិទផ្ទាំង", "Close")}
             </button>
           </div>
         </div>
@@ -1324,25 +1541,39 @@ export default function AuthLogsPage() {
             </div>
             <div>
               <h2>
-                {tr('heading', 'ប្រវត្តិចូល/ចេញប្រព័ន្ធ', 'Authentication Logs')}
+                {tr(
+                  "heading",
+                  "ប្រវត្តិចូល/ចេញប្រព័ន្ធ",
+                  "Authentication Logs",
+                )}
                 {isKm && <small>Auth Logs</small>}
               </h2>
               <p>
                 {tr(
-                  'subHeading',
-                  'តាមដានសកម្មភាព LOGIN / LOGOUT និងអនុញ្ញាតឱ្យ Admin បង្ខំ User ចាកចេញពីប្រព័ន្ធបាន',
-                  'Monitor login/logout activity and force log out active users as admin'
+                  "subHeading",
+                  "តាមដានសកម្មភាព LOGIN / LOGOUT និងអនុញ្ញាតឱ្យ Admin បង្ខំ User ចាកចេញពីប្រព័ន្ធបាន",
+                  "Monitor login/logout activity and force log out active users as admin",
                 )}
               </p>
             </div>
           </div>
 
           <div className="al-actions">
-            <button className="al-btn" onClick={exportCsv} disabled={filteredLogs.length === 0}>
-              <Download size={15} /> {tr('exportCsv', 'ទាញយក CSV', 'Export CSV')}
+            <button
+              className="al-btn"
+              onClick={exportCsv}
+              disabled={filteredLogs.length === 0}
+            >
+              <Download size={15} />{" "}
+              {tr("exportCsv", "ទាញយក CSV", "Export CSV")}
             </button>
-            <button className="al-btn primary" onClick={fetchLogs} disabled={loading}>
-              <RefreshCw size={15} className={loading ? 'al-spin' : ''} /> {tr('refresh', 'ផ្ទុកឡើងវិញ', 'Refresh')}
+            <button
+              className="al-btn primary"
+              onClick={fetchLogs}
+              disabled={loading}
+            >
+              <RefreshCw size={15} className={loading ? "al-spin" : ""} />{" "}
+              {tr("refresh", "ផ្ទុកឡើងវិញ", "Refresh")}
             </button>
           </div>
         </div>
@@ -1350,38 +1581,40 @@ export default function AuthLogsPage() {
         {errorMsg && (
           <div className="al-err" role="alert">
             <span>{errorMsg}</span>
-            <button onClick={fetchLogs}>{tr('tryAgain', 'ព្យាយាមម្ដងទៀត', 'Try Again')}</button>
+            <button onClick={fetchLogs}>
+              {tr("tryAgain", "ព្យាយាមម្ដងទៀត", "Try Again")}
+            </button>
           </div>
         )}
 
         <div className="rs-grid">
           <RingStat
             percent={pct(stats.online, stats.uniqueUsers)}
-            title={isKm ? 'កំពុងអនឡាញ' : 'Online now'}
-            status={`${stats.online} / ${stats.uniqueUsers} ${isKm ? 'គណនី' : 'users'}`}
+            title={isKm ? "កំពុងអនឡាញ" : "Online now"}
+            status={`${stats.online} / ${stats.uniqueUsers} ${isKm ? "គណនី" : "users"}`}
             tone="teal"
             icon={UserCheck}
             delay={0}
           />
           <RingStat
             percent={pct(stats.loginCount, stats.total)}
-            title={tr('statLogin', 'ចូលប្រព័ន្ធ (LOGIN)', 'Logins')}
-            status={`${stats.loginCount} ${isKm ? 'កំណត់ត្រា' : 'records'}`}
+            title={tr("statLogin", "ចូលប្រព័ន្ធ (LOGIN)", "Logins")}
+            status={`${stats.loginCount} ${isKm ? "កំណត់ត្រា" : "records"}`}
             tone="lime"
             icon={LogIn}
             delay={70}
           />
           <RingStat
             percent={pct(stats.logoutCount, stats.total)}
-            title={tr('statLogout', 'ចាកចេញ (LOGOUT)', 'Logouts')}
-            status={`${stats.logoutCount} ${isKm ? 'កំណត់ត្រា' : 'records'}`}
+            title={tr("statLogout", "ចាកចេញ (LOGOUT)", "Logouts")}
+            status={`${stats.logoutCount} ${isKm ? "កំណត់ត្រា" : "records"}`}
             tone="amber"
             icon={LogOut}
             delay={140}
           />
           <RingStat
             percent={pct(stats.today, stats.total)}
-            title={isKm ? 'សកម្មភាពថ្ងៃនេះ' : 'Today'}
+            title={isKm ? "សកម្មភាពថ្ងៃនេះ" : "Today"}
             status={`${stats.today} / ${stats.total}`}
             tone="blue"
             icon={CalendarDays}
@@ -1399,30 +1632,47 @@ export default function AuthLogsPage() {
                   value={query}
                   onChange={(e) => reset(setQuery)(e.target.value)}
                   placeholder={tr(
-                    'searchPlaceholder',
-                    'ស្វែងរកឈ្មោះ អ៊ីមែល ទូរស័ព្ទ តួនាទី ឬសកម្មភាព...',
-                    'Search name, email, phone, role, or action...'
+                    "searchPlaceholder",
+                    "ស្វែងរកឈ្មោះ អ៊ីមែល ទូរស័ព្ទ តួនាទី ឬសកម្មភាព...",
+                    "Search name, email, phone, role, or action...",
                   )}
                   aria-label="Search logs"
                 />
                 {query && (
-                  <button className="al-x" onClick={() => reset(setQuery)('')} aria-label="Clear">
+                  <button
+                    className="al-x"
+                    onClick={() => reset(setQuery)("")}
+                    aria-label="Clear"
+                  >
                     <X size={14} />
                   </button>
                 )}
               </div>
 
-              <div className="al-seg" role="group" aria-label="Filter by action">
+              <div
+                className="al-seg"
+                role="group"
+                aria-label="Filter by action"
+              >
                 {[
-                  { key: 'ALL', label: isKm ? 'ទាំងអស់' : 'All', count: stats.total },
-                  { key: 'LOGIN', label: 'LOGIN', count: stats.loginCount },
-                  { key: 'LOGOUT', label: 'LOGOUT', count: stats.logoutCount },
-                  { key: 'ONLINE', label: isKm ? 'អនឡាញ' : 'Online', count: stats.online, dot: true },
+                  {
+                    key: "ALL",
+                    label: isKm ? "ទាំងអស់" : "All",
+                    count: stats.total,
+                  },
+                  { key: "LOGIN", label: "LOGIN", count: stats.loginCount },
+                  { key: "LOGOUT", label: "LOGOUT", count: stats.logoutCount },
+                  {
+                    key: "ONLINE",
+                    label: isKm ? "អនឡាញ" : "Online",
+                    count: stats.online,
+                    dot: true,
+                  },
                 ].map((f) => (
                   <button
                     key={f.key}
                     type="button"
-                    className={`al-sb${actionFilter === f.key ? ' on' : ''}`}
+                    className={`al-sb${actionFilter === f.key ? " on" : ""}`}
                     aria-pressed={actionFilter === f.key}
                     onClick={() => reset(setActionFilter)(f.key)}
                   >
@@ -1442,9 +1692,13 @@ export default function AuthLogsPage() {
                   onChange={(e) => reset(setRoleFilter)(e.target.value)}
                   aria-label="Filter by role"
                 >
-                  <option value="ALL">{isKm ? 'គ្រប់តួនាទី' : 'All roles'}</option>
+                  <option value="ALL">
+                    {isKm ? "គ្រប់តួនាទី" : "All roles"}
+                  </option>
                   {roleOptions.map((r) => (
-                    <option key={r} value={r}>{r}</option>
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
                   ))}
                 </select>
               )}
@@ -1454,8 +1708,12 @@ export default function AuthLogsPage() {
                 onChange={(e) => reset(setSort)(e.target.value)}
                 aria-label="Sort"
               >
-                <option value="newest">{isKm ? 'ថ្មីបំផុតមុន' : 'Newest first'}</option>
-                <option value="oldest">{isKm ? 'ចាស់បំផុតមុន' : 'Oldest first'}</option>
+                <option value="newest">
+                  {isKm ? "ថ្មីបំផុតមុន" : "Newest first"}
+                </option>
+                <option value="oldest">
+                  {isKm ? "ចាស់បំផុតមុន" : "Oldest first"}
+                </option>
               </select>
             </div>
           </div>
@@ -1464,40 +1722,54 @@ export default function AuthLogsPage() {
             <div className="al-gridwrap">
               <div className="al-head">
                 <span>Log ID</span>
-                <span>{isKm ? 'អ្នកប្រើប្រាស់' : 'User'}</span>
-                <span>{isKm ? 'អ៊ីមែល & ទូរស័ព្ទ' : 'Email & phone'}</span>
-                <span>{isKm ? 'តួនាទី' : 'Role'}</span>
-                <span>{isKm ? 'សកម្មភាព' : 'Action'}</span>
-                <span>{isKm ? 'ពេលវេលា' : 'Timestamp'}</span>
-                <span style={{ textAlign: 'right' }}>{isKm ? 'គ្រប់គ្រង' : 'Actions'}</span>
+                <span>{isKm ? "អ្នកប្រើប្រាស់" : "User"}</span>
+                <span>{isKm ? "អ៊ីមែល & ទូរស័ព្ទ" : "Email & phone"}</span>
+                <span>{isKm ? "តួនាទី" : "Role"}</span>
+                <span>{isKm ? "សកម្មភាព" : "Action"}</span>
+                <span>{isKm ? "ពេលវេលា" : "Timestamp"}</span>
+                <span style={{ textAlign: "right" }}>
+                  {isKm ? "គ្រប់គ្រង" : "Actions"}
+                </span>
               </div>
 
               {loading ? (
                 [0, 1, 2, 3, 4].map((i) => (
                   <div className="al-skel" key={i}>
                     <i style={{ width: 42, height: 42, borderRadius: 13 }} />
-                    <i style={{ width: '28%' }} />
-                    <i style={{ width: '22%' }} />
+                    <i style={{ width: "28%" }} />
+                    <i style={{ width: "22%" }} />
                   </div>
                 ))
               ) : rows.length === 0 ? (
                 <div className="al-empty">
                   <b>
                     {logs.length === 0
-                      ? tr('emptyNoData', 'មិនទាន់មានទិន្នន័យប្រវត្តិចូលប្រព័ន្ធទេ', 'No authentication logs yet')
-                      : tr('emptyNoResult', 'រកមិនឃើញទិន្នន័យដែលអ្នកស្វែងរកទេ', 'No matching logs found')}
+                      ? tr(
+                          "emptyNoData",
+                          "មិនទាន់មានទិន្នន័យប្រវត្តិចូលប្រព័ន្ធទេ",
+                          "No authentication logs yet",
+                        )
+                      : tr(
+                          "emptyNoResult",
+                          "រកមិនឃើញទិន្នន័យដែលអ្នកស្វែងរកទេ",
+                          "No matching logs found",
+                        )}
                   </b>
                   <div>
                     {tr(
-                      'emptyHint',
-                      'រាល់សកម្មភាព LOGIN និង LOGOUT នឹងបង្ហាញនៅទីនេះ',
-                      'User login and logout records will appear here'
+                      "emptyHint",
+                      "រាល់សកម្មភាព LOGIN និង LOGOUT នឹងបង្ហាញនៅទីនេះ",
+                      "User login and logout records will appear here",
                     )}
                   </div>
                   {hasActiveFilter && (
-                    <button type="button" className="al-empty-btn" onClick={clearAllFilters}>
+                    <button
+                      type="button"
+                      className="al-empty-btn"
+                      onClick={clearAllFilters}
+                    >
                       <RotateCcw size={13} />
-                      {isKm ? 'សម្អាត Filter' : 'Reset filters'}
+                      {isKm ? "សម្អាត Filter" : "Reset filters"}
                     </button>
                   )}
                 </div>
@@ -1513,9 +1785,17 @@ export default function AuthLogsPage() {
                     const canForce = Boolean(uid) && isUserCurrentlyOnline(uid);
 
                     return (
-                      <div className="al-row" key={l.id ?? idx} style={{ '--i': idx }}>
+                      <div
+                        className="al-row"
+                        key={l.id ?? idx}
+                        style={{ "--i": idx }}
+                      >
                         <div>
-                          <button type="button" className="al-logid" onClick={() => setViewLog(l)}>
+                          <button
+                            type="button"
+                            className="al-logid"
+                            onClick={() => setViewLog(l)}
+                          >
                             #{l.id}
                           </button>
                         </div>
@@ -1525,48 +1805,91 @@ export default function AuthLogsPage() {
                           <div className="al-uinfo">
                             <b title={u.name}>{u.name || `User #${uid}`}</b>
                             <div className="al-usub">
-                              <span>#{uid ?? '-'}</span>
+                              <span>#{uid ?? "-"}</span>
                               {online ? (
-                                <span className="al-presence on">● {isKm ? 'អនឡាញ' : 'Online'}</span>
+                                <span className="al-presence on">
+                                  ● {isKm ? "អនឡាញ" : "Online"}
+                                </span>
                               ) : (
-                                <span className="al-presence off">○ {isKm ? 'ចេញហើយ' : 'Offline'}</span>
+                                <span className="al-presence off">
+                                  ○ {isKm ? "ចេញហើយ" : "Offline"}
+                                </span>
                               )}
                             </div>
                           </div>
                         </div>
 
                         <div className="al-contact">
-                          <div title={u.email}><Mail size={13} /><span>{u.email || '-'}</span></div>
-                          <div className="sub"><Phone size={13} /><span>{u.phone || '-'}</span></div>
+                          <div title={u.email}>
+                            <Mail size={13} />
+                            <span>{u.email || "-"}</span>
+                          </div>
+                          <div className="sub">
+                            <Phone size={13} />
+                            <span>{u.phone || "-"}</span>
+                          </div>
                         </div>
 
                         <div className="al-role">
-                          <span className={`al-pill ${roleInfo.cls}`} title={roleInfo.description || roleInfo.text}>
+                          <span
+                            className={`al-pill ${roleInfo.cls}`}
+                            title={roleInfo.description || roleInfo.text}
+                          >
                             <KeyRound size={11} />
                             {roleInfo.text}
                           </span>
-                          {roleInfo.description && roleInfo.description !== roleInfo.text && (
-                            <span className="al-roledesc" title={roleInfo.description}>{roleInfo.description}</span>
-                          )}
+                          {roleInfo.description &&
+                            roleInfo.description !== roleInfo.text && (
+                              <span
+                                className="al-roledesc"
+                                title={roleInfo.description}
+                              >
+                                {roleInfo.description}
+                              </span>
+                            )}
                         </div>
 
                         <div>
-                          <span className={`al-badge ${act === 'LOGIN' ? 'login' : act === 'LOGOUT' ? 'logout' : 'other'}`}>
-                            {act === 'LOGIN' ? <LogIn size={13} strokeWidth={2.4} /> : <LogOut size={13} strokeWidth={2.4} />}
-                            {act || '-'}
+                          <span
+                            className={`al-badge ${act === "LOGIN" ? "login" : act === "LOGOUT" ? "logout" : "other"}`}
+                          >
+                            {act === "LOGIN" ? (
+                              <LogIn size={13} strokeWidth={2.4} />
+                            ) : (
+                              <LogOut size={13} strokeWidth={2.4} />
+                            )}
+                            {act || "-"}
                           </span>
                         </div>
 
                         <div className="al-time">
-                          <div><Calendar size={12} style={{ verticalAlign: -1, marginRight: 5, color: 'var(--teal)' }} />{dt.date}</div>
-                          {dt.time && <small><Clock size={11} style={{ verticalAlign: -1, marginRight: 5 }} />{dt.time}</small>}
+                          <div>
+                            <Calendar
+                              size={12}
+                              style={{
+                                verticalAlign: -1,
+                                marginRight: 5,
+                                color: "var(--teal)",
+                              }}
+                            />
+                            {dt.date}
+                          </div>
+                          {dt.time && (
+                            <small>
+                              <Clock
+                                size={11}
+                                style={{ verticalAlign: -1, marginRight: 5 }}
+                              />
+                              {dt.time}
+                            </small>
+                          )}
                         </div>
 
                         <div className="al-acts">
                           <button
                             type="button"
                             className="al-ib"
-                            title={isKm ? 'មើលព័ត៌មានលម្អិត' : 'View details'}
+                            title={isKm ? "មើលព័ត៌មានលម្អិត" : "View details"}
                             aria-label="View details"
                             onClick={() => setViewLog(l)}
                           >
@@ -1578,8 +1901,12 @@ export default function AuthLogsPage() {
                             disabled={!canForce}
                             title={
                               canForce
-                                ? isKm ? 'បង្ខំ User នេះ Logout ចេញ' : 'Force logout user'
-                                : isKm ? 'User មិនទាន់អនឡាញទេ' : 'User is not online'
+                                ? isKm
+                                  ? "បង្ខំ User នេះ Logout ចេញ"
+                                  : "Force logout user"
+                                : isKm
+                                  ? "User មិនទាន់អនឡាញទេ"
+                                  : "User is not online"
                             }
                             aria-label="Force logout"
                             onClick={() => openForceLogout(l)}
@@ -1598,16 +1925,30 @@ export default function AuthLogsPage() {
           {!loading && filteredLogs.length > 0 && (
             <div className="al-foot">
               <span>
-                {isKm ? 'បង្ហាញ' : 'Showing'}{' '}
-                <b>{start + 1}–{Math.min(start + PAGE_SIZE, filteredLogs.length)}</b>{' '}
-                {isKm ? 'នៃ' : 'of'} <b>{filteredLogs.length}</b>
+                {isKm ? "បង្ហាញ" : "Showing"}{" "}
+                <b>
+                  {start + 1}–{Math.min(start + PAGE_SIZE, filteredLogs.length)}
+                </b>{" "}
+                {isKm ? "នៃ" : "of"} <b>{filteredLogs.length}</b>
               </span>
               <div className="al-pager">
-                <button className="al-pg" onClick={() => setPage(current - 1)} disabled={current === 1} aria-label="Previous page">
+                <button
+                  className="al-pg"
+                  onClick={() => setPage(current - 1)}
+                  disabled={current === 1}
+                  aria-label="Previous page"
+                >
                   <ChevronLeft size={16} />
                 </button>
-                <span>{current} / {pages}</span>
-                <button className="al-pg" onClick={() => setPage(current + 1)} disabled={current === pages} aria-label="Next page">
+                <span>
+                  {current} / {pages}
+                </span>
+                <button
+                  className="al-pg"
+                  onClick={() => setPage(current + 1)}
+                  disabled={current === pages}
+                  aria-label="Next page"
+                >
                   <ChevronRight size={16} />
                 </button>
               </div>
