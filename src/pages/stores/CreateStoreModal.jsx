@@ -6,10 +6,11 @@ import { createStore } from '../../services/storeService';
 export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
   const [form, setForm] = useState({
     name: '',
-    code: '',
     phone: '',
     email: '',
+    website: '',
     address: '',
+    description: '',
     is_active: 1,
   });
 
@@ -39,10 +40,11 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
   const resetForm = () => {
     setForm({
       name: '',
-      code: '',
       phone: '',
       email: '',
+      website: '',
       address: '',
+      description: '',
       is_active: 1,
     });
     setImageFile(null);
@@ -58,15 +60,16 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
     try {
       const formData = new FormData();
       formData.append('name', form.name.trim());
-      if (form.code) formData.append('code', form.code.trim());
       if (form.phone) formData.append('phone', form.phone.trim());
       if (form.email) formData.append('email', form.email.trim());
+      if (form.website) formData.append('website', form.website.trim());
       if (form.address) formData.append('address', form.address.trim());
+      if (form.description) formData.append('description', form.description.trim());
       formData.append('is_active', form.is_active ? 1 : 0);
 
       if (imageFile) {
-        formData.append('image', imageFile);
         formData.append('logo', imageFile);
+        formData.append('image', imageFile);
       }
 
       await createStore(formData);
@@ -139,7 +142,7 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
           overflow: 'hidden',
         }}
       >
-        {/* 🟢 Modal Header */}
+        {/* Modal Header */}
         <div
           style={{
             padding: '18px 24px',
@@ -180,7 +183,7 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
 
-        {/* 🟢 Modal Body */}
+        {/* Modal Body */}
         <form onSubmit={handleSubmit} style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
           {errorMsg && (
             <div
@@ -209,20 +212,7 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
                 value={form.name}
                 onChange={handleChange}
                 required
-                placeholder="ឧ. ហាងសាខាទី ១ (Main Branch)"
-                style={inputStyle}
-              />
-            </div>
-
-            {/* លេខកូដហាង */}
-            <div>
-              <label style={labelStyle}>លេខកូដហាង (Store Code)</label>
-              <input
-                type="text"
-                name="code"
-                value={form.code}
-                onChange={handleChange}
-                placeholder="ឧ. STR-001"
+                placeholder="ឧ. Khmer Store"
                 style={inputStyle}
               />
             </div>
@@ -235,7 +225,7 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
                 name="phone"
                 value={form.phone}
                 onChange={handleChange}
-                placeholder="012 345 678"
+                placeholder="098 766 5443"
                 style={inputStyle}
               />
             </div>
@@ -253,15 +243,41 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
               />
             </div>
 
+            {/* គេហទំព័រ (Website) */}
+            <div>
+              <label style={labelStyle}>គេហទំព័រ (Website)</label>
+              <input
+                type="url"
+                name="website"
+                value={form.website}
+                onChange={handleChange}
+                placeholder="https://example.com"
+                style={inputStyle}
+              />
+            </div>
+
             {/* អាសយដ្ឋាន */}
             <div style={{ gridColumn: '1 / -1' }}>
               <label style={labelStyle}>អាសយដ្ឋាន (Address)</label>
-              <textarea
+              <input
+                type="text"
                 name="address"
-                rows={2}
                 value={form.address}
                 onChange={handleChange}
                 placeholder="ឧ. ផ្លូវមុនីវង្ស, រាជធានីភ្នំពេញ..."
+                style={inputStyle}
+              />
+            </div>
+
+            {/* ការពិពណ៌នា / Tagline */}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={labelStyle}>ការពិពណ៌នា / ពាក្យស្លោកហាង (Description / Tagline)</label>
+              <textarea
+                name="description"
+                rows={2}
+                value={form.description}
+                onChange={handleChange}
+                placeholder="ឧ. KHMER STORE SALE OF PRODUCT KHMER."
                 style={{ ...inputStyle, resize: 'vertical' }}
               />
             </div>
@@ -332,13 +348,16 @@ export default function CreateStoreModal({ isOpen, onClose, onSuccess }) {
                 onChange={handleChange}
                 style={{ width: '17px', height: '17px', accentColor: '#0f766e', cursor: 'pointer' }}
               />
-              <label htmlFor="store_is_active" style={{ fontSize: '13.5px', fontWeight: '600', color: '#1e293b', cursor: 'pointer' }}>
+              <label
+                htmlFor="store_is_active"
+                style={{ fontSize: '13.5px', fontWeight: '600', color: '#1e293b', cursor: 'pointer' }}
+              >
                 ដាក់ឱ្យដំណើរការហាងនេះ (Active Store)
               </label>
             </div>
           </div>
 
-          {/* 🟢 Footer Buttons */}
+          {/* Footer Buttons */}
           <div
             style={{
               display: 'flex',

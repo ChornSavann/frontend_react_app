@@ -1,11 +1,12 @@
 // src/pages/stores/ViewStoreModal.jsx
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
-  Store,
   Phone,
   Mail,
   MapPin,
+  Globe,
+  FileText,
   Calendar,
   CheckCircle2,
   XCircle,
@@ -13,10 +14,38 @@ import {
   Trash2,
 } from 'lucide-react';
 
+function resolveStoreImageUrl(rawLogo) {
+  if (!rawLogo || typeof rawLogo !== 'string') return '';
+  if (rawLogo.startsWith('data:image/') || /^https?:\/\//i.test(rawLogo)) {
+    return rawLogo;
+  }
+  const apiBase = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    ''
+  )
+    .replace(/\/api\/?$/, '')
+    .replace(/\/$/, '');
+
+  const cleanPath = rawLogo.replace(/^\/+/, '');
+  return cleanPath.startsWith('stores/')
+    ? `${apiBase}/${cleanPath}`
+    : `${apiBase}/stores/${cleanPath}`;
+}
+
 export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelete }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const logoSrc = resolveStoreImageUrl(store?.logo_url || store?.image_url || store?.logo);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [logoSrc, isOpen]);
+
   if (!isOpen || !store) return null;
 
   const isActive = Number(store.is_active ?? 1) === 1;
+  const storeInitial = (store.name || 'S').trim().charAt(0).toUpperCase();
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '-';
@@ -88,7 +117,7 @@ export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelet
           overflow: 'hidden',
         }}
       >
-        {/* 🟢 1. Modal Header */}
+        {/* 1. Modal Header */}
         <div
           style={{
             padding: '18px 24px',
@@ -126,7 +155,7 @@ export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelet
           </button>
         </div>
 
-        {/* 🟢 2. Modal Body */}
+        {/* 2. Modal Body */}
         <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
           {/* Top Banner */}
           <div
@@ -140,23 +169,39 @@ export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelet
               flexWrap: 'wrap',
             }}
           >
-            <img
-              src={store.image_url || store.logo_url || 'https://via.placeholder.com/80?text=Store'}
-              alt={store.name}
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = 'https://via.placeholder.com/80?text=Store';
-              }}
-              style={{
-                width: '80px',
-                height: '80px',
-                borderRadius: '16px',
-                objectFit: 'cover',
-                border: '2px solid #0f766e',
-                background: '#f8fafc',
-                flexShrink: 0,
-              }}
-            />
+            {logoSrc && !imgFailed ? (
+              <img
+                src={logoSrc}
+                alt={store.name}
+                onError={() => setImgFailed(true)}
+                style={{
+                  width: '80px',
+                  height: '80px',
+                  borderRadius: '16px',
+                  objectFit: 'cover',
+                  border: '2px solid #0f766e',
+                  background: '#f8fafc',
+                  flexShrink: 0,
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '80px',
+                  height: '80px',
+                  borderRadius: '16px',
+                  background: 'linear-gradient(145deg, #2aa595, #176f65)',
+                  color: '#ffffff',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: '30px',
+                  fontWeight: '800',
+                  flexShrink: 0,
+                }}
+              >
+                {storeInitial}
+              </div>
+            )}
 
             <div style={{ flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -199,9 +244,11 @@ export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelet
                 )}
               </div>
 
-              <div style={{ fontSize: '13px', color: '#64748b', marginTop: '6px' }}>
-                លេខកូដហាង៖ <strong style={{ color: '#0f766e' }}>{store.code || 'គ្មាន'}</strong>
-              </div>
+              {store.description && (
+                <div style={{ fontSize: '13px', color: '#64748b', marginTop: '6px' }}>
+                  {store.description}
+                </div>
+              )}
             </div>
           </div>
 
@@ -223,10 +270,39 @@ export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelet
 
             <div style={{ ...infoBoxStyle, gridColumn: '1 / -1' }}>
               <div style={labelStyle}>
+                <Globe size={14} color="#7c3aed" /> គេហទំព័រ (Website)
+              </div>
+              <div style={valueStyle}>
+                {store.website ? (
+                  <a
+                    href={/^https?:\/\//i.test(store.website) ? store.website : `https://${store.website}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: '#0f766e', textDecoration: 'underline' }}
+                  >
+                    {store.website}
+                  </a>
+                ) : (
+                  '-'
+                )}
+              </div>
+            </div>
+
+            <div style={{ ...infoBoxStyle, gridColumn: '1 / -1' }}>
+              <div style={labelStyle}>
                 <MapPin size={14} color="#d97706" /> អាសយដ្ឋាន (Address)
               </div>
               <div style={valueStyle}>{store.address || 'មិនមានបញ្ជាក់អាសយដ្ឋាន'}</div>
             </div>
+
+            {store.description && (
+              <div style={{ ...infoBoxStyle, gridColumn: '1 / -1' }}>
+                <div style={labelStyle}>
+                  <FileText size={14} color="#475569" /> ការពិពណ៌នា / ពាក្យស្លោក (Description)
+                </div>
+                <div style={{ ...valueStyle, fontWeight: '600' }}>{store.description}</div>
+              </div>
+            )}
           </div>
 
           {/* Timestamps */}
@@ -254,7 +330,7 @@ export default function ViewStoreModal({ isOpen, store, onClose, onEdit, onDelet
           </div>
         </div>
 
-        {/* 🟢 3. Modal Footer */}
+        {/* 3. Modal Footer */}
         <div
           style={{
             display: 'flex',

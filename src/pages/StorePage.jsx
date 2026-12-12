@@ -167,8 +167,27 @@ const css = `
 }
 `;
 
+function resolveStoreImageUrl(rawLogo) {
+  if (!rawLogo || typeof rawLogo !== "string") return "";
+  if (rawLogo.startsWith("data:image/") || /^https?:\/\//i.test(rawLogo)) {
+    return rawLogo;
+  }
+  const apiBase = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    ""
+  )
+    .replace(/\/api\/?$/, "")
+    .replace(/\/$/, "");
+
+  const cleanPath = rawLogo.replace(/^\/+/, "");
+  return cleanPath.startsWith("stores/")
+    ? `${apiBase}/${cleanPath}`
+    : `${apiBase}/stores/${cleanPath}`;
+}
+
 function StoreAvatar({ store, onClick, viewLabel }) {
-  const src = store.image_url || store.logo_url;
+  const src = resolveStoreImageUrl(store.logo_url || store.image_url || store.logo);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   const letter = (store.name || "?").trim().charAt(0).toUpperCase();
@@ -253,6 +272,8 @@ export default function StorePage() {
         !q ||
         s.name?.toLowerCase().includes(q) ||
         s.code?.toLowerCase().includes(q) ||
+        s.website?.toLowerCase().includes(q) ||
+        s.description?.toLowerCase().includes(q) ||
         s.phone?.toLowerCase().includes(q) ||
         s.email?.toLowerCase().includes(q) ||
         s.address?.toLowerCase().includes(q);
@@ -450,7 +471,7 @@ export default function StorePage() {
                       <tr>
                         <th style={{ width: 56 }}>#</th>
                         <th>{tst.colStore}</th>
-                        <th>{tst.colCode}</th>
+                        <th>{tst.colCode || "Website"}</th>
                         <th>{tst.colPhoneEmail}</th>
                         <th>{tst.colAddress}</th>
                         <th style={{ textAlign: "center" }}>{tst.colStatus}</th>
@@ -460,6 +481,7 @@ export default function StorePage() {
                     <tbody>
                       {filteredStores.map((store, index) => {
                         const isActive = Number(store.is_active ?? 1) === 1;
+                        const codeOrWeb = store.code || store.website;
 
                         return (
                           <tr className="sp-row" style={{ "--i": index }} key={store.id || index}>
@@ -481,15 +503,17 @@ export default function StorePage() {
                                   >
                                     {store.name}
                                   </button>
-                                  <div className="sp-id">ID: #{store.id}</div>
+                                  <div className="sp-id">
+                                    {store.description || `ID: #${store.id}`}
+                                  </div>
                                 </div>
                               </div>
                             </td>
 
-                            {/* Code */}
+                            {/* Code / Website */}
                             <td>
-                              {store.code ? (
-                                <span className="sp-code">{store.code}</span>
+                              {codeOrWeb ? (
+                                <span className="sp-code">{codeOrWeb}</span>
                               ) : (
                                 <span className="sp-dash">-</span>
                               )}

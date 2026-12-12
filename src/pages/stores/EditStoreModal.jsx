@@ -3,13 +3,33 @@ import React, { useState, useEffect } from 'react';
 import { X, Upload, Save } from 'lucide-react';
 import { updateStore } from '../../services/storeService';
 
+function resolveStoreImageUrl(rawLogo) {
+  if (!rawLogo || typeof rawLogo !== 'string') return null;
+  if (rawLogo.startsWith('data:image/') || /^https?:\/\//i.test(rawLogo)) {
+    return rawLogo;
+  }
+  const apiBase = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    ''
+  )
+    .replace(/\/api\/?$/, '')
+    .replace(/\/$/, '');
+
+  const cleanPath = rawLogo.replace(/^\/+/, '');
+  return cleanPath.startsWith('stores/')
+    ? `${apiBase}/${cleanPath}`
+    : `${apiBase}/stores/${cleanPath}`;
+}
+
 export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
   const [form, setForm] = useState({
     name: '',
-    code: '',
     phone: '',
     email: '',
+    website: '',
     address: '',
+    description: '',
     is_active: 1,
   });
 
@@ -23,15 +43,16 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
 
     setForm({
       name: store.name || '',
-      code: store.code || '',
       phone: store.phone || '',
       email: store.email || '',
+      website: store.website || '',
       address: store.address || '',
+      description: store.description || '',
       is_active: Number(store.is_active ?? 1) === 1 ? 1 : 0,
     });
 
     setImageFile(null);
-    setImagePreview(store.image_url || store.logo_url || null);
+    setImagePreview(resolveStoreImageUrl(store.logo_url || store.image_url || store.logo));
     setErrorMsg('');
   }, [isOpen, store]);
 
@@ -63,15 +84,16 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
     try {
       const formData = new FormData();
       formData.append('name', form.name.trim());
-      formData.append('code', form.code ? form.code.trim() : '');
       formData.append('phone', form.phone ? form.phone.trim() : '');
       formData.append('email', form.email ? form.email.trim() : '');
+      formData.append('website', form.website ? form.website.trim() : '');
       formData.append('address', form.address ? form.address.trim() : '');
+      formData.append('description', form.description ? form.description.trim() : '');
       formData.append('is_active', form.is_active ? 1 : 0);
 
       if (imageFile) {
-        formData.append('image', imageFile);
         formData.append('logo', imageFile);
+        formData.append('image', imageFile);
       }
 
       await updateStore(store.id, formData);
@@ -143,7 +165,7 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
           overflow: 'hidden',
         }}
       >
-        {/* 🟢 Modal Header */}
+        {/* Modal Header */}
         <div
           style={{
             padding: '18px 24px',
@@ -181,7 +203,7 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
           </button>
         </div>
 
-        {/* 🟢 Modal Body */}
+        {/* Modal Body */}
         <form onSubmit={handleSubmit} style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
           {errorMsg && (
             <div
@@ -214,18 +236,6 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
               />
             </div>
 
-            {/* លេខកូដហាង */}
-            <div>
-              <label style={labelStyle}>លេខកូដហាង (Store Code)</label>
-              <input
-                type="text"
-                name="code"
-                value={form.code}
-                onChange={handleChange}
-                style={inputStyle}
-              />
-            </div>
-
             {/* លេខទូរស័ព្ទ */}
             <div>
               <label style={labelStyle}>លេខទូរស័ព្ទ (Phone Number)</label>
@@ -250,14 +260,40 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
               />
             </div>
 
+            {/* គេហទំព័រ (Website) */}
+            <div>
+              <label style={labelStyle}>គេហទំព័រ (Website)</label>
+              <input
+                type="url"
+                name="website"
+                value={form.website}
+                onChange={handleChange}
+                placeholder="https://example.com"
+                style={inputStyle}
+              />
+            </div>
+
             {/* អាសយដ្ឋាន */}
             <div style={{ gridColumn: '1 / -1' }}>
               <label style={labelStyle}>អាសយដ្ឋាន (Address)</label>
-              <textarea
+              <input
+                type="text"
                 name="address"
-                rows={2}
                 value={form.address}
                 onChange={handleChange}
+                style={inputStyle}
+              />
+            </div>
+
+            {/* ការពិពណ៌នា / Tagline */}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={labelStyle}>ការពិពណ៌នា / ពាក្យស្លោកហាង (Description / Tagline)</label>
+              <textarea
+                name="description"
+                rows={2}
+                value={form.description}
+                onChange={handleChange}
+                placeholder="ឧ. KHMER STORE SALE OF PRODUCT KHMER."
                 style={{ ...inputStyle, resize: 'vertical' }}
               />
             </div>
@@ -282,7 +318,7 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
                     alt="Preview"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = 'https://via.placeholder.com/64?text=Store';
+                      setImagePreview(null);
                     }}
                     style={{
                       width: '64px',
@@ -332,13 +368,16 @@ export default function EditStoreModal({ isOpen, store, onClose, onSuccess }) {
                 onChange={handleChange}
                 style={{ width: '17px', height: '17px', accentColor: '#0f766e', cursor: 'pointer' }}
               />
-              <label htmlFor="edit_store_is_active" style={{ fontSize: '13.5px', fontWeight: '600', color: '#1e293b', cursor: 'pointer' }}>
+              <label
+                htmlFor="edit_store_is_active"
+                style={{ fontSize: '13.5px', fontWeight: '600', color: '#1e293b', cursor: 'pointer' }}
+              >
                 ដាក់ឱ្យដំណើរការហាងនេះ (Active Store)
               </label>
             </div>
           </div>
 
-          {/* 🟢 Footer Buttons */}
+          {/* Footer Buttons */}
           <div
             style={{
               display: 'flex',
