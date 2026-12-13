@@ -18,14 +18,13 @@ import {
   History,
   Clock,
   Printer,
+  XCircle,
 } from "lucide-react";
 import PosInvoiceModal from "../components/PosInvoiceModal";
 import { listproduct } from "../services/productService";
 import { listTables } from "../services/tableService";
-import { resolveProductImage } from "../services/api";
+import api, { resolveProductImage } from "../services/api";
 
-const STORAGE_KEY = "pos_web_draft_orders_v1";
-const POS_TABLE_HOLDS_KEY = "pos_web_table_holds_v1";
 const CUSTOMER_HISTORY_KEY = "tg_customer_order_history_v1";
 
 const SHOP_INFO = {
@@ -71,61 +70,29 @@ const makeOrderNo = () => {
   return `TG-${y}${m}${d}-${rnd}`;
 };
 
-const loadSavedOrders = () => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
+const isSameDay = (isoDate) => {
+  if (!isoDate) return false;
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return false;
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
 };
 
 const loadCustomerHistory = () => {
   try {
     const raw = JSON.parse(localStorage.getItem(CUSTOMER_HISTORY_KEY) || "[]");
-    return Array.isArray(raw) ? raw : [];
+    if (!Array.isArray(raw)) return [];
+    const todayOnly = raw.filter((ord) => isSameDay(ord?.created_at));
+    if (todayOnly.length !== raw.length) {
+      localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(todayOnly));
+    }
+    return todayOnly;
   } catch {
     return [];
-  }
-};
-
-const loadHeldMap = () => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(POS_TABLE_HOLDS_KEY) || "{}");
-    return raw && typeof raw === "object" ? raw : {};
-  } catch {
-    return {};
-  }
-};
-
-const saveTableHoldEntry = (tableObj, payload) => {
-  if (!payload?.table_name) return;
-  try {
-    const safeMap = loadHeldMap();
-    const key = String(tableObj?.id ?? payload.table_name);
-
-    safeMap[key] = {
-      table_id: tableObj?.id ?? null,
-      table_name: payload.table_name,
-      items: (payload.items || []).map((it) => ({
-        id: it.id,
-        name: it.name,
-        sku: it.sku || "",
-        image: it.image || "",
-        price: Number(it.price || 0),
-        quantity: Number(it.qty ?? it.quantity ?? 1),
-        discount_pct: 0,
-      })),
-      customerId: "",
-      discountPct: "",
-      discountAmt: "",
-      taxPct: "",
-      savedAt: payload.created_at || new Date().toISOString(),
-    };
-
-    localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(safeMap));
-  } catch {
-    // ignore storage errors
   }
 };
 
@@ -489,6 +456,8 @@ const css = `
 .tgo-send:active:not(:disabled) { transform: scale(.97); }
 .tgo-send.outline { background: var(--mint); color: var(--teal-d); box-shadow: inset 0 0 0 1.5px var(--teal); }
 .tgo-send.outline::after { display: none; }
+.tgo-send.danger { background: var(--occ-bg); color: var(--occ-fg); box-shadow: inset 0 0 0 1.5px var(--occ-bd); }
+.tgo-send.danger::after { display: none; }
 .tgo-send:disabled { opacity: .55; cursor: not-allowed; }
 
 /* ---------- order history ---------- */
@@ -508,6 +477,8 @@ const css = `
 .tgo-status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: tgo-blink 1.8s ease-in-out infinite; }
 .tgo-status-pill.done { background: #e6f6d3; color: #47740c; }
 .tgo-status-pill.done::before { animation: none; }
+.tgo-status-pill.cancelled { background: var(--occ-bg); color: var(--occ-fg); }
+.tgo-status-pill.cancelled::before { animation: none; }
 @keyframes tgo-blink { 50% { opacity: .3; } }
 .tgo-rcp-btn {
   all: unset; cursor: pointer; padding: 8px 13px; border-radius: 11px;
@@ -516,6 +487,14 @@ const css = `
   transition: transform .25s var(--spring);
 }
 .tgo-rcp-btn:active { transform: scale(.92); }
+.tgo-cancel-btn {
+  all: unset; cursor: pointer; padding: 8px 11px; border-radius: 11px;
+  background: var(--occ-bg); color: var(--occ-fg); border: 1px solid var(--occ-bd);
+  font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+  transition: transform .25s var(--spring);
+}
+.tgo-cancel-btn:active { transform: scale(.92); }
+.tgo-cancel-btn:disabled { opacity: .55; cursor: not-allowed; }
 
 .tgo-spin { animation: tgo-rot .8s linear infinite; }
 @keyframes tgo-rot { to { transform: rotate(360deg); } }
@@ -553,6 +532,7 @@ export default function TelegramOrderPage() {
   const [cart, setCart] = useState([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [cancellingOrderNo, setCancellingOrderNo] = useState(null);
   const [sentReceipt, setSentReceipt] = useState(null);
 
   // My Orders History & Receipt Modal State
@@ -560,8 +540,6 @@ export default function TelegramOrderPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [receiptSlipData, setReceiptSlipData] = useState(null);
-
-  const [storageTick, setStorageTick] = useState(0);
 
   // ទាញឈ្មោះ Customer ពី Telegram Mini App ស្វ័យប្រវត្តិ (បើបើកក្នុង Telegram)
   useEffect(() => {
@@ -577,60 +555,46 @@ export default function TelegramOrderPage() {
     }
   }, []);
 
-  // Sync ពេល Admin គិតលុយឬលុប Hold នៅ tab ផ្សេង
-  useEffect(() => {
-    const onStorage = (e) => {
-      if (e.key === POS_TABLE_HOLDS_KEY || e.key === STORAGE_KEY) {
-        setStorageTick((n) => n + 1);
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  // Load Tables & Products ពី Server API
+  const fetchMenuAndTables = async () => {
+    try {
+      const res = await api.get("/public/tg-orders/menu");
+      const tblList = res?.data?.tables || [];
+      const prodList = res?.data?.products || [];
+      if (tblList.length > 0) setTables(tblList);
+      if (prodList.length > 0) setProducts(prodList);
+    } catch {
+      // fallback ទៅ service ចាស់បើមាន
+      const [tblRes, prodRes] = await Promise.all([
+        listTables({ active_only: true }).catch(() => []),
+        listproduct().catch(() => []),
+      ]);
+      const tblList = extractList(tblRes);
+      const prodList = extractList(prodRes);
+      if (tblList.length > 0) setTables(tblList);
+      setProducts(prodList);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  // Load Tables & Products
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const queryTable = params.get("table") || params.get("table_name") || "";
+    if (queryTable) setTableName(queryTable);
 
-    (async () => {
-      try {
-        setLoading(true);
-        const [tblRes, prodRes] = await Promise.all([
-          listTables({ active_only: true }).catch(() => []),
-          listproduct().catch(() => []),
-        ]);
-        const tblList = extractList(tblRes);
-        const prodList = extractList(prodRes);
-
-        if (tblList.length > 0) setTables(tblList);
-        setProducts(prodList);
-
-        if (queryTable) setTableName(queryTable);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    fetchMenuAndTables();
+    // Auto-refresh ស្ថានភាពតុរៀងរាល់ 6 វិនាទី
+    const timer = setInterval(fetchMenuAndTables, 6000);
+    return () => clearInterval(timer);
   }, []);
 
-  // ពិនិត្យតុណាខ្លះកំពុង Hold ឬ Occupied
+  // ពិនិត្យតុណាខ្លះកំពុង Hold / Occupied / Reserved ពី Database
   const selectableTables = useMemo(() => {
-    const heldMap = loadHeldMap();
-    const heldNames = new Set(
-      Object.values(heldMap)
-        .filter((h) => h && Array.isArray(h.items) && h.items.length > 0)
-        .map((h) =>
-          String(h.table_name || "")
-            .trim()
-            .toLowerCase(),
-        )
-        .filter(Boolean),
-    );
-
     return tables.map((tb) => {
       const nameStr = typeof tb === "string" ? tb : tb?.name || "";
       const rawStatus = String(tb?.status || "available").toLowerCase();
-      const isHeld = heldNames.has(nameStr.trim().toLowerCase());
+      const isHeld = rawStatus === "hold";
       const isOccupied = rawStatus === "occupied" || rawStatus === "reserved";
       const isBusy = isHeld || isOccupied;
 
@@ -642,10 +606,9 @@ export default function TelegramOrderPage() {
         busyLabel: isHeld ? "កំពុង Hold" : isOccupied ? "ជាប់ភ្ញៀវ" : "ទំនេរ",
       };
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tables, storageTick]);
+  }, [tables]);
 
-  // ជ្រើសតុទំនេរទី 1 ស្វ័យប្រវត្តិ
+  // ជ្រើសតុទំនេរទី 1 ស្វ័យប្រវត្តិ បើមិនទាន់បានរើស ឬតុដែលរើសកំពុងជាប់ Hold
   useEffect(() => {
     const current = selectableTables.find(
       (tb) => String(tb.name).toLowerCase() === String(tableName).toLowerCase(),
@@ -694,7 +657,10 @@ export default function TelegramOrderPage() {
         };
         return next;
       }
-      return [...prev, { id: p.id, name, sku, image, price: unitPrice, qty: 1 }];
+      return [
+        ...prev,
+        { id: p.id, name, sku, image, price: unitPrice, qty: 1 },
+      ];
     });
   };
 
@@ -766,8 +732,8 @@ export default function TelegramOrderPage() {
     setReceiptModalOpen(true);
   };
 
-  // Customer ចុច Send Order -> Hold តុ & រក្សាទុក Order
-  const handleCustomerSendOrder = (e) => {
+  // Customer ចុច Send Order -> បាញ់ទៅ Server API (/public/tg-orders)
+  const handleCustomerSendOrder = async (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
 
@@ -783,49 +749,122 @@ export default function TelegramOrderPage() {
     setSubmitting(true);
     try {
       const orderNo = makeOrderNo();
-      const payload = {
+      const apiPayload = {
+        order_number: orderNo,
+        table_id: typeof matchedTable.id === "number" ? matchedTable.id : null,
+        table_name: matchedTable.name,
+        customer_name: customerName.trim() || "Telegram Customer",
+        customer_phone: customerPhone.trim() || "000000000",
+        note: note.trim()
+          ? `[Telegram] ${note.trim()}`
+          : "Ordered via Telegram Mini App",
+        subtotal: Number(subtotal.toFixed(2)),
+        total_amount: Number(subtotal.toFixed(2)),
+        items: cart.map((it) => ({
+          product_id: it.id,
+          product_name: it.name,
+          unit_price: Number(it.price || 0),
+          quantity: Number(it.qty || 1),
+          total_price: Number(
+            (Number(it.price || 0) * Number(it.qty || 1)).toFixed(2),
+          ),
+        })),
+      };
+
+      await api.post("/public/tg-orders", apiPayload);
+
+      const localReceipt = {
         order_no: orderNo,
         order_type: "pos_hold",
         table_name: matchedTable.name,
         status: "pending",
-        source: "telegram_miniapp",
         customer_name: customerName.trim() || "Telegram Customer",
         customer_phone: customerPhone.trim(),
-        address: "",
-        note: note.trim()
-          ? `[Telegram] ${note.trim()}`
-          : "Ordered via Telegram Mini App",
         subtotal,
-        discount: 0,
         total: subtotal,
         items: cart,
         created_at: new Date().toISOString(),
       };
 
-      const existingOrders = loadSavedOrders();
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify([payload, ...existingOrders]),
-      );
-      saveTableHoldEntry(matchedTable, payload);
-
-      const nextHistory = [payload, ...myOrders];
+      const nextHistory = [localReceipt, ...myOrders];
       setMyOrders(nextHistory);
       localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(nextHistory));
 
-      setStorageTick((n) => n + 1);
-      setSentReceipt(payload);
+      await fetchMenuAndTables();
+      setSentReceipt(localReceipt);
       setCart([]);
       setNote("");
       setSheetOpen(false);
+    } catch (err) {
+      alert(
+        err?.response?.data?.message ||
+          "មិនអាចផ្ញើ Order បានទេ សូមព្យាយាមម្តងទៀត!",
+      );
+      fetchMenuAndTables();
     } finally {
       setSubmitting(false);
     }
   };
 
-  const isOrderActiveInHold = (orderNo) => {
-    const activeList = loadSavedOrders();
-    return activeList.some((o) => o.order_no === orderNo);
+  // Cancel Order -> ដោះ Hold តុនៅ Server និងប្តូរស្ថានភាពក្នុង My Orders ទៅជា cancelled
+  const handleCancelOrder = async (ord) => {
+    if (!ord?.order_no) return;
+    if (
+      !window.confirm(
+        `តើអ្នកពិតជាចង់បោះបង់ការកម្ម៉ង់ ${ord.order_no} (${ord.table_name}) មែនទេ?`,
+      )
+    ) {
+      return;
+    }
+
+    setCancellingOrderNo(ord.order_no);
+    try {
+      await api.post(`/public/tg-orders/${ord.order_no}/complete-hold`);
+
+      const nextHistory = myOrders.map((item) =>
+        item.order_no === ord.order_no
+          ? { ...item, status: "cancelled" }
+          : item,
+      );
+      setMyOrders(nextHistory);
+      localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(nextHistory));
+
+      if (sentReceipt?.order_no === ord.order_no) {
+        setSentReceipt(null);
+      }
+      if (ord.table_name) {
+        setTableName(ord.table_name);
+      }
+
+      await fetchMenuAndTables();
+    } catch (err) {
+      alert(
+        err?.response?.data?.message ||
+          "មិនអាចបោះបង់ Order បានទេ សូមព្យាយាមម្តងទៀត!",
+      );
+    } finally {
+      setCancellingOrderNo(null);
+    }
+  };
+
+  // សម្អាតប្រវត្តិ My Orders ទាំងអស់នៅលើទូរសព្ទ
+  const handleClearHistory = () => {
+    if (!window.confirm("តើអ្នកពិតជាចង់លុបប្រវត្តិការកម្ម៉ង់ទាំងអស់មែនទេ?")) {
+      return;
+    }
+    setMyOrders([]);
+    localStorage.removeItem(CUSTOMER_HISTORY_KEY);
+  };
+
+  // ពិនិត្យស្ថានភាពតុរបស់ Order ក្នុងប្រវត្តិ
+  const isOrderTableBusy = (ord) => {
+    if (ord?.status === "cancelled") return false;
+    const tbl = selectableTables.find(
+      (t) =>
+        String(t.name).toLowerCase() ===
+        String(ord?.table_name || "").toLowerCase(),
+    );
+    return Boolean(tbl?.isBusy);
   };
 
   const formatTime = (iso) => {
@@ -835,15 +874,15 @@ export default function TelegramOrderPage() {
       : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   };
 
-  // ស្វែងរករូបភាព item (ទោះជា order ចាស់ដែលមិនទាន់បានរក្សា image url ក៏អាចទាញពី products list បាន)
   const getItemImage = (it) => {
     if (it?.image) return it.image;
     const found = products.find((p) => String(p.id) === String(it?.id));
     return found ? resolveProductImage(found) : "";
   };
 
-  // អេក្រង់បង្ហាញពេលភ្ញៀវផ្ញើ Order រួចរាល់ + ប៊ូតុងចុចមើល Receipt
+  // អេក្រង់បង្ហាញពេលភ្ញៀវផ្ញើ Order រួចរាល់ + ប៊ូតុងចុចមើល Receipt & Cancel Order
   if (sentReceipt) {
+    const isCancellingThis = cancellingOrderNo === sentReceipt.order_no;
     return (
       <div
         className="tgo"
@@ -921,6 +960,25 @@ export default function TelegramOrderPage() {
               onClick={() => setSentReceipt(null)}
             >
               កម្ម៉ង់បន្ថែម (Order More)
+            </button>
+
+            <button
+              type="button"
+              className="tgo-send danger"
+              style={{ width: "100%" }}
+              disabled={isCancellingThis}
+              onClick={() => handleCancelOrder(sentReceipt)}
+            >
+              {isCancellingThis ? (
+                <Loader2 size={17} className="tgo-spin" />
+              ) : (
+                <XCircle size={17} />
+              )}
+              <span>
+                {isCancellingThis
+                  ? "កំពុងបោះបង់..."
+                  : "បោះបង់ការកម្ម៉ង់ (Cancel Order)"}
+              </span>
             </button>
           </div>
         </div>
@@ -1359,6 +1417,7 @@ export default function TelegramOrderPage() {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
+                gap: 8,
               }}
             >
               <h3
@@ -1374,13 +1433,36 @@ export default function TelegramOrderPage() {
                 <History size={17} color="#1f8a7d" />{" "}
                 ប្រវត្តិការកម្ម៉ង់របស់ខ្ញុំ (My Orders)
               </h3>
-              <button
-                type="button"
-                style={{ all: "unset", cursor: "pointer", padding: 4 }}
-                onClick={() => setHistoryOpen(false)}
-              >
-                <X size={19} />
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {myOrders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearHistory}
+                    style={{
+                      all: "unset",
+                      cursor: "pointer",
+                      padding: "5px 10px",
+                      borderRadius: 9,
+                      background: "var(--occ-bg)",
+                      color: "var(--occ-fg)",
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Trash2 size={13} /> Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  style={{ all: "unset", cursor: "pointer", padding: 4 }}
+                  onClick={() => setHistoryOpen(false)}
+                >
+                  <X size={19} />
+                </button>
+              </div>
             </div>
 
             {myOrders.length === 0 ? (
@@ -1408,7 +1490,10 @@ export default function TelegramOrderPage() {
                 }}
               >
                 {myOrders.map((ord) => {
-                  const stillHold = isOrderActiveInHold(ord.order_no);
+                  const isCancelled = ord.status === "cancelled";
+                  const stillHold = !isCancelled && isOrderTableBusy(ord);
+                  const isCancelling = cancellingOrderNo === ord.order_no;
+
                   return (
                     <div key={ord.order_no} className="tgo-ord-item">
                       <div className="tgo-ord-top">
@@ -1432,9 +1517,19 @@ export default function TelegramOrderPage() {
                         </div>
 
                         <span
-                          className={`tgo-status-pill${stillHold ? "" : " done"}`}
+                          className={`tgo-status-pill${
+                            isCancelled
+                              ? " cancelled"
+                              : stillHold
+                                ? ""
+                                : " done"
+                          }`}
                         >
-                          {stillHold ? "កំពុង Hold / រៀបចំ" : "បានបញ្ចប់នៅ POS"}
+                          {isCancelled
+                            ? "បានបោះបង់ (Cancelled)"
+                            : stillHold
+                              ? "កំពុង Hold / រៀបចំ"
+                              : "បានបញ្ចប់នៅ POS"}
                         </span>
                       </div>
 
@@ -1503,6 +1598,7 @@ export default function TelegramOrderPage() {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
+                          gap: 8,
                           paddingTop: 2,
                         }}
                       >
@@ -1516,13 +1612,37 @@ export default function TelegramOrderPage() {
                           សរុប: ${Number(ord.total || 0).toFixed(2)}
                         </div>
 
-                        <button
-                          type="button"
-                          className="tgo-rcp-btn"
-                          onClick={() => openReceiptForOrder(ord)}
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
                         >
-                          <Printer size={13} /> មើល Receipt
-                        </button>
+                          {stillHold && (
+                            <button
+                              type="button"
+                              className="tgo-cancel-btn"
+                              disabled={isCancelling}
+                              onClick={() => handleCancelOrder(ord)}
+                            >
+                              {isCancelling ? (
+                                <Loader2 size={13} className="tgo-spin" />
+                              ) : (
+                                <XCircle size={13} />
+                              )}
+                              <span>Cancel</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            className="tgo-rcp-btn"
+                            onClick={() => openReceiptForOrder(ord)}
+                          >
+                            <Printer size={13} /> មើល Receipt
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
