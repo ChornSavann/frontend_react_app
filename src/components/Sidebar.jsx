@@ -47,6 +47,7 @@ const menus = [
     subItems: [
       { name: "Catalog", path: "/catalog" },
       { name: "Order Form", path: "/order-form" },
+       { name: "Telegram App", path: "/mini-app" },
       { name: "Sales History (Orders)", path: "/sales-history" },
       { name: "Vendor Invoice", path: "/vendor-invoices" },
     ],
@@ -69,9 +70,15 @@ const menus = [
       { name: "Brands", path: "/brands" },
       { name: "Categories", path: "/categories" },
       { name: "Units", path: "/units" },
-
       { name: "Stock Adjustment", path: "/stock-adjustment" },
     ],
+  },
+  {
+    key: "bank",
+    group: 1,
+    name: "bank",
+    icon: Landmark,
+    subItems: [{ name: "Bank Accounts", path: "/bank-accounts" }],
   },
   {
     key: "delivery",
@@ -147,6 +154,7 @@ const menus = [
       { name: "Profit & Loss", path: "/reports/profit-loss" },
     ],
   },
+
   {
     key: "settings",
     group: 1,
@@ -155,7 +163,8 @@ const menus = [
     icon: Settings,
     subItems: [
       { name: "Auth Log", path: "/auth-logs" },
-      { name: "Alert Log", path: "/alert-logs" },
+      // { name: "Alert Log", path: "/alert-logs" },
+      { name: "Receipt Settings", path: "/settings" },
     ],
   },
 ];

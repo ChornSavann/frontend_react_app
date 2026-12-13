@@ -40,6 +40,9 @@ import LoginAlertsPage from "./pages/LoginAlertsPage";
 import ProfilePage from "./pages/profile/ProfilePage";
 import CategorySpendingPage from "./pages/reports/CategorySpendingPage";
 import GoogleCallbackPage from "./pages/GoogleCallbackPage";
+import SettingsPage from "./pages/SettingsPage";
+import BankPage from "./pages/BankPage";
+import TelegramOrderPage from "./pages/TelegramOrderPage";
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem("auth_token");
@@ -372,9 +375,19 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/bank-accounts"
+          element={
+            <ProtectedRoute>
+              <BankPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="/profile/profilepage" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+         <Route path="/mini-app" element={<TelegramOrderPage />} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>

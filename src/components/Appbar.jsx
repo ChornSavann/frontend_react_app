@@ -725,7 +725,7 @@ export default function Appbar({ title, onSearch, notifications = 0 }) {
                   role="menuitem"
                   onClick={() => {
                     setOpen(false);
-                    navigate("/settings");
+                    navigate("/auth-logs");
                   }}
                 >
                   <Settings size={17} strokeWidth={1.9} /> {t.appbar.settings}

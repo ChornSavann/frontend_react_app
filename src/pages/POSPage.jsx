@@ -43,7 +43,17 @@ import { resolveProductImage } from "../services/api";
 
 const POS_TRANSFER_KEY = "pos_web_transfer_order_v1";
 const POS_TABLE_HOLDS_KEY = "pos_web_table_holds_v1";
-const EXCHANGE_RATE = 4100; // 1 USD = 4,100 ៛
+const POS_SETTINGS_KEY = "pos_system_settings";
+const DEFAULT_EXCHANGE_RATE = 4100; // 1 USD = 4,100 ៛
+
+const readPosSettings = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(POS_SETTINGS_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+};
 
 const DEFAULT_TABLES = [
   { id: 1, name: "តុលេខ១", status: "available" },
@@ -1790,6 +1800,29 @@ export default function POSPage() {
   const tr = (key, fb) => resolvePosTranslate(t, key, fb);
   const location = useLocation();
 
+  // ទាញការកំណត់ពី SettingsPage (អត្រាប្តូរប្រាក់, ពន្ធ, Service Charge, ទម្រង់វិក្កយបត្រ)
+  const [posSettings, setPosSettings] = useState(() => readPosSettings());
+
+  const exchangeRate = useMemo(() => {
+    const r = Number(posSettings.exchange_rate);
+    return r > 0 ? r : DEFAULT_EXCHANGE_RATE;
+  }, [posSettings.exchange_rate]);
+
+  const effectiveShopInfo = useMemo(
+    () => ({
+      ...SHOP,
+      tagline: posSettings.receipt_header_note || SHOP.tagline,
+      footerNote: posSettings.receipt_footer_note || "",
+      paperSize: posSettings.paper_size || "80mm",
+      primaryCurrency: posSettings.primary_currency || "USD",
+      showDualCurrency: posSettings.show_dual_currency ?? true,
+      showKhqrOnReceipt: posSettings.show_khqr_on_receipt ?? true,
+      bakongAccountId: posSettings.bakong_account_id || "",
+      exchangeRate,
+    }),
+    [posSettings, exchangeRate],
+  );
+
   // ត្រូវចុចជ្រើសតុមុនគេ ទើបចូល Order បាន (លើកលែងតែ Delivery)
   const [tables, setTables] = useState(DEFAULT_TABLES);
   const [selectedTableId, setSelectedTableId] = useState(null);
@@ -1836,10 +1869,30 @@ export default function POSPage() {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [discountPct, setDiscountPct] = useState("");
   const [discountAmt, setDiscountAmt] = useState("");
-  const [taxPct, setTaxPct] = useState("");
+  const [taxPct, setTaxPct] = useState(() => {
+    const initialTax = Number(readPosSettings().tax_percent || 0);
+    return initialTax > 0 ? String(initialTax) : "";
+  });
   const [receivedUsd, setReceivedUsd] = useState("");
   const [receivedRiel, setReceivedRiel] = useState("");
   const [allowDebt, setAllowDebt] = useState(false);
+
+  // ស្តាប់ការផ្លាស់ប្តូរ Settings ពី SettingsPage ដោយស្វ័យប្រវត្តិ
+  useEffect(() => {
+    const syncSettings = () => {
+      const latest = readPosSettings();
+      setPosSettings(latest);
+      const defaultTax = Number(latest.tax_percent || 0);
+      setTaxPct(defaultTax > 0 ? String(defaultTax) : "");
+    };
+
+    window.addEventListener("pos-settings-updated", syncSettings);
+    window.addEventListener("storage", syncSettings);
+    return () => {
+      window.removeEventListener("pos-settings-updated", syncSettings);
+      window.removeEventListener("storage", syncSettings);
+    };
+  }, []);
 
   // Delivery Data State
   const [deliveryInfo, setDeliveryInfo] = useState({
@@ -1877,10 +1930,11 @@ export default function POSPage() {
   };
 
   const clearCart = () => {
+    const defaultTax = Number(readPosSettings().tax_percent || 0);
     setCart([]);
     setDiscountPct("");
     setDiscountAmt("");
-    setTaxPct("");
+    setTaxPct(defaultTax > 0 ? String(defaultTax) : "");
   };
 
   // Cancel Hold: Clear Cart និងលុប Hold របស់តុទាំង State និង localStorage
@@ -2016,10 +2070,11 @@ export default function POSPage() {
     }));
 
     const discVal = Number(rawOrder.discount ?? rawOrder.discount_amount ?? 0);
+    const defaultTax = Number(readPosSettings().tax_percent || 0);
 
     setDiscountAmt(discVal > 0 ? String(discVal) : "");
     setDiscountPct("");
-    setTaxPct("");
+    setTaxPct(defaultTax > 0 ? String(defaultTax) : "");
 
     if (rawOrder.order_type === "delivery") {
       // Delivery: មិនបាច់ទារតុទេ ចូល Cart និង Products ដើម្បីអាច Pay បានភ្លាមៗ
@@ -2073,7 +2128,7 @@ export default function POSPage() {
             customerId: "",
             discountPct: "",
             discountAmt: discVal > 0 ? String(discVal) : "",
-            taxPct: "",
+            taxPct: defaultTax > 0 ? String(defaultTax) : "",
             savedAt: rawOrder.created_at || new Date().toISOString(),
           };
           try {
@@ -2268,6 +2323,71 @@ export default function POSPage() {
     );
   }, [customers, custSearchQuery]);
 
+  const totals = useMemo(() => {
+    const grossSubtotal = cart.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+
+    const itemDiscountTotal = cart.reduce((sum, item) => {
+      const lineGross = item.price * item.quantity;
+      const pct = Number(item.discount_pct || 0);
+      return sum + (lineGross * pct) / 100;
+    }, 0);
+
+    const netAfterItemDisc = Math.max(grossSubtotal - itemDiscountTotal, 0);
+
+    const orderLevelDisc =
+      Number(discountAmt || 0) +
+      (netAfterItemDisc * Number(discountPct || 0)) / 100;
+
+    const totalDiscount = Math.min(
+      grossSubtotal,
+      itemDiscountTotal + orderLevelDisc,
+    );
+
+    const taxableAmount = Math.max(grossSubtotal - totalDiscount, 0);
+    const serviceChargePct = Math.max(
+      0,
+      Number(posSettings.service_charge_percent || 0),
+    );
+    const serviceChargeAmount = (taxableAmount * serviceChargePct) / 100;
+    const taxAmount = (taxableAmount * Number(taxPct || 0)) / 100;
+
+    const delFee =
+      orderType === "delivery" ? Number(deliveryInfo.delivery_fee || 0) : 0;
+
+    const total = Math.max(
+      taxableAmount + serviceChargeAmount + taxAmount + delFee,
+      0,
+    );
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const totalRiel = Math.round((total * exchangeRate) / 100) * 100;
+
+    return {
+      subtotal: grossSubtotal,
+      itemDiscount: itemDiscountTotal,
+      orderDiscount: orderLevelDisc,
+      discount: totalDiscount,
+      serviceChargePct,
+      serviceChargeAmount,
+      tax: taxAmount,
+      deliveryFee: delFee,
+      total,
+      totalItems,
+      totalRiel,
+    };
+  }, [
+    cart,
+    discountAmt,
+    discountPct,
+    taxPct,
+    orderType,
+    deliveryInfo.delivery_fee,
+    exchangeRate,
+    posSettings.service_charge_percent,
+  ]);
+
   const handlePrintCheckBill = () => {
     if (cart.length === 0) {
       toastr.error(tr("pos_msg_notice"), tr("pos_msg_empty_cart_warn"));
@@ -2289,10 +2409,15 @@ export default function POSPage() {
       table_name: orderType === "dine_in" ? selectedTableObj?.name : null,
       subtotal: Number(totals.subtotal.toFixed(2)),
       discount_amount: Number(totals.discount.toFixed(2)),
+      service_charge_pct: totals.serviceChargePct,
+      service_charge_amount: Number(totals.serviceChargeAmount.toFixed(2)),
       tax_amount: Number(totals.tax.toFixed(2)),
       delivery_fee: Number(totals.deliveryFee.toFixed(2)),
       total_amount: Number(totals.total.toFixed(2)),
       total_riel: totals.totalRiel,
+      exchange_rate: exchangeRate,
+      footer_note: posSettings.receipt_footer_note || "",
+      paper_size: posSettings.paper_size || "80mm",
       payment_method: "UNPAID (CHECK BILL)",
       amount_paid: 0,
       change_amount: 0,
@@ -2460,63 +2585,10 @@ export default function POSPage() {
     return map;
   }, [cart]);
 
-  const totals = useMemo(() => {
-    const grossSubtotal = cart.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0,
-    );
-
-    const itemDiscountTotal = cart.reduce((sum, item) => {
-      const lineGross = item.price * item.quantity;
-      const pct = Number(item.discount_pct || 0);
-      return sum + (lineGross * pct) / 100;
-    }, 0);
-
-    const netAfterItemDisc = Math.max(grossSubtotal - itemDiscountTotal, 0);
-
-    const orderLevelDisc =
-      Number(discountAmt || 0) +
-      (netAfterItemDisc * Number(discountPct || 0)) / 100;
-
-    const totalDiscount = Math.min(
-      grossSubtotal,
-      itemDiscountTotal + orderLevelDisc,
-    );
-
-    const taxableAmount = Math.max(grossSubtotal - totalDiscount, 0);
-    const taxAmount = (taxableAmount * Number(taxPct || 0)) / 100;
-
-    const delFee =
-      orderType === "delivery" ? Number(deliveryInfo.delivery_fee || 0) : 0;
-
-    const total = Math.max(taxableAmount + taxAmount + delFee, 0);
-    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-    const totalRiel = Math.round((total * EXCHANGE_RATE) / 100) * 100;
-
-    return {
-      subtotal: grossSubtotal,
-      itemDiscount: itemDiscountTotal,
-      orderDiscount: orderLevelDisc,
-      discount: totalDiscount,
-      tax: taxAmount,
-      deliveryFee: delFee,
-      total,
-      totalItems,
-      totalRiel,
-    };
-  }, [
-    cart,
-    discountAmt,
-    discountPct,
-    taxPct,
-    orderType,
-    deliveryInfo.delivery_fee,
-  ]);
-
   const paymentCalc = useMemo(() => {
     const usd = Number(receivedUsd || 0);
     const riel = Number(receivedRiel || 0);
-    const amountPaidUsd = Number((usd + riel / EXCHANGE_RATE).toFixed(2));
+    const amountPaidUsd = Number((usd + riel / exchangeRate).toFixed(2));
     const changeUsd = Number(
       Math.max(amountPaidUsd - totals.total, 0).toFixed(2),
     );
@@ -2524,7 +2596,7 @@ export default function POSPage() {
       Math.max(totals.total - amountPaidUsd, 0).toFixed(2),
     );
     return { amountPaidUsd, changeUsd, debtUsd };
-  }, [receivedUsd, receivedRiel, totals.total]);
+  }, [receivedUsd, receivedRiel, totals.total, exchangeRate]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -2610,6 +2682,8 @@ export default function POSPage() {
 
         subtotal: Number(totals.subtotal.toFixed(2)),
         discount_amount: Number(totals.discount.toFixed(2)),
+        service_charge_pct: totals.serviceChargePct,
+        service_charge_amount: Number(totals.serviceChargeAmount.toFixed(2)),
         tax_amount: Number(totals.tax.toFixed(2)),
         total_amount: Number(totals.total.toFixed(2)),
 
@@ -2701,6 +2775,9 @@ export default function POSPage() {
           "",
         delivery_fee: totals.deliveryFee,
         total_riel: totals.totalRiel,
+        exchange_rate: exchangeRate,
+        footer_note: posSettings.receipt_footer_note || "",
+        paper_size: posSettings.paper_size || "80mm",
         delivery:
           savedOrder?.delivery ||
           (orderType === "delivery" ? deliveryInfo : null),
@@ -2765,7 +2842,7 @@ export default function POSPage() {
                 </button>
               )}
 
-              {/* ✅ CUSTOM SEARCHABLE CUSTOMER DROPDOWN */}
+              {/* CUSTOM SEARCHABLE CUSTOMER DROPDOWN */}
               <div className="pos-cust-box" ref={custDropdownRef}>
                 <div className="pos-cust-picker">
                   <button
@@ -3095,6 +3172,17 @@ export default function POSPage() {
                     +${totals.tax.toFixed(2)}
                   </b>
                 </div>
+                {totals.serviceChargePct > 0 && (
+                  <div
+                    className="pos-summary-cell"
+                    style={{ gridColumn: "1 / -1" }}
+                  >
+                    <span>Service Charge ({totals.serviceChargePct}%):</span>
+                    <b style={{ color: "var(--teal-d)" }}>
+                      +${totals.serviceChargeAmount.toFixed(2)}
+                    </b>
+                  </div>
+                )}
               </div>
 
               <div className="pos-inline-inputs">
@@ -4065,8 +4153,8 @@ export default function POSPage() {
           isOpen={isInvoiceOpen}
           onClose={() => setIsInvoiceOpen(false)}
           invoiceData={lastReceipt}
-          shopInfo={SHOP}
-          autoPrint={true}
+          shopInfo={effectiveShopInfo}
+          autoPrint={Boolean(posSettings.auto_print_receipt)}
         />
       </div>
     </Layout>

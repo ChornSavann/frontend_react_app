@@ -3,7 +3,7 @@ import api from './api';
 
 export const listproduct = async () => {
     try {
-        const response = await api.get('/products'); 
+        const response = await api.get('/products');
         return response.data;
     } catch (error) {
         throw error.response?.data || { message: 'បរាជ័យក្នុងការទាញយកទិន្នន័យទំនិញ' };
@@ -62,7 +62,7 @@ export const getUnits = async () => {
 
 export const updateProduct = async (id, formData) => {
     try {
-        
+
         const response = await api.post(`/products/${id}?_method=POST`, formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
@@ -81,5 +81,14 @@ export const deleteProduct = async (id) => {
         return response.data;
     } catch (error) {
         throw error.response?.data || { message: 'បរាជ័យក្នុងការលុបទំនិញ' };
+    }
+};
+
+export const lowStockProducts = async (params = {}) => {
+    try {
+        const response = await api.get("/products/lowstock", { params });
+        return response.data;
+    } catch (error) {
+        throw error.response?.data || { message: 'បរាជ័យក្នុងការទាញយកទិន្នន័យទំនិញដែលស្តុកទាប' };
     }
 };
