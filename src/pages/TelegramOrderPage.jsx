@@ -27,6 +27,20 @@ import { listTables } from "../services/tableService";
 import api, { resolveProductImage } from "../services/api";
 
 const CUSTOMER_HISTORY_KEY = "tg_customer_order_history_v1";
+const CLIENT_SESSION_KEY = "tg_client_session_id_v1";
+
+const getClientSessionId = () => {
+  try {
+    let id = sessionStorage.getItem(CLIENT_SESSION_KEY);
+    if (!id) {
+      id = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      sessionStorage.setItem(CLIENT_SESSION_KEY, id);
+    }
+    return id;
+  } catch {
+    return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  }
+};
 
 const SHOP_INFO = {
   name: "RESTAURANT SHOP",
@@ -87,7 +101,6 @@ const loadCustomerHistory = () => {
   try {
     const raw = JSON.parse(localStorage.getItem(CUSTOMER_HISTORY_KEY) || "[]");
     if (!Array.isArray(raw)) return [];
-    // រក្សាទុកតែ Order ដែលកំពុង pending/hold ក្នុងថ្ងៃនេះ (លុប data ចាស់ដែល completed/cancelled ចោល)
     const activeToday = raw.filter(
       (ord) =>
         isSameDay(ord?.created_at) &&
@@ -530,8 +543,11 @@ const css = `
 `;
 
 export default function TelegramOrderPage() {
+  const sessionIdRef = useRef(getClientSessionId());
+
   const [tables, setTables] = useState(DEFAULT_TABLES);
   const [tableName, setTableName] = useState("");
+  const [lockingTable, setLockingTable] = useState(false);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -572,10 +588,12 @@ export default function TelegramOrderPage() {
     }
   }, []);
 
-  // Load Tables & Products ពី Server API
+  // Load Tables & Products ពី Server API (ផ្ញើ session_id ដើម្បីស្គាល់តុដែលខ្លួនឯងកំពុងកាន់)
   const fetchMenuAndTables = async () => {
     try {
-      const res = await api.get("/public/tg-orders/menu");
+      const res = await api.get("/public/tg-orders/menu", {
+        params: { session_id: sessionIdRef.current },
+      });
       const tblList = res?.data?.tables || [];
       const prodList = res?.data?.products || [];
       if (tblList.length > 0) setTables(tblList);
@@ -602,12 +620,11 @@ export default function TelegramOrderPage() {
     if (queryTable) setTableName(queryTable);
 
     fetchMenuAndTables();
-    // Auto-refresh ស្ថានភាពតុរៀងរាល់ 4 វិនាទី ដើម្បីចាប់សញ្ញាពេល Admin ចុច Process
     const timer = setInterval(fetchMenuAndTables, 4000);
     return () => clearInterval(timer);
   }, []);
 
-  // ពិនិត្យតុណាខ្លះកំពុង Hold / Occupied / Reserved ពី Database
+  // ពិនិត្យតុណាខ្លះកំពុង Hold / Locked / Occupied / Reserved
   const selectableTables = useMemo(() => {
     return tables.map((tb) => {
       const nameStr = typeof tb === "string" ? tb : tb?.name || "";
@@ -616,15 +633,51 @@ export default function TelegramOrderPage() {
       const isOccupied = rawStatus === "occupied" || rawStatus === "reserved";
       const isBusy = isHeld || isOccupied;
 
+      let busyLabel = "ទំនេរ";
+      if (tb?.locked_by_other) {
+        busyLabel = "កំពុងរើស";
+      } else if (isHeld) {
+        busyLabel = "កំពុង Hold";
+      } else if (isOccupied) {
+        busyLabel = "ជាប់ភ្ញៀវ";
+      }
+
       return {
         ...(typeof tb === "object" ? tb : { id: nameStr, name: nameStr }),
         name: nameStr,
         isBusy,
         busyKind: isHeld ? "hold" : isOccupied ? "occupied" : "free",
-        busyLabel: isHeld ? "កំពុង Hold" : isOccupied ? "ជាប់ភ្ញៀវ" : "ទំនេរ",
+        busyLabel,
       };
     });
   }, [tables]);
+
+  // ចាក់សោតុភ្លាមៗពេល Customer ចុចលើតុ (ការពារចុចជាន់គ្នា)
+  const handleSelectTable = async (tb, isAuto = false) => {
+    if (!tb || tb.isBusy || lockingTable) return;
+
+    const prevTable = tableName;
+    setTableName(tb.name);
+    setLockingTable(true);
+
+    try {
+      await api.post("/public/tg-orders/lock-table", {
+        table_name: tb.name,
+        session_id: sessionIdRef.current,
+      });
+    } catch (err) {
+      if (!isAuto) {
+        alert(
+          err?.response?.data?.message ||
+            `តុ ${tb.name} ទើបត្រូវបានភ្ញៀវផ្សេងជ្រើសរើសមុនបន្តិច!`,
+        );
+      }
+      setTableName(prevTable === tb.name ? "" : prevTable);
+      await fetchMenuAndTables();
+    } finally {
+      setLockingTable(false);
+    }
+  };
 
   // តាមដានពេល Admin ចុច Process លើ Order ដែលកំពុង Hold -> Alert ប្រាប់ភ្ញៀវ & សម្អាត Data ចាស់
   useEffect(() => {
@@ -642,7 +695,6 @@ export default function TelegramOrderPage() {
           String(ord.table_name || "").toLowerCase(),
       );
 
-      // ការពារកុំឱ្យចាប់ច្រឡំភ្លាមៗក្រោយពេលទើបតែផ្ញើ Order (យ៉ាងតិច 4 វិនាទី)
       const createdMs = new Date(ord.created_at || 0).getTime();
       const elapsedMs = Date.now() - createdMs;
 
@@ -654,14 +706,12 @@ export default function TelegramOrderPage() {
     });
 
     if (completedList.length > 0) {
-      // ១. សម្អាត Data ចាស់ចេញពី State និង localStorage ភ្លាមៗ
       setMyOrders(remainingOrders);
       localStorage.setItem(
         CUSTOMER_HISTORY_KEY,
         JSON.stringify(remainingOrders),
       );
 
-      // ២. បិទអេក្រង់ sentReceipt ចាស់ បើជា Order ដែលទើប Process រួច
       const latestDone = completedList[0];
       if (
         sentReceipt &&
@@ -670,7 +720,6 @@ export default function TelegramOrderPage() {
         setSentReceipt(null);
       }
 
-      // ៣. បង្ហាញ Alert ប្រាប់ភ្ញៀវថាបានរៀបចំរួចរាល់
       if (!notifiedOrdersRef.current.has(latestDone.order_no)) {
         notifiedOrdersRef.current.add(latestDone.order_no);
         setReadyAlert({
@@ -697,17 +746,21 @@ export default function TelegramOrderPage() {
     return () => clearTimeout(t);
   }, [readyAlert]);
 
-  // ជ្រើសតុទំនេរទី 1 ស្វ័យប្រវត្តិ បើមិនទាន់បានរើស ឬតុដែលរើសកំពុងជាប់ Hold
+  // ជ្រើសតុទំនេរទី 1 ស្វ័យប្រវត្តិ បើមិនទាន់បានរើស ឬតុដែលរើសកំពុងជាប់ Hold/Lock
   useEffect(() => {
+    if (loading || lockingTable) return;
     const current = selectableTables.find(
       (tb) => String(tb.name).toLowerCase() === String(tableName).toLowerCase(),
     );
     if (!current || current.isBusy) {
       const firstFree = selectableTables.find((tb) => !tb.isBusy);
-      if (firstFree) setTableName(firstFree.name);
-      else setTableName("");
+      if (firstFree) {
+        handleSelectTable(firstFree, true);
+      } else {
+        setTableName("");
+      }
     }
-  }, [selectableTables, tableName]);
+  }, [selectableTables, tableName, loading]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -839,6 +892,7 @@ export default function TelegramOrderPage() {
     try {
       const orderNo = makeOrderNo();
       const apiPayload = {
+        session_id: sessionIdRef.current,
         order_number: orderNo,
         table_id: typeof matchedTable.id === "number" ? matchedTable.id : null,
         table_name: matchedTable.name,
@@ -875,13 +929,12 @@ export default function TelegramOrderPage() {
         created_at: new Date().toISOString(),
       };
 
-      // ជំនួសដោយ Order កំពុងដំណើរការថ្មី (សម្អាត data ចាស់ដែលចប់ហើយ)
       const activeOnly = myOrders.filter((o) => o.status === "pending");
       const nextHistory = [localReceipt, ...activeOnly];
       setMyOrders(nextHistory);
       localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(nextHistory));
 
-      // Update status តុភ្លាមៗក្នុង UI កុំឱ្យ effect គិតថាតុនៅទំនេរ
+      // Update status តុភ្លាមៗក្នុង UI
       setTables((prev) =>
         prev.map((tb) =>
           String(tb.name).toLowerCase() ===
@@ -930,11 +983,16 @@ export default function TelegramOrderPage() {
       if (sentReceipt?.order_no === ord.order_no) {
         setSentReceipt(null);
       }
-      if (ord.table_name) {
-        setTableName(ord.table_name);
-      }
 
-      await fetchMenuAndTables();
+      const freshTables = await fetchMenuAndTables();
+      const targetTbl = freshTables.find(
+        (t) =>
+          String(t.name).toLowerCase() ===
+          String(ord.table_name || "").toLowerCase(),
+      );
+      if (targetTbl) {
+        await handleSelectTable({ ...targetTbl, isBusy: false }, true);
+      }
     } catch (err) {
       alert(
         err?.response?.data?.message ||
@@ -1172,7 +1230,7 @@ export default function TelegramOrderPage() {
                   type="button"
                   disabled={tb.isBusy}
                   className={`tgo-tbl${on ? " on" : ""}${tb.isBusy ? ` busy ${tb.busyKind}` : ""}`}
-                  onClick={() => !tb.isBusy && setTableName(tb.name)}
+                  onClick={() => !tb.isBusy && handleSelectTable(tb, false)}
                 >
                   <span className="tgo-tbl-ico">
                     {tb.isBusy ? <Lock size={12} /> : <Utensils size={12} />}
