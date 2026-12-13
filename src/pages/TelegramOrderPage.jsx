@@ -19,6 +19,7 @@ import {
   Clock,
   Printer,
   XCircle,
+  BellRing,
 } from "lucide-react";
 import PosInvoiceModal from "../components/PosInvoiceModal";
 import { listproduct } from "../services/productService";
@@ -86,11 +87,17 @@ const loadCustomerHistory = () => {
   try {
     const raw = JSON.parse(localStorage.getItem(CUSTOMER_HISTORY_KEY) || "[]");
     if (!Array.isArray(raw)) return [];
-    const todayOnly = raw.filter((ord) => isSameDay(ord?.created_at));
-    if (todayOnly.length !== raw.length) {
-      localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(todayOnly));
+    // រក្សាទុកតែ Order ដែលកំពុង pending/hold ក្នុងថ្ងៃនេះ (លុប data ចាស់ដែល completed/cancelled ចោល)
+    const activeToday = raw.filter(
+      (ord) =>
+        isSameDay(ord?.created_at) &&
+        ord?.status !== "completed" &&
+        ord?.status !== "cancelled",
+    );
+    if (activeToday.length !== raw.length) {
+      localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(activeToday));
     }
-    return todayOnly;
+    return activeToday;
   } catch {
     return [];
   }
@@ -184,6 +191,47 @@ const css = `
 .tgo *, .tgo *::before, .tgo *::after { box-sizing: border-box; }
 .tgo button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
+/* ---------- Toast Alert Banner ---------- */
+.tgo-toast {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 120;
+  max-width: 520px;
+  margin: 0 auto;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #fff;
+  padding: 14px 16px;
+  border-radius: 18px;
+  box-shadow: 0 18px 38px -10px rgba(21, 128, 61, 0.55), inset 0 1px 0 rgba(255,255,255,.3);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  animation: tgo-drop .45s var(--spring) both;
+}
+.tgo-toast-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(255,255,255,.22);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.tgo-toast-close {
+  all: unset;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.18);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 /* ---------- header ---------- */
 .tgo-head {
   position: sticky; top: 0; z-index: 30;
@@ -262,10 +310,6 @@ const css = `
   transition: transform .25s var(--ease), box-shadow .25s var(--ease), background-color .25s;
   animation: tgo-up .5s var(--ease) backwards;
 }
-.tgo-tbl:nth-child(1) { animation-delay: .20s; } .tgo-tbl:nth-child(2) { animation-delay: .24s; }
-.tgo-tbl:nth-child(3) { animation-delay: .28s; } .tgo-tbl:nth-child(4) { animation-delay: .32s; }
-.tgo-tbl:nth-child(5) { animation-delay: .36s; } .tgo-tbl:nth-child(6) { animation-delay: .40s; }
-.tgo-tbl:nth-child(n+7) { animation-delay: .44s; }
 .tgo-tbl:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--teal); background: var(--surface); transform: translateY(-2px); }
 .tgo-tbl:active:not(:disabled) { transform: scale(.95); transition-duration: .08s; }
 .tgo-tbl-ico {
@@ -289,12 +333,6 @@ const css = `
   box-shadow: 0 12px 20px -10px rgba(20,104,94,.7), inset 0 1px 0 rgba(255,255,255,.25);
   transform: translateY(-2px);
 }
-.tgo-tbl.on:not(:disabled)::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
-  transform: translateX(-120%); animation: tgo-shine 2.6s ease-in-out infinite;
-}
-@keyframes tgo-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 .tgo-tbl.on:not(:disabled) .tgo-tbl-ico { background: rgba(255,255,255,.22); color: #fff; }
 .tgo-tbl.on:not(:disabled) small { color: rgba(255,255,255,.92); }
 
@@ -333,12 +371,7 @@ const css = `
   box-shadow: 0 0 0 1.3px var(--line), 0 10px 20px -16px rgba(11,47,43,.4);
   display: flex; flex-direction: column;
   transition: transform .3s var(--ease), box-shadow .3s var(--ease);
-  animation: tgo-up .55s var(--ease) backwards;
 }
-.tgo-pcard:nth-child(1) { animation-delay: .30s; } .tgo-pcard:nth-child(2) { animation-delay: .35s; }
-.tgo-pcard:nth-child(3) { animation-delay: .40s; } .tgo-pcard:nth-child(4) { animation-delay: .45s; }
-.tgo-pcard:nth-child(5) { animation-delay: .50s; } .tgo-pcard:nth-child(6) { animation-delay: .55s; }
-.tgo-pcard:nth-child(n+7) { animation-delay: .6s; }
 .tgo-pcard:hover { transform: translateY(-3px); box-shadow: 0 0 0 1.3px rgba(31,138,125,.4), var(--shadow-lg); }
 .tgo-pcard:active { transform: scale(.98); }
 .tgo-pcard.in { box-shadow: 0 0 0 2px var(--teal), 0 14px 24px -14px rgba(31,138,125,.55); }
@@ -358,7 +391,6 @@ const css = `
   background: linear-gradient(145deg, var(--c1), var(--c2));
 }
 
-/* Thumbnail in Cart & History */
 .tgo-thumb {
   position: relative; width: 46px; height: 46px; border-radius: 11px; flex-shrink: 0;
   overflow: hidden; background: var(--surface-2); border: 1px solid var(--line);
@@ -414,11 +446,6 @@ const css = `
   transition: transform .25s var(--ease);
 }
 .tgo-bar:active { transform: scale(.98); }
-.tgo-bar::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%);
-  transform: translateX(-120%); animation: tgo-shine 4s ease-in-out 1s infinite;
-}
 @keyframes tgo-bar-in { from { opacity: 0; transform: translateY(40px) scale(.95); } to { opacity: 1; transform: none; } }
 
 /* ---------- sheets ---------- */
@@ -448,26 +475,17 @@ const css = `
   box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 16px 26px -14px rgba(19,99,89,.9);
   transition: transform .25s var(--ease), box-shadow .3s var(--ease), filter .2s;
 }
-.tgo-send::after {
-  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); transition: left .8s var(--ease);
-}
-.tgo-send:hover:not(:disabled)::after { left: 130%; }
 .tgo-send:active:not(:disabled) { transform: scale(.97); }
 .tgo-send.outline { background: var(--mint); color: var(--teal-d); box-shadow: inset 0 0 0 1.5px var(--teal); }
-.tgo-send.outline::after { display: none; }
 .tgo-send.danger { background: var(--occ-bg); color: var(--occ-fg); box-shadow: inset 0 0 0 1.5px var(--occ-bd); }
-.tgo-send.danger::after { display: none; }
 .tgo-send:disabled { opacity: .55; cursor: not-allowed; }
 
 /* ---------- order history ---------- */
 .tgo-ord-item {
   padding: 13px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line);
-  display: grid; gap: 9px; animation: tgo-up .5s var(--ease) backwards;
+  display: grid; gap: 9px;
   transition: border-color .25s, transform .3s var(--ease), box-shadow .3s;
 }
-.tgo-ord-item:nth-child(1) { animation-delay: .05s; } .tgo-ord-item:nth-child(2) { animation-delay: .1s; }
-.tgo-ord-item:nth-child(3) { animation-delay: .15s; } .tgo-ord-item:nth-child(n+4) { animation-delay: .2s; }
 .tgo-ord-item:hover { border-color: rgba(31,138,125,.35); box-shadow: var(--shadow-sm); }
 .tgo-ord-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tgo-status-pill {
@@ -477,8 +495,6 @@ const css = `
 .tgo-status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: tgo-blink 1.8s ease-in-out infinite; }
 .tgo-status-pill.done { background: #e6f6d3; color: #47740c; }
 .tgo-status-pill.done::before { animation: none; }
-.tgo-status-pill.cancelled { background: var(--occ-bg); color: var(--occ-fg); }
-.tgo-status-pill.cancelled::before { animation: none; }
 @keyframes tgo-blink { 50% { opacity: .3; } }
 .tgo-rcp-btn {
   all: unset; cursor: pointer; padding: 8px 13px; border-radius: 11px;
@@ -511,9 +527,6 @@ const css = `
   .tgo-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
   .tgo-pimg { height: 120px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tgo *, .tgo *::before, .tgo *::after { animation: none !important; transition-duration: .01ms !important; }
-}
 `;
 
 export default function TelegramOrderPage() {
@@ -534,6 +547,10 @@ export default function TelegramOrderPage() {
   const [submitting, setSubmitting] = useState(false);
   const [cancellingOrderNo, setCancellingOrderNo] = useState(null);
   const [sentReceipt, setSentReceipt] = useState(null);
+
+  // Alert ជូនដំណឹងពេល Admin ចុច Process រួចរាល់
+  const [readyAlert, setReadyAlert] = useState(null);
+  const notifiedOrdersRef = useRef(new Set());
 
   // My Orders History & Receipt Modal State
   const [myOrders, setMyOrders] = useState(() => loadCustomerHistory());
@@ -563,8 +580,8 @@ export default function TelegramOrderPage() {
       const prodList = res?.data?.products || [];
       if (tblList.length > 0) setTables(tblList);
       if (prodList.length > 0) setProducts(prodList);
+      return tblList;
     } catch {
-      // fallback ទៅ service ចាស់បើមាន
       const [tblRes, prodRes] = await Promise.all([
         listTables({ active_only: true }).catch(() => []),
         listproduct().catch(() => []),
@@ -573,6 +590,7 @@ export default function TelegramOrderPage() {
       const prodList = extractList(prodRes);
       if (tblList.length > 0) setTables(tblList);
       setProducts(prodList);
+      return tblList;
     } finally {
       setLoading(false);
     }
@@ -584,8 +602,8 @@ export default function TelegramOrderPage() {
     if (queryTable) setTableName(queryTable);
 
     fetchMenuAndTables();
-    // Auto-refresh ស្ថានភាពតុរៀងរាល់ 6 វិនាទី
-    const timer = setInterval(fetchMenuAndTables, 6000);
+    // Auto-refresh ស្ថានភាពតុរៀងរាល់ 4 វិនាទី ដើម្បីចាប់សញ្ញាពេល Admin ចុច Process
+    const timer = setInterval(fetchMenuAndTables, 4000);
     return () => clearInterval(timer);
   }, []);
 
@@ -607,6 +625,77 @@ export default function TelegramOrderPage() {
       };
     });
   }, [tables]);
+
+  // តាមដានពេល Admin ចុច Process លើ Order ដែលកំពុង Hold -> Alert ប្រាប់ភ្ញៀវ & សម្អាត Data ចាស់
+  useEffect(() => {
+    if (!myOrders.length || !selectableTables.length) return;
+
+    const completedList = [];
+    const remainingOrders = [];
+
+    myOrders.forEach((ord) => {
+      if (ord.status !== "pending") return;
+
+      const matchedTbl = selectableTables.find(
+        (t) =>
+          String(t.name).toLowerCase() ===
+          String(ord.table_name || "").toLowerCase(),
+      );
+
+      // ការពារកុំឱ្យចាប់ច្រឡំភ្លាមៗក្រោយពេលទើបតែផ្ញើ Order (យ៉ាងតិច 4 វិនាទី)
+      const createdMs = new Date(ord.created_at || 0).getTime();
+      const elapsedMs = Date.now() - createdMs;
+
+      if (matchedTbl && !matchedTbl.isBusy && elapsedMs > 4000) {
+        completedList.push(ord);
+      } else {
+        remainingOrders.push(ord);
+      }
+    });
+
+    if (completedList.length > 0) {
+      // ១. សម្អាត Data ចាស់ចេញពី State និង localStorage ភ្លាមៗ
+      setMyOrders(remainingOrders);
+      localStorage.setItem(
+        CUSTOMER_HISTORY_KEY,
+        JSON.stringify(remainingOrders),
+      );
+
+      // ២. បិទអេក្រង់ sentReceipt ចាស់ បើជា Order ដែលទើប Process រួច
+      const latestDone = completedList[0];
+      if (
+        sentReceipt &&
+        completedList.some((o) => o.order_no === sentReceipt.order_no)
+      ) {
+        setSentReceipt(null);
+      }
+
+      // ៣. បង្ហាញ Alert ប្រាប់ភ្ញៀវថាបានរៀបចំរួចរាល់
+      if (!notifiedOrdersRef.current.has(latestDone.order_no)) {
+        notifiedOrdersRef.current.add(latestDone.order_no);
+        setReadyAlert({
+          order_no: latestDone.order_no,
+          table_name: latestDone.table_name,
+          total: latestDone.total,
+        });
+
+        try {
+          window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.(
+            "success",
+          );
+        } catch {
+          // ignore if not in Telegram WebApp
+        }
+      }
+    }
+  }, [selectableTables, myOrders, sentReceipt]);
+
+  // បិទ Alert ស្វ័យប្រវត្តិក្រោយ 8 វិនាទី
+  useEffect(() => {
+    if (!readyAlert) return;
+    const t = setTimeout(() => setReadyAlert(null), 8000);
+    return () => clearTimeout(t);
+  }, [readyAlert]);
 
   // ជ្រើសតុទំនេរទី 1 ស្វ័យប្រវត្តិ បើមិនទាន់បានរើស ឬតុដែលរើសកំពុងជាប់ Hold
   useEffect(() => {
@@ -786,11 +875,22 @@ export default function TelegramOrderPage() {
         created_at: new Date().toISOString(),
       };
 
-      const nextHistory = [localReceipt, ...myOrders];
+      // ជំនួសដោយ Order កំពុងដំណើរការថ្មី (សម្អាត data ចាស់ដែលចប់ហើយ)
+      const activeOnly = myOrders.filter((o) => o.status === "pending");
+      const nextHistory = [localReceipt, ...activeOnly];
       setMyOrders(nextHistory);
       localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(nextHistory));
 
-      await fetchMenuAndTables();
+      // Update status តុភ្លាមៗក្នុង UI កុំឱ្យ effect គិតថាតុនៅទំនេរ
+      setTables((prev) =>
+        prev.map((tb) =>
+          String(tb.name).toLowerCase() ===
+          String(matchedTable.name).toLowerCase()
+            ? { ...tb, status: "hold" }
+            : tb,
+        ),
+      );
+
       setSentReceipt(localReceipt);
       setCart([]);
       setNote("");
@@ -806,7 +906,7 @@ export default function TelegramOrderPage() {
     }
   };
 
-  // Cancel Order -> ដោះ Hold តុនៅ Server និងប្តូរស្ថានភាពក្នុង My Orders ទៅជា cancelled
+  // Cancel Order -> ដោះ Hold តុនៅ Server និងលុបចេញពី My Orders
   const handleCancelOrder = async (ord) => {
     if (!ord?.order_no) return;
     if (
@@ -821,10 +921,8 @@ export default function TelegramOrderPage() {
     try {
       await api.post(`/public/tg-orders/${ord.order_no}/complete-hold`);
 
-      const nextHistory = myOrders.map((item) =>
-        item.order_no === ord.order_no
-          ? { ...item, status: "cancelled" }
-          : item,
+      const nextHistory = myOrders.filter(
+        (item) => item.order_no !== ord.order_no,
       );
       setMyOrders(nextHistory);
       localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(nextHistory));
@@ -854,17 +952,6 @@ export default function TelegramOrderPage() {
     }
     setMyOrders([]);
     localStorage.removeItem(CUSTOMER_HISTORY_KEY);
-  };
-
-  // ពិនិត្យស្ថានភាពតុរបស់ Order ក្នុងប្រវត្តិ
-  const isOrderTableBusy = (ord) => {
-    if (ord?.status === "cancelled") return false;
-    const tbl = selectableTables.find(
-      (t) =>
-        String(t.name).toLowerCase() ===
-        String(ord?.table_name || "").toLowerCase(),
-    );
-    return Boolean(tbl?.isBusy);
   };
 
   const formatTime = (iso) => {
@@ -997,6 +1084,33 @@ export default function TelegramOrderPage() {
   return (
     <div className="tgo">
       <style>{css}</style>
+
+      {/* Alert ជូនដំណឹងភ្លាមៗពេល Admin ចុច Process រួចរាល់ */}
+      {readyAlert && (
+        <div className="tgo-toast" role="alert">
+          <div className="tgo-toast-ico">
+            <BellRing size={20} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 13.5, lineHeight: 1.3 }}>
+              បានរៀបចំ និងគិតលុយរួចរាល់!
+            </div>
+            <div style={{ fontSize: 12, opacity: 0.95, marginTop: 2 }}>
+              ការកម្ម៉ង់ <strong>{readyAlert.order_no}</strong> (
+              {readyAlert.table_name}) សរុប $
+              {Number(readyAlert.total || 0).toFixed(2)} ត្រូវបានបញ្ចប់នៅ POS។
+            </div>
+          </div>
+          <button
+            type="button"
+            className="tgo-toast-close"
+            onClick={() => setReadyAlert(null)}
+            aria-label="Close alert"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Top Customer Header */}
       <header className="tgo-head">
@@ -1408,7 +1522,7 @@ export default function TelegramOrderPage() {
         </div>
       )}
 
-      {/* My Orders History Modal */}
+      {/* My Orders History Modal (បង្ហាញតែ Order កំពុងដំណើរការបច្ចុប្បន្ន) */}
       {historyOpen && (
         <div className="tgo-ovl" onClick={() => setHistoryOpen(false)}>
           <div className="tgo-sheet" onClick={(e) => e.stopPropagation()}>
@@ -1430,8 +1544,8 @@ export default function TelegramOrderPage() {
                   gap: 7,
                 }}
               >
-                <History size={17} color="#1f8a7d" />{" "}
-                ប្រវត្តិការកម្ម៉ង់របស់ខ្ញុំ (My Orders)
+                <History size={17} color="#1f8a7d" /> ការកម្ម៉ង់កំពុងដំណើរការ
+                (Active Orders)
               </h3>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {myOrders.length > 0 && (
@@ -1478,7 +1592,7 @@ export default function TelegramOrderPage() {
                   size={28}
                   style={{ margin: "0 auto 8px", opacity: 0.5 }}
                 />
-                <div>មិនទាន់មានការកម្ម៉ង់នៅឡើយទេ</div>
+                <div>មិនមានការកម្ម៉ង់កំពុងរង់ចាំទេ</div>
               </div>
             ) : (
               <div
@@ -1490,8 +1604,6 @@ export default function TelegramOrderPage() {
                 }}
               >
                 {myOrders.map((ord) => {
-                  const isCancelled = ord.status === "cancelled";
-                  const stillHold = !isCancelled && isOrderTableBusy(ord);
                   const isCancelling = cancellingOrderNo === ord.order_no;
 
                   return (
@@ -1516,20 +1628,8 @@ export default function TelegramOrderPage() {
                           </span>
                         </div>
 
-                        <span
-                          className={`tgo-status-pill${
-                            isCancelled
-                              ? " cancelled"
-                              : stillHold
-                                ? ""
-                                : " done"
-                          }`}
-                        >
-                          {isCancelled
-                            ? "បានបោះបង់ (Cancelled)"
-                            : stillHold
-                              ? "កំពុង Hold / រៀបចំ"
-                              : "បានបញ្ចប់នៅ POS"}
+                        <span className="tgo-status-pill">
+                          កំពុង Hold / រៀបចំ
                         </span>
                       </div>
 
@@ -1619,21 +1719,19 @@ export default function TelegramOrderPage() {
                             gap: 6,
                           }}
                         >
-                          {stillHold && (
-                            <button
-                              type="button"
-                              className="tgo-cancel-btn"
-                              disabled={isCancelling}
-                              onClick={() => handleCancelOrder(ord)}
-                            >
-                              {isCancelling ? (
-                                <Loader2 size={13} className="tgo-spin" />
-                              ) : (
-                                <XCircle size={13} />
-                              )}
-                              <span>Cancel</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="tgo-cancel-btn"
+                            disabled={isCancelling}
+                            onClick={() => handleCancelOrder(ord)}
+                          >
+                            {isCancelling ? (
+                              <Loader2 size={13} className="tgo-spin" />
+                            ) : (
+                              <XCircle size={13} />
+                            )}
+                            <span>Cancel</span>
+                          </button>
 
                           <button
                             type="button"

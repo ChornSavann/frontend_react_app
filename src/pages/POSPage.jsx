@@ -1850,6 +1850,9 @@ export default function POSPage() {
   const custDropdownRef = useRef(null);
   const custSearchInputRef = useRef(null);
 
+  // ការពារកុំឱ្យ auto-sync ទាញតុដែលទើប Cancel Hold មកជាប់ Hold វិញភ្លាមៗ
+  const releasedTablesRef = useRef(new Set());
+
   // Modals state
   const [isAddCustOpen, setIsAddCustOpen] = useState(false);
   const [isPayOpen, setIsPayOpen] = useState(false);
@@ -1932,71 +1935,150 @@ export default function POSPage() {
     }
   };
 
+  const normalizeServerHoldOrder = (ord, tablePool) => {
+    const rawItems =
+      ord?.items ||
+      ord?.order_items ||
+      ord?.orderItems ||
+      ord?.details ||
+      [];
+
+    const mappedItems = (Array.isArray(rawItems) ? rawItems : []).map(
+      (it, idx) => ({
+        id: it.product_id ?? it.id ?? idx + 1,
+        name:
+          it.product_name ||
+          it.name ||
+          it.product?.name ||
+          `Item #${idx + 1}`,
+        sku: it.sku || it.product?.sku || "",
+        price: Number(it.unit_price ?? it.price ?? it.product?.price ?? 0),
+        quantity: Number(it.quantity ?? it.qty ?? 1),
+        discount_pct: Number(it.discount_pct ?? 0),
+      }),
+    );
+
+    const matchedTb = tablePool.find(
+      (tb) =>
+        (ord?.table_id !== undefined &&
+          ord?.table_id !== null &&
+          String(tb.id) === String(ord.table_id)) ||
+        String(tb.name || "")
+          .trim()
+          .toLowerCase() ===
+          String(ord?.table_name || "")
+            .trim()
+            .toLowerCase(),
+    );
+
+    return {
+      key: String(matchedTb?.id ?? ord?.table_id ?? ord?.table_name),
+      entry: {
+        from_telegram: true,
+        order_no: ord?.order_number || ord?.order_no,
+        table_id: matchedTb?.id ?? ord?.table_id ?? ord?.table_name,
+        table_name: matchedTb?.name || ord?.table_name,
+        customer_name: ord?.customer_name || "Telegram Customer",
+        customer_phone: ord?.customer_phone || "",
+        items: mappedItems,
+        customerId: "",
+        discountPct: "",
+        discountAmt: Number(ord?.discount_amount ?? ord?.discount ?? 0) || "",
+        taxPct: "",
+        savedAt: ord?.created_at || new Date().toISOString(),
+      },
+    };
+  };
+
   // Sync បញ្ជី Hold ពី Telegram Mini App (/public/tg-orders/holds) ចូល POS ដោយស្វ័យប្រវត្តិ
   const syncTelegramHoldsFromServer = async () => {
     try {
-      const [holdsRes, tblRes] = await Promise.all([
+      const [holdsRes, menuRes, tblRes] = await Promise.all([
         api.get("/public/tg-orders/holds").catch(() => null),
+        api.get("/public/tg-orders/menu").catch(() => null),
         listTables({ active_only: true }).catch(() => null),
       ]);
 
-      const tblList = Array.isArray(tblRes)
-        ? tblRes
-        : tblRes?.data || tblRes?.data?.data || [];
-      if (Array.isArray(tblList) && tblList.length > 0) {
+      const menuTables = menuRes?.data?.tables;
+      const rawTblList =
+        Array.isArray(menuTables) && menuTables.length > 0
+          ? menuTables
+          : Array.isArray(tblRes)
+            ? tblRes
+            : tblRes?.data || tblRes?.data?.data || [];
+
+      const tblList = (Array.isArray(rawTblList) ? rawTblList : []).map((tb) => {
+        if (
+          releasedTablesRef.current.has(String(tb.id)) ||
+          releasedTablesRef.current.has(
+            String(tb.name || "")
+              .trim()
+              .toLowerCase(),
+          )
+        ) {
+          return { ...tb, status: "available" };
+        }
+        return tb;
+      });
+
+      const activeTables = tblList.length > 0 ? tblList : tables;
+      if (tblList.length > 0) {
         setTables(tblList);
       }
 
-      const serverHolds = holdsRes?.data?.data;
-      if (!Array.isArray(serverHolds)) return;
+      const rawHolds = Array.isArray(holdsRes?.data?.data)
+        ? holdsRes.data.data
+        : Array.isArray(holdsRes?.data)
+          ? holdsRes.data
+          : [];
 
+      const occupiedTables = activeTables.filter((tb) =>
+        ["occupied", "hold", "reserved"].includes(
+          String(tb.status || "").toLowerCase(),
+        ),
+      );
+      let fallbackIdx = 0;
+
+      const builtMap = {};
       setHeldByTable((prev) => {
         const next = {};
 
-        // រក្សាទុក Local Hold ដែលបុគ្គលិកចុច Hold ផ្ទាល់នៅលើ POS (មិនមែនពី Telegram)
         Object.entries(prev).forEach(([k, val]) => {
           if (val && !val.from_telegram) {
             next[k] = val;
           }
         });
 
-        // បញ្ចូល Hold ទាំងអស់ដែលភ្ញៀវកម្ម៉ង់ពី Telegram
-        serverHolds.forEach((ord) => {
-          if (!ord?.table_name) return;
-          const matchedTb = (tblList.length > 0 ? tblList : tables).find(
-            (tb) =>
-              String(tb.name || "")
-                .trim()
-                .toLowerCase() ===
-              String(ord.table_name || "")
+        rawHolds.forEach((ord) => {
+          let resolvedOrd = { ...ord };
+
+          if (!resolvedOrd.table_name && !resolvedOrd.table_id) {
+            const fbTable = occupiedTables[fallbackIdx++] || activeTables[0];
+            if (!fbTable) return;
+            resolvedOrd.table_id = fbTable.id;
+            resolvedOrd.table_name = fbTable.name;
+          }
+
+          const { key, entry } = normalizeServerHoldOrder(
+            resolvedOrd,
+            activeTables,
+          );
+
+          if (
+            releasedTablesRef.current.has(String(key)) ||
+            releasedTablesRef.current.has(
+              String(entry.table_name || "")
                 .trim()
                 .toLowerCase(),
-          );
-          const key = String(matchedTb?.id ?? ord.table_id ?? ord.table_name);
+            )
+          ) {
+            return;
+          }
 
-          next[key] = {
-            from_telegram: true,
-            order_no: ord.order_no,
-            table_id: matchedTb?.id ?? ord.table_id ?? key,
-            table_name: ord.table_name,
-            customer_name: ord.customer_name || "Telegram Customer",
-            customer_phone: ord.customer_phone || "",
-            items: (ord.items || []).map((it) => ({
-              id: it.id,
-              name: it.name,
-              sku: it.sku || "",
-              price: Number(it.price ?? it.unit_price ?? 0),
-              quantity: Number(it.qty ?? it.quantity ?? 1),
-              discount_pct: 0,
-            })),
-            customerId: "",
-            discountPct: "",
-            discountAmt: "",
-            taxPct: "",
-            savedAt: ord.created_at || new Date().toISOString(),
-          };
+          next[key] = entry;
         });
 
+        Object.assign(builtMap, next);
         try {
           localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(next));
         } catch {
@@ -2004,8 +2086,11 @@ export default function POSPage() {
         }
         return next;
       });
+
+      return builtMap;
     } catch (err) {
       console.warn("Telegram hold sync warning:", err);
+      return heldByTable;
     }
   };
 
@@ -2026,46 +2111,38 @@ export default function POSPage() {
 
   // Cancel Hold: Clear Cart និងលុប Hold របស់តុទាំង State, localStorage និង Server DB
   const handleCancelHoldForTable = async (targetTable = selectedTableObj) => {
-    const existingHold = findHeldEntryForTable(heldByTable, targetTable);
+    if (!targetTable) return;
 
-    // បើ Hold នេះមកពី Telegram (ឬមាន order_no) -> បាញ់ដោះ Hold លើ Server ឱ្យតុទំនេរវិញ
-    if (existingHold?.order_no) {
-      try {
-        await api.post(
-          `/public/tg-orders/${existingHold.order_no}/complete-hold`,
-        );
-      } catch (err) {
-        console.warn("Could not release server hold:", err);
-      }
-    }
+    const existingHold = findHeldEntryForTable(heldByTable, targetTable);
+    const tIdStr = String(targetTable.id);
+    const tNameLower = String(targetTable.name || "")
+      .trim()
+      .toLowerCase();
+
+    releasedTablesRef.current.add(tIdStr);
+    if (tNameLower) releasedTablesRef.current.add(tNameLower);
 
     clearCart();
     setSelectedCustomer("");
 
     setHeldByTable((prev) => {
       const next = { ...prev };
+      delete next[tIdStr];
 
-      if (targetTable) {
-        if (targetTable.id !== undefined && targetTable.id !== null) {
-          delete next[String(targetTable.id)];
+      Object.keys(next).forEach((k) => {
+        const entry = next[k];
+        const sameId =
+          entry?.table_id !== undefined && String(entry.table_id) === tIdStr;
+        const sameName =
+          tNameLower &&
+          String(entry?.table_name || k)
+            .trim()
+            .toLowerCase() === tNameLower;
+
+        if (sameId || sameName) {
+          delete next[k];
         }
-        Object.keys(next).forEach((k) => {
-          const entry = next[k];
-          const sameId =
-            targetTable.id !== undefined &&
-            entry?.table_id !== undefined &&
-            String(entry.table_id) === String(targetTable.id);
-          const sameName =
-            targetTable.name &&
-            String(entry?.table_name || k)
-              .trim()
-              .toLowerCase() === String(targetTable.name).trim().toLowerCase();
-
-          if (sameId || sameName) {
-            delete next[k];
-          }
-        });
-      }
+      });
 
       try {
         localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(next));
@@ -2076,9 +2153,48 @@ export default function POSPage() {
       return next;
     });
 
+    setTables((prev) =>
+      prev.map((tb) =>
+        String(tb.id) === tIdStr ? { ...tb, status: "available" } : tb,
+      ),
+    );
+
     setSelectedTableId(null);
     setIsTableStep(true);
-    await syncTelegramHoldsFromServer();
+
+    try {
+      const requests = [];
+
+      if (existingHold?.order_no) {
+        requests.push(
+          api
+            .post(`/public/tg-orders/${existingHold.order_no}/complete-hold`)
+            .catch(() =>
+              api.delete(`/public/tg-orders/${existingHold.order_no}`),
+            ),
+        );
+      }
+
+      if (typeof targetTable.id === "number") {
+        requests.push(
+          api
+            .put(`/tables/${targetTable.id}`, { status: "available" })
+            .catch(() =>
+              api.patch(`/tables/${targetTable.id}`, { status: "available" }),
+            ),
+        );
+      }
+
+      await Promise.allSettled(requests);
+    } catch (err) {
+      console.warn("Could not release server hold:", err);
+    } finally {
+      setTimeout(() => {
+        releasedTablesRef.current.delete(tIdStr);
+        if (tNameLower) releasedTablesRef.current.delete(tNameLower);
+      }, 10000);
+    }
+
     toastr.info(tr("pos_msg_notice"), "បាន Cancel hold និងដោះតុទៅជាទំនេរ");
   };
 
@@ -2096,12 +2212,16 @@ export default function POSPage() {
   };
 
   // ចុចលើតុណាមួយ ទើបបើកចូល Order របស់តុនោះបាន
-  const handleSelectTableForOrder = (tb) => {
+  const handleSelectTableForOrder = async (tb) => {
     setSelectedTableId(tb.id);
     setOrderType("dine_in");
     setIsTableStep(false);
 
-    const heldOrder = findHeldEntryForTable(heldByTable, tb);
+    let heldOrder = findHeldEntryForTable(heldByTable, tb);
+    if (!heldOrder || !heldOrder.items?.length) {
+      const freshMap = await syncTelegramHoldsFromServer();
+      heldOrder = findHeldEntryForTable(freshMap, tb);
+    }
 
     if (
       heldOrder &&
@@ -2144,6 +2264,13 @@ export default function POSPage() {
     }
 
     const key = String(selectedTableObj.id);
+    releasedTablesRef.current.delete(key);
+    releasedTablesRef.current.delete(
+      String(selectedTableObj.name || "")
+        .trim()
+        .toLowerCase(),
+    );
+
     const existing = findHeldEntryForTable(heldByTable, selectedTableObj);
     const nextMap = {
       ...heldByTable,
@@ -2849,28 +2976,62 @@ export default function POSPage() {
           heldByTable,
           selectedTableObj,
         );
+        const tIdStr = String(selectedTableObj.id);
+        const tNameLower = String(selectedTableObj.name || "")
+          .trim()
+          .toLowerCase();
+
+        releasedTablesRef.current.add(tIdStr);
+        if (tNameLower) releasedTablesRef.current.add(tNameLower);
+
         if (existingHold?.order_no) {
           await api
             .post(`/public/tg-orders/${existingHold.order_no}/complete-hold`)
-            .catch(() => null);
+            .catch(() =>
+              api
+                .delete(`/public/tg-orders/${existingHold.order_no}`)
+                .catch(() => null),
+            );
+        }
+
+        if (typeof selectedTableObj.id === "number") {
+          await api
+            .put(`/tables/${selectedTableObj.id}`, { status: "available" })
+            .catch(() =>
+              api
+                .patch(`/tables/${selectedTableObj.id}`, {
+                  status: "available",
+                })
+                .catch(() => null),
+            );
         }
 
         const nextMap = { ...heldByTable };
         Object.keys(nextMap).forEach((k) => {
           const entry = nextMap[k];
           if (
-            String(k) === String(selectedTableObj.id) ||
-            String(entry?.table_id) === String(selectedTableObj.id) ||
-            (selectedTableObj.name &&
+            String(k) === tIdStr ||
+            String(entry?.table_id) === tIdStr ||
+            (tNameLower &&
               String(entry?.table_name || "")
                 .trim()
-                .toLowerCase() ===
-                String(selectedTableObj.name).trim().toLowerCase())
+                .toLowerCase() === tNameLower)
           ) {
             delete nextMap[k];
           }
         });
         saveHeldMap(nextMap);
+
+        setTables((prev) =>
+          prev.map((tb) =>
+            String(tb.id) === tIdStr ? { ...tb, status: "available" } : tb,
+          ),
+        );
+
+        setTimeout(() => {
+          releasedTablesRef.current.delete(tIdStr);
+          if (tNameLower) releasedTablesRef.current.delete(tNameLower);
+        }, 10000);
       }
 
       toastr.success(
