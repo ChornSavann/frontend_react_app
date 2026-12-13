@@ -39,7 +39,7 @@ import {
 import { listTables } from "../services/tableService";
 import ToastrContainer, { toastr } from "../components/Toastr";
 import { useTranslation } from "../utils/translations";
-import { resolveProductImage } from "../services/api";
+import api, { resolveProductImage } from "../services/api";
 
 const POS_TRANSFER_KEY = "pos_web_transfer_order_v1";
 const POS_TABLE_HOLDS_KEY = "pos_web_table_holds_v1";
@@ -155,8 +155,11 @@ const findHeldEntryForTable = (heldMap, tb) => {
   );
 };
 
-const isTableHeldEntry = (heldMap, tb) =>
-  Boolean(findHeldEntryForTable(heldMap, tb));
+const isTableHeldEntry = (heldMap, tb) => {
+  if (findHeldEntryForTable(heldMap, tb)) return true;
+  const st = String(tb?.status || "").toLowerCase();
+  return st === "occupied" || st === "hold" || st === "reserved";
+};
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap');
@@ -1929,6 +1932,90 @@ export default function POSPage() {
     }
   };
 
+  // Sync បញ្ជី Hold ពី Telegram Mini App (/public/tg-orders/holds) ចូល POS ដោយស្វ័យប្រវត្តិ
+  const syncTelegramHoldsFromServer = async () => {
+    try {
+      const [holdsRes, tblRes] = await Promise.all([
+        api.get("/public/tg-orders/holds").catch(() => null),
+        listTables({ active_only: true }).catch(() => null),
+      ]);
+
+      const tblList = Array.isArray(tblRes)
+        ? tblRes
+        : tblRes?.data || tblRes?.data?.data || [];
+      if (Array.isArray(tblList) && tblList.length > 0) {
+        setTables(tblList);
+      }
+
+      const serverHolds = holdsRes?.data?.data;
+      if (!Array.isArray(serverHolds)) return;
+
+      setHeldByTable((prev) => {
+        const next = {};
+
+        // រក្សាទុក Local Hold ដែលបុគ្គលិកចុច Hold ផ្ទាល់នៅលើ POS (មិនមែនពី Telegram)
+        Object.entries(prev).forEach(([k, val]) => {
+          if (val && !val.from_telegram) {
+            next[k] = val;
+          }
+        });
+
+        // បញ្ចូល Hold ទាំងអស់ដែលភ្ញៀវកម្ម៉ង់ពី Telegram
+        serverHolds.forEach((ord) => {
+          if (!ord?.table_name) return;
+          const matchedTb = (tblList.length > 0 ? tblList : tables).find(
+            (tb) =>
+              String(tb.name || "")
+                .trim()
+                .toLowerCase() ===
+              String(ord.table_name || "")
+                .trim()
+                .toLowerCase(),
+          );
+          const key = String(matchedTb?.id ?? ord.table_id ?? ord.table_name);
+
+          next[key] = {
+            from_telegram: true,
+            order_no: ord.order_no,
+            table_id: matchedTb?.id ?? ord.table_id ?? key,
+            table_name: ord.table_name,
+            customer_name: ord.customer_name || "Telegram Customer",
+            customer_phone: ord.customer_phone || "",
+            items: (ord.items || []).map((it) => ({
+              id: it.id,
+              name: it.name,
+              sku: it.sku || "",
+              price: Number(it.price ?? it.unit_price ?? 0),
+              quantity: Number(it.qty ?? it.quantity ?? 1),
+              discount_pct: 0,
+            })),
+            customerId: "",
+            discountPct: "",
+            discountAmt: "",
+            taxPct: "",
+            savedAt: ord.created_at || new Date().toISOString(),
+          };
+        });
+
+        try {
+          localStorage.setItem(POS_TABLE_HOLDS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    } catch (err) {
+      console.warn("Telegram hold sync warning:", err);
+    }
+  };
+
+  useEffect(() => {
+    syncTelegramHoldsFromServer();
+    const timer = setInterval(syncTelegramHoldsFromServer, 5000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const clearCart = () => {
     const defaultTax = Number(readPosSettings().tax_percent || 0);
     setCart([]);
@@ -1937,8 +2024,21 @@ export default function POSPage() {
     setTaxPct(defaultTax > 0 ? String(defaultTax) : "");
   };
 
-  // Cancel Hold: Clear Cart និងលុប Hold របស់តុទាំង State និង localStorage
-  const handleCancelHoldForTable = (targetTable = selectedTableObj) => {
+  // Cancel Hold: Clear Cart និងលុប Hold របស់តុទាំង State, localStorage និង Server DB
+  const handleCancelHoldForTable = async (targetTable = selectedTableObj) => {
+    const existingHold = findHeldEntryForTable(heldByTable, targetTable);
+
+    // បើ Hold នេះមកពី Telegram (ឬមាន order_no) -> បាញ់ដោះ Hold លើ Server ឱ្យតុទំនេរវិញ
+    if (existingHold?.order_no) {
+      try {
+        await api.post(
+          `/public/tg-orders/${existingHold.order_no}/complete-hold`,
+        );
+      } catch (err) {
+        console.warn("Could not release server hold:", err);
+      }
+    }
+
     clearCart();
     setSelectedCustomer("");
 
@@ -1978,6 +2078,7 @@ export default function POSPage() {
 
     setSelectedTableId(null);
     setIsTableStep(true);
+    await syncTelegramHoldsFromServer();
     toastr.info(tr("pos_msg_notice"), "បាន Cancel hold និងដោះតុទៅជាទំនេរ");
   };
 
@@ -2012,7 +2113,19 @@ export default function POSPage() {
       setDiscountPct(heldOrder.discountPct || "");
       setDiscountAmt(heldOrder.discountAmt || "");
       setTaxPct(heldOrder.taxPct || "");
-      toastr.info(tb.name, "Loaded held order for this table");
+      if (heldOrder.customer_name) {
+        setDeliveryInfo((prev) => ({
+          ...prev,
+          receiver_name: heldOrder.customer_name,
+          receiver_phone: heldOrder.customer_phone || prev.receiver_phone,
+        }));
+      }
+      toastr.info(
+        tb.name,
+        heldOrder.from_telegram
+          ? `Telegram Order (${heldOrder.order_no}) loaded`
+          : "Loaded held order for this table",
+      );
     } else {
       clearCart();
     }
@@ -2031,9 +2144,11 @@ export default function POSPage() {
     }
 
     const key = String(selectedTableObj.id);
+    const existing = findHeldEntryForTable(heldByTable, selectedTableObj);
     const nextMap = {
       ...heldByTable,
       [key]: {
+        ...(existing || {}),
         table_id: selectedTableObj.id,
         table_name: selectedTableObj.name,
         items: cart,
@@ -2077,13 +2192,11 @@ export default function POSPage() {
     setTaxPct(defaultTax > 0 ? String(defaultTax) : "");
 
     if (rawOrder.order_type === "delivery") {
-      // Delivery: មិនបាច់ទារតុទេ ចូល Cart និង Products ដើម្បីអាច Pay បានភ្លាមៗ
       setOrderType("delivery");
       setSelectedTableId(null);
       setCart(mappedItems);
       setIsTableStep(false);
     } else {
-      // Hold / Dine-in Order: រក្សាតុទុកជា Hold ហើយឱ្យជ្រើសតុមុនចូល Order
       setOrderType("dine_in");
       const targetName = String(rawOrder.table_name || "").trim();
 
@@ -2122,6 +2235,7 @@ export default function POSPage() {
           const nextMap = { ...prev };
           const key = String(resolvedTable.id);
           nextMap[key] = {
+            order_no: rawOrder.order_no,
             table_id: resolvedTable.id,
             table_name: resolvedTable.name,
             items: mappedItems,
@@ -2156,17 +2270,7 @@ export default function POSPage() {
   };
 
   const fetchTables = async () => {
-    try {
-      const res = await listTables({ active_only: true });
-      const list = Array.isArray(res)
-        ? res
-        : res?.data || res?.data?.data || [];
-      if (Array.isArray(list) && list.length > 0) {
-        setTables(list);
-      }
-    } catch (err) {
-      console.warn("Using default tables in POSPage:", err);
-    }
+    await syncTelegramHoldsFromServer();
   };
 
   const fetchData = async () => {
@@ -2271,7 +2375,12 @@ export default function POSPage() {
       }
 
       if (active) {
-        await Promise.all([fetchData(), fetchCustomers(), fetchExpenses()]);
+        await Promise.all([
+          fetchData(),
+          fetchCustomers(),
+          fetchExpenses(),
+          syncTelegramHoldsFromServer(),
+        ]);
       }
     };
 
@@ -2734,7 +2843,18 @@ export default function POSPage() {
       const res = await createPosOrder(payload);
       const savedOrder = res?.data || payload;
 
-      if (selectedTableObj && isTableHeldEntry(heldByTable, selectedTableObj)) {
+      // បើតុនេះកំពុង Hold (រួមទាំង Telegram Hold) -> ដោះ Hold លើ Server និង Local Storage
+      if (selectedTableObj) {
+        const existingHold = findHeldEntryForTable(
+          heldByTable,
+          selectedTableObj,
+        );
+        if (existingHold?.order_no) {
+          await api
+            .post(`/public/tg-orders/${existingHold.order_no}/complete-hold`)
+            .catch(() => null);
+        }
+
         const nextMap = { ...heldByTable };
         Object.keys(nextMap).forEach((k) => {
           const entry = nextMap[k];
@@ -2786,8 +2906,9 @@ export default function POSPage() {
       clearCart();
       setIsPayOpen(false);
       setIsInvoiceOpen(true);
+      setSelectedTableId(null);
       setIsTableStep(true);
-      fetchData();
+      await Promise.all([fetchData(), syncTelegramHoldsFromServer()]);
     } catch (err) {
       console.error("Checkout error:", err);
       const errData = err?.response?.data;
@@ -3302,9 +3423,15 @@ export default function POSPage() {
 
                 <div className="pos-tables-grid">
                   {tables.map((tb) => {
+                    const heldEntry = findHeldEntryForTable(heldByTable, tb);
                     const held = isTableHeldEntry(heldByTable, tb);
                     const isSelected =
                       String(tb.id) === String(selectedTableId);
+                    const itemCount = heldEntry?.items?.reduce(
+                      (s, it) => s + Number(it.quantity || 1),
+                      0,
+                    );
+
                     return (
                       <button
                         type="button"
@@ -3321,8 +3448,27 @@ export default function POSPage() {
                             held ? " hold" : ""
                           }`}
                         >
-                          {held ? "Hold" : "ទំនេរ"}
+                          {held
+                            ? itemCount
+                              ? `Hold (${itemCount} មុខ)`
+                              : "Hold"
+                            : "ទំនេរ"}
                         </span>
+                        {heldEntry?.customer_name && (
+                          <div
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              color: "#7c3aed",
+                              maxWidth: "100%",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            👤 {heldEntry.customer_name}
+                          </div>
+                        )}
                       </button>
                     );
                   })}
