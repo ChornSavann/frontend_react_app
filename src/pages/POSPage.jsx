@@ -1,5 +1,6 @@
 // src/pages/POSPage.jsx
 import React, { useState, useEffect, useMemo, useRef } from "react";
+
 import { useLocation } from "react-router-dom";
 import {
   Search,
@@ -40,6 +41,7 @@ import { listTables } from "../services/tableService";
 import ToastrContainer, { toastr } from "../components/Toastr";
 import { useTranslation } from "../utils/translations";
 import api, { resolveProductImage } from "../services/api";
+import noneImage from "../assets/none_image.jpg";
 
 const POS_TRANSFER_KEY = "pos_web_transfer_order_v1";
 const POS_TABLE_HOLDS_KEY = "pos_web_table_holds_v1";
@@ -1937,20 +1939,13 @@ export default function POSPage() {
 
   const normalizeServerHoldOrder = (ord, tablePool) => {
     const rawItems =
-      ord?.items ||
-      ord?.order_items ||
-      ord?.orderItems ||
-      ord?.details ||
-      [];
+      ord?.items || ord?.order_items || ord?.orderItems || ord?.details || [];
 
     const mappedItems = (Array.isArray(rawItems) ? rawItems : []).map(
       (it, idx) => ({
         id: it.product_id ?? it.id ?? idx + 1,
         name:
-          it.product_name ||
-          it.name ||
-          it.product?.name ||
-          `Item #${idx + 1}`,
+          it.product_name || it.name || it.product?.name || `Item #${idx + 1}`,
         sku: it.sku || it.product?.sku || "",
         price: Number(it.unit_price ?? it.price ?? it.product?.price ?? 0),
         quantity: Number(it.quantity ?? it.qty ?? 1),
@@ -2007,19 +2002,21 @@ export default function POSPage() {
             ? tblRes
             : tblRes?.data || tblRes?.data?.data || [];
 
-      const tblList = (Array.isArray(rawTblList) ? rawTblList : []).map((tb) => {
-        if (
-          releasedTablesRef.current.has(String(tb.id)) ||
-          releasedTablesRef.current.has(
-            String(tb.name || "")
-              .trim()
-              .toLowerCase(),
-          )
-        ) {
-          return { ...tb, status: "available" };
-        }
-        return tb;
-      });
+      const tblList = (Array.isArray(rawTblList) ? rawTblList : []).map(
+        (tb) => {
+          if (
+            releasedTablesRef.current.has(String(tb.id)) ||
+            releasedTablesRef.current.has(
+              String(tb.name || "")
+                .trim()
+                .toLowerCase(),
+            )
+          ) {
+            return { ...tb, status: "available" };
+          }
+          return tb;
+        },
+      );
 
       const activeTables = tblList.length > 0 ? tblList : tables;
       if (tblList.length > 0) {
@@ -3555,7 +3552,7 @@ export default function POSPage() {
             </div>
           </div>
 
-          {/* RIGHT: Step 1 = Select Table Grid (for Dine-in/Hold); Step 2 = Products Grid */}
+          {/* RIGHT: Step 1 = Select Table Grid (for Dine-in/Hold); Step 2 = Products Grid
           <div className="pos-right">
             {isWaitingForTable ? (
               <div className="pos-table-panel">
@@ -3749,6 +3746,225 @@ export default function POSPage() {
                                 {(p.name || "P").charAt(0).toUpperCase()}
                               </div>
                             )}
+                          </div>
+                          <div className="pos-prod-info">
+                            <div className="pos-prod-name" title={p.name}>
+                              {p.name}
+                            </div>
+                            <div className="pos-prod-price">
+                              ${price.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
+          </div> */}
+          {/* RIGHT: Step 1 = Select Table Grid (for Dine-in/Hold); Step 2 = Products Grid */}
+          <div className="pos-right">
+            {isWaitingForTable ? (
+              <div className="pos-table-panel">
+                <div className="pos-table-panel-head">
+                  <div className="pos-table-panel-title">
+                    <LayoutGrid size={17} />
+                    <span>ជ្រើសរើសតុអាហារ</span>
+                  </div>
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 8 }}
+                  >
+                    <button
+                      type="button"
+                      className="pos-cat-tab"
+                      style={{ height: 30, padding: "0 10px", fontSize: 12 }}
+                      onClick={fetchTables}
+                      title={tr("pos_refresh")}
+                    >
+                      <RefreshCw size={13} />
+                    </button>
+                    <span className="pos-table-count-pill">
+                      តុសរុប: {tables.length}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pos-tables-grid">
+                  {tables.map((tb) => {
+                    const heldEntry = findHeldEntryForTable(heldByTable, tb);
+                    const held = isTableHeldEntry(heldByTable, tb);
+                    const isSelected =
+                      String(tb.id) === String(selectedTableId);
+                    const itemCount = heldEntry?.items?.reduce(
+                      (s, it) => s + Number(it.quantity || 1),
+                      0,
+                    );
+
+                    return (
+                      <button
+                        type="button"
+                        key={tb.id}
+                        className={`pos-table-card${
+                          isSelected ? " selected" : ""
+                        }${held ? " is-hold" : ""}`}
+                        onClick={() => handleSelectTableForOrder(tb)}
+                      >
+                        <div className="pos-table-icon-box" />
+                        <div className="pos-table-name">{tb.name}</div>
+                        <span
+                          className={`pos-table-status-badge${
+                            held ? " hold" : ""
+                          }`}
+                        >
+                          {held
+                            ? itemCount
+                              ? `Hold (${itemCount} មុខ)`
+                              : "Hold"
+                            : "ទំនេរ"}
+                        </span>
+                        {heldEntry?.customer_name && (
+                          <div
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              color: "#7c3aed",
+                              maxWidth: "100%",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            👤 {heldEntry.customer_name}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="pos-cats-bar">
+                  <button
+                    className={`pos-cat-tab${
+                      selectedCategory === "all" ? " on" : ""
+                    }`}
+                    onClick={() => setSelectedCategory("all")}
+                  >
+                    {tr("pos_all_cats")}
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      className={`pos-cat-tab${
+                        String(selectedCategory) === String(cat.id) ? " on" : ""
+                      }`}
+                      onClick={() => setSelectedCategory(cat.id)}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pos-prod-toolbar">
+                  {orderType === "delivery" ? (
+                    <button
+                      type="button"
+                      className="pos-cat-tab on"
+                      style={{ height: 38, padding: "0 13px" }}
+                      onClick={() => {
+                        setOrderType("dine_in");
+                        setIsTableStep(true);
+                      }}
+                    >
+                      <Truck size={14} /> Delivery Order
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pos-cat-tab"
+                      style={{ height: 38, padding: "0 13px" }}
+                      onClick={() => setIsTableStep(true)}
+                    >
+                      <ArrowLeft size={14} /> ប្ដូរតុ ({selectedTableObj?.name})
+                    </button>
+                  )}
+
+                  <div className="pos-prod-search">
+                    <Search size={16} />
+                    <input
+                      type="text"
+                      placeholder={tr("pos_search_prod_ph")}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="pos-refresh-btn"
+                    onClick={fetchData}
+                    title={tr("pos_refresh")}
+                  >
+                    <RefreshCw size={15} />
+                  </button>
+                </div>
+
+                <div className="pos-products-grid">
+                  {loading ? (
+                    <div className="pos-empty-products">
+                      {tr("pos_loading_prods")}
+                    </div>
+                  ) : filteredProducts.length === 0 ? (
+                    <div className="pos-empty-products">
+                      {tr("pos_no_prods")}
+                    </div>
+                  ) : (
+                    filteredProducts.map((p) => {
+                      const img = resolveProductImage(p);
+                      const price = Number(p.selling_price || p.price || 0);
+                      const stock = Number(p.stock_quantity ?? p.stock ?? 0);
+                      const inCartQty = cartQtyMap[p.id] || 0;
+
+                      return (
+                        <div
+                          className={`pos-prod-card${
+                            inCartQty > 0 ? " in-cart" : ""
+                          }`}
+                          key={p.id}
+                          onClick={() => addToCart(p)}
+                        >
+                          <div className="pos-prod-imgwrap">
+                            {inCartQty > 0 && (
+                              <span className="pos-prod-qty-badge">
+                                {inCartQty}
+                              </span>
+                            )}
+                            <span className="pos-prod-stock-badge">
+                              {tr("pos_stock_badge")} {stock}
+                            </span>
+                            <img
+                              src={img || noneImage}
+                              alt={p.name}
+                              style={
+                                !img
+                                  ? {
+                                      objectFit: "contain",
+                                      padding: "16px",
+                                      backgroundColor: "#ffffff",
+                                    }
+                                  : undefined
+                              }
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = noneImage;
+                                e.currentTarget.style.objectFit = "contain";
+                                e.currentTarget.style.padding = "16px";
+                                e.currentTarget.style.backgroundColor =
+                                  "#ffffff";
+                              }}
+                            />
                           </div>
                           <div className="pos-prod-info">
                             <div className="pos-prod-name" title={p.name}>

@@ -20,6 +20,8 @@ import {
   Printer,
   XCircle,
   BellRing,
+  Layers,
+  Tag,
 } from "lucide-react";
 import PosInvoiceModal from "../components/PosInvoiceModal";
 import { listproduct } from "../services/productService";
@@ -75,6 +77,22 @@ const priceOf = (p) =>
   Number(p?.price ?? p?.selling_price ?? p?.unit_price ?? 0) || 0;
 const stockOf = (p) => Number(p?.stock_quantity ?? p?.stock ?? 0) || 0;
 const qtyText = (q) => String(Number(Number(q || 0).toFixed(3)));
+
+const categoryOf = (p) => {
+  if (!p) return "";
+  if (typeof p.category === "object" && p.category !== null) {
+    return String(p.category.name || p.category.title || "").trim();
+  }
+  return String(p.category_name || p.category || "").trim();
+};
+
+const brandOf = (p) => {
+  if (!p) return "";
+  if (typeof p.brand === "object" && p.brand !== null) {
+    return String(p.brand.name || p.brand.title || "").trim();
+  }
+  return String(p.brand_name || p.brand || "").trim();
+};
 
 const makeOrderNo = () => {
   const now = new Date();
@@ -165,6 +183,12 @@ function ProductImage({ src, name, className = "tgo-pimg" }) {
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
 
+html, body, #root {
+  max-width: 100%;
+  overflow-x: hidden;
+  // background-color: #f1f7f5;
+}
+
 .tgo {
   --bg: #f1f7f5;
   --surface: #ffffff;
@@ -190,6 +214,9 @@ const css = `
   --spring: cubic-bezier(.34,1.5,.64,1);
 
   position: relative;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
   min-height: 100vh;
   background:
     radial-gradient(520px 260px at 100% 0%, rgba(45,212,191,.16), transparent 70%),
@@ -203,6 +230,8 @@ const css = `
 }
 .tgo *, .tgo *::before, .tgo *::after { box-sizing: border-box; }
 .tgo button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.tgo h1, .tgo h2, .tgo h3 { color: inherit; }
+.tgo-head h1 { color: #ffffff; }
 
 /* ---------- Toast Alert Banner ---------- */
 .tgo-toast {
@@ -248,7 +277,8 @@ const css = `
 /* ---------- header ---------- */
 .tgo-head {
   position: sticky; top: 0; z-index: 30;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 18px;
+  width: 100%;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 16px;
   color: #fff;
   background:
     radial-gradient(260px 120px at 100% 0%, rgba(200,241,105,.25), transparent 65%),
@@ -259,79 +289,102 @@ const css = `
   animation: tgo-drop .6s var(--ease) both;
 }
 @keyframes tgo-drop { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
-.tgo-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.tgo-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .tgo-logo {
-  position: relative; width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0;
+  position: relative; width: 40px; height: 40px; border-radius: 14px; flex-shrink: 0;
   background: rgba(255,255,255,.2); display: grid; place-items: center;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
 }
 .tgo-logo::after { content: ""; position: absolute; inset: -4px; border-radius: 18px; border: 2px solid rgba(255,255,255,.55); opacity: 0; animation: tgo-ring 3s ease-out infinite; }
 @keyframes tgo-ring { 0% { transform: scale(.9); opacity: .6; } 100% { transform: scale(1.2); opacity: 0; } }
-.tgo-brand h1 { margin: 0; font-size: 15.5px; font-weight: 800; line-height: 1.3; letter-spacing: -.2px; }
+.tgo-brand h1 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.3; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tgo-brand p { margin: 2px 0 0; font-size: 11.5px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.tgo-head-r { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.tgo-head-r { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .tgo-tbl-pill {
-  padding: 6px 11px; border-radius: 99px; background: rgba(255,255,255,.2); font-size: 11.5px; font-weight: 800;
-  display: inline-flex; align-items: center; gap: 5px; backdrop-filter: blur(6px);
+  padding: 6px 10px; border-radius: 99px; background: rgba(255,255,255,.2); font-size: 11px; font-weight: 800;
+  display: inline-flex; align-items: center; gap: 4px; backdrop-filter: blur(6px);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); animation: tgo-pop .4s var(--spring);
 }
 .tgo-hist-btn {
-  all: unset; cursor: pointer; padding: 7px 12px; border-radius: 99px; background: #fff; color: var(--teal-d);
-  font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;
+  all: unset; cursor: pointer; padding: 7px 11px; border-radius: 99px; background: #fff; color: var(--teal-d);
+  font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;
   box-shadow: 0 8px 16px -8px rgba(0,0,0,.35); transition: transform .2s var(--ease), box-shadow .2s;
 }
 .tgo-hist-btn:active { transform: scale(.94); }
 .tgo-hist-cnt {
-  min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--teal); color: #fff;
-  font-size: 10.5px; font-weight: 800; display: inline-grid; place-items: center; animation: tgo-pop .4s var(--spring);
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--teal); color: #fff;
+  font-size: 10px; font-weight: 800; display: inline-grid; place-items: center; animation: tgo-pop .4s var(--spring);
 }
 @keyframes tgo-pop { from { opacity: 0; transform: scale(.6); } }
 
 /* ---------- layout + cards ---------- */
-.tgo-wrap { max-width: 760px; margin: 0 auto; padding: 14px 14px 0; display: grid; gap: 14px; }
-.tgo-wrap > section { animation: tgo-up .65s var(--ease) backwards; }
+.tgo-wrap {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.tgo-wrap > section {
+  min-width: 0;
+  width: 100%;
+  animation: tgo-up .65s var(--ease) backwards;
+}
 .tgo-wrap > section:nth-child(1) { animation-delay: .1s; }
 .tgo-wrap > section:nth-child(2) { animation-delay: .18s; }
 .tgo-wrap > section:nth-child(3) { animation-delay: .26s; }
 @keyframes tgo-up { from { opacity: 0; transform: translate3d(0,18px,0) scale(.985); } to { opacity: 1; transform: none; } }
 
 .tgo-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
-  padding: 16px; box-shadow: var(--shadow-sm);
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 15px;
+  box-shadow: var(--shadow-sm);
 }
 .tgo-ctitle {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin-bottom: 12px; font-size: 13.5px; font-weight: 800; color: var(--ink);
 }
-.tgo-ctitle > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.tgo-ctitle > span:first-child { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .tgo-ctitle > span:first-child svg {
-  color: var(--teal-d); padding: 5px; width: 28px; height: 28px; border-radius: 9px; background: var(--mint);
+  color: var(--teal-d); padding: 5px; width: 28px; height: 28px; border-radius: 9px; background: var(--mint); flex-shrink: 0;
 }
 .tgo-badge {
+  flex-shrink: 0;
   font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
   background: var(--mint); color: var(--teal-d); box-shadow: inset 0 0 0 1px rgba(31,138,125,.18);
   font-variant-numeric: tabular-nums;
 }
 
 /* ---------- tables ---------- */
-.tgo-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+/* ---------- tables ---------- */
+.tgo-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; }
 .tgo-tbl {
   all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 14px;
-  background: var(--surface-2); box-shadow: inset 0 0 0 1.3px var(--line);
+  display: flex; align-items: center; gap: 7px; padding: 8px 9px; border-radius: 14px;
+  background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1.3px var(--line);
   transition: transform .25s var(--ease), box-shadow .25s var(--ease), background-color .25s;
   animation: tgo-up .5s var(--ease) backwards;
 }
 .tgo-tbl:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--teal); background: var(--surface); transform: translateY(-2px); }
 .tgo-tbl:active:not(:disabled) { transform: scale(.95); transition-duration: .08s; }
 .tgo-tbl-ico {
-  width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0; display: grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center;
   background: var(--mint); color: var(--teal-d); transition: transform .4s var(--spring);
 }
 .tgo-tbl:hover:not(:disabled) .tgo-tbl-ico { transform: rotate(-8deg) scale(1.1); }
-.tgo-tbl b { display: block; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tgo-tbl small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.tgo-tbl b {
+  display: block; font-size: 12px; font-weight: 800; color: var(--ink);
+  line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tgo-tbl small { display: block; font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 1px; }
 
 .tgo-tbl.busy, .tgo-tbl:disabled { cursor: not-allowed; }
 .tgo-tbl.busy.hold { background: var(--wait-bg); box-shadow: inset 0 0 0 1.3px var(--wait-bd); }
@@ -347,11 +400,12 @@ const css = `
   transform: translateY(-2px);
 }
 .tgo-tbl.on:not(:disabled) .tgo-tbl-ico { background: rgba(255,255,255,.22); color: #fff; }
+.tgo-tbl.on:not(:disabled) b { color: #ffffff; }
 .tgo-tbl.on:not(:disabled) small { color: rgba(255,255,255,.92); }
 
 /* ---------- inputs ---------- */
-.tgo-cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 9px; }
-.tgo-field { position: relative; }
+.tgo-cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 9px; }
+.tgo-field { position: relative; min-width: 0; }
 .tgo-field svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; transition: color .25s, transform .35s var(--spring); }
 .tgo-field:focus-within svg { color: var(--teal); transform: translateY(-50%) scale(1.15); }
 .tgo-in {
@@ -363,7 +417,7 @@ const css = `
 .tgo-in::placeholder { color: #8aa6a0; }
 .tgo-in:focus { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(31,138,125,.14); }
 
-.tgo-search { position: relative; display: flex; align-items: center; margin-bottom: 12px; }
+.tgo-search { position: relative; display: flex; align-items: center; margin-bottom: 10px; width: 100%; min-width: 0; }
 .tgo-search > svg { position: absolute; left: 13px; color: var(--muted); pointer-events: none; transition: color .25s, transform .35s var(--spring); }
 .tgo-search:focus-within > svg { color: var(--teal); transform: scale(1.15); }
 .tgo-search input {
@@ -377,9 +431,112 @@ const css = `
 .tgo-x { all: unset; cursor: pointer; position: absolute; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--muted); animation: tgo-pop .25s var(--spring); }
 .tgo-x:active { background: var(--mint); }
 
+/* ---------- Category & Brand Filter Pills ---------- */
+.tgo-filter-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.tgo-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+.tgo-filter-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tgo-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 1px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tgo-chips::-webkit-scrollbar {
+  display: none;
+}
+.tgo-chip {
+  all: unset;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1.3px var(--line);
+  transition: transform .2s var(--ease), background-color .2s, color .2s, box-shadow .2s;
+}
+.tgo-chip:hover {
+  box-shadow: inset 0 0 0 1.4px var(--teal);
+  background: #fff;
+}
+.tgo-chip:active {
+  transform: scale(.93);
+}
+.tgo-chip.on {
+  background: linear-gradient(135deg, #25a898, #14685e);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(20,104,94,.7);
+}
+.tgo-chip.brand.on {
+  background: linear-gradient(135deg, #0ea5e9, #0369a1);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(3,105,161,.65);
+}
+.tgo-chip-cnt {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(11,47,43,.08);
+  color: inherit;
+}
+.tgo-chip.on .tgo-chip-cnt {
+  background: rgba(255,255,255,.24);
+  color: #fff;
+}
+.tgo-reset-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--teal-d);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 /* ---------- products ---------- */
 .tgo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 11px; }
 .tgo-pcard {
+  min-width: 0;
   border-radius: 16px; overflow: hidden; background: var(--surface);
   box-shadow: 0 0 0 1.3px var(--line), 0 10px 20px -16px rgba(11,47,43,.4);
   display: flex; flex-direction: column;
@@ -531,10 +688,11 @@ const css = `
 @media (pointer: coarse) {
   .tgo-in, .tgo-search input { font-size: 16px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .tgo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .tgo-brand p { max-width: 130px; }
-  .tgo-card { padding: 14px; }
+  .tgo-tables { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .tgo-card { padding: 13px; }
+  .tgo-tbl-pill { display: none; }
 }
 @media (min-width: 640px) {
   .tgo-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
@@ -551,6 +709,8 @@ export default function TelegramOrderPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [selectedBrand, setSelectedBrand] = useState("ALL");
 
   // Customer Info State
   const [customerName, setCustomerName] = useState("");
@@ -574,7 +734,6 @@ export default function TelegramOrderPage() {
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [receiptSlipData, setReceiptSlipData] = useState(null);
 
-  // ទាញឈ្មោះ Customer ពី Telegram Mini App ស្វ័យប្រវត្តិ (បើបើកក្នុង Telegram)
   useEffect(() => {
     const wa = window.Telegram?.WebApp;
     if (wa) {
@@ -588,7 +747,6 @@ export default function TelegramOrderPage() {
     }
   }, []);
 
-  // Load Tables & Products ពី Server API (ផ្ញើ session_id ដើម្បីស្គាល់តុដែលខ្លួនឯងកំពុងកាន់)
   const fetchMenuAndTables = async () => {
     try {
       const res = await api.get("/public/tg-orders/menu", {
@@ -624,7 +782,31 @@ export default function TelegramOrderPage() {
     return () => clearInterval(timer);
   }, []);
 
-  // ពិនិត្យតុណាខ្លះកំពុង Hold / Locked / Occupied / Reserved
+  // បង្កើតបញ្ជី Categories និង Brands សម្រាប់ធ្វើប៊ូតុង Filter
+  const categoryOptions = useMemo(() => {
+    const counts = new Map();
+    products.forEach((p) => {
+      const cat = categoryOf(p);
+      if (cat) counts.set(cat, (counts.get(cat) || 0) + 1);
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({
+      name,
+      count,
+    }));
+  }, [products]);
+
+  const brandOptions = useMemo(() => {
+    const counts = new Map();
+    products.forEach((p) => {
+      const br = brandOf(p);
+      if (br) counts.set(br, (counts.get(br) || 0) + 1);
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({
+      name,
+      count,
+    }));
+  }, [products]);
+
   const selectableTables = useMemo(() => {
     return tables.map((tb) => {
       const nameStr = typeof tb === "string" ? tb : tb?.name || "";
@@ -652,7 +834,6 @@ export default function TelegramOrderPage() {
     });
   }, [tables]);
 
-  // ចាក់សោតុភ្លាមៗពេល Customer ចុចលើតុ (ការពារចុចជាន់គ្នា)
   const handleSelectTable = async (tb, isAuto = false) => {
     if (!tb || tb.isBusy || lockingTable) return;
 
@@ -679,7 +860,6 @@ export default function TelegramOrderPage() {
     }
   };
 
-  // តាមដានពេល Admin ចុច Process លើ Order ដែលកំពុង Hold -> Alert ប្រាប់ភ្ញៀវ & សម្អាត Data ចាស់
   useEffect(() => {
     if (!myOrders.length || !selectableTables.length) return;
 
@@ -733,20 +913,18 @@ export default function TelegramOrderPage() {
             "success",
           );
         } catch {
-          // ignore if not in Telegram WebApp
+          // ignore
         }
       }
     }
   }, [selectableTables, myOrders, sentReceipt]);
 
-  // បិទ Alert ស្វ័យប្រវត្តិក្រោយ 8 វិនាទី
   useEffect(() => {
     if (!readyAlert) return;
     const t = setTimeout(() => setReadyAlert(null), 8000);
     return () => clearTimeout(t);
   }, [readyAlert]);
 
-  // ជ្រើសតុទំនេរទី 1 ស្វ័យប្រវត្តិ បើមិនទាន់បានរើស ឬតុដែលរើសកំពុងជាប់ Hold/Lock
   useEffect(() => {
     if (loading || lockingTable) return;
     const current = selectableTables.find(
@@ -764,15 +942,32 @@ export default function TelegramOrderPage() {
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter((p) =>
-      [p.name, p.title, p.sku, p.barcode].some((v) =>
+    return products.filter((p) => {
+      const cat = categoryOf(p);
+      const br = brandOf(p);
+
+      if (selectedCategory !== "ALL" && cat !== selectedCategory) return false;
+      if (selectedBrand !== "ALL" && br !== selectedBrand) return false;
+
+      if (!q) return true;
+      return [p.name, p.title, p.sku, p.barcode, cat, br].some((v) =>
         String(v ?? "")
           .toLowerCase()
           .includes(q),
-      ),
-    );
-  }, [products, search]);
+      );
+    });
+  }, [products, search, selectedCategory, selectedBrand]);
+
+  const hasActiveFilter =
+    search.trim() !== "" ||
+    selectedCategory !== "ALL" ||
+    selectedBrand !== "ALL";
+
+  const resetFilters = () => {
+    setSearch("");
+    setSelectedCategory("ALL");
+    setSelectedBrand("ALL");
+  };
 
   const cartQty = useMemo(() => {
     const m = {};
@@ -829,7 +1024,6 @@ export default function TelegramOrderPage() {
     [cart],
   );
 
-  // បើកមើល Receipt របស់ Order ណាមួយ
   const openReceiptForOrder = (ord) => {
     if (!ord) return;
     const rawItems = Array.isArray(ord.items) ? ord.items : [];
@@ -874,7 +1068,6 @@ export default function TelegramOrderPage() {
     setReceiptModalOpen(true);
   };
 
-  // Customer ចុច Send Order -> បាញ់ទៅ Server API (/public/tg-orders)
   const handleCustomerSendOrder = async (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
@@ -934,7 +1127,6 @@ export default function TelegramOrderPage() {
       setMyOrders(nextHistory);
       localStorage.setItem(CUSTOMER_HISTORY_KEY, JSON.stringify(nextHistory));
 
-      // Update status តុភ្លាមៗក្នុង UI
       setTables((prev) =>
         prev.map((tb) =>
           String(tb.name).toLowerCase() ===
@@ -959,7 +1151,6 @@ export default function TelegramOrderPage() {
     }
   };
 
-  // Cancel Order -> ដោះ Hold តុនៅ Server និងលុបចេញពី My Orders
   const handleCancelOrder = async (ord) => {
     if (!ord?.order_no) return;
     if (
@@ -1003,7 +1194,6 @@ export default function TelegramOrderPage() {
     }
   };
 
-  // សម្អាតប្រវត្តិ My Orders ទាំងអស់នៅលើទូរសព្ទ
   const handleClearHistory = () => {
     if (!window.confirm("តើអ្នកពិតជាចង់លុបប្រវត្តិការកម្ម៉ង់ទាំងអស់មែនទេ?")) {
       return;
@@ -1025,74 +1215,97 @@ export default function TelegramOrderPage() {
     return found ? resolveProductImage(found) : "";
   };
 
-  // អេក្រង់បង្ហាញពេលភ្ញៀវផ្ញើ Order រួចរាល់ + ប៊ូតុងចុចមើល Receipt & Cancel Order
   if (sentReceipt) {
     const isCancellingThis = cancellingOrderNo === sentReceipt.order_no;
     return (
       <div
         className="tgo"
-        style={{ display: "grid", placeItems: "center", padding: 18 }}
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 50,
+          width: "100%",
+          height: "100dvh",
+          overflowY: "auto",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "16px",
+          margin: 0,
+          boxSizing: "border-box",
+        }}
       >
         <style>{css}</style>
         <div
           className="tgo-card"
           style={{
-            maxWidth: 410,
             width: "100%",
+            maxWidth: "390px",
+            margin: "auto",
             textAlign: "center",
-            padding: "24px 18px",
+            padding: "24px 16px",
+            boxSizing: "border-box",
           }}
         >
           <CheckCircle2
-            size={52}
+            size={54}
             color="#15803d"
-            style={{ margin: "0 auto 10px" }}
+            style={{ margin: "0 auto 10px", display: "block" }}
           />
-          <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 800 }}>
+          <h2
+            style={{
+              margin: "0 0 6px",
+              fontSize: 18.5,
+              fontWeight: 800,
+              color: "#0b2f2b",
+              lineHeight: 1.35,
+            }}
+          >
             បានផ្ញើការកម្ម៉ង់ជោគជ័យ!
           </h2>
           <p
             style={{
-              margin: "0 0 12px",
+              margin: "0 0 14px",
               fontSize: 12.5,
-              color: "var(--muted)",
+              color: "#5f7f79",
             }}
           >
-            លេខវិក្កយបត្រ · <strong>{sentReceipt.order_no}</strong>
+            លេខវិក្កយបត្រ ·{" "}
+            <strong style={{ color: "#0b2f2b" }}>{sentReceipt.order_no}</strong>
           </p>
 
           <div
             style={{
               background: "var(--mint)",
               color: "var(--teal-d)",
-              padding: "11px 12px",
-              borderRadius: 12,
+              padding: "12px",
+              borderRadius: 14,
               fontSize: 12.5,
               fontWeight: 700,
-              marginBottom: 14,
-              lineHeight: 1.5,
+              marginBottom: 16,
+              lineHeight: 1.55,
             }}
           >
             🪑 {sentReceipt.table_name} · សរុប $
             {Number(sentReceipt.total).toFixed(2)}
             {sentReceipt.customer_name && (
-              <div style={{ fontSize: 11.5 }}>
+              <div style={{ fontSize: 12, marginTop: 2 }}>
                 👤 {sentReceipt.customer_name}
                 {sentReceipt.customer_phone
                   ? ` (${sentReceipt.customer_phone})`
                   : ""}
               </div>
             )}
-            <div style={{ fontSize: 11, fontWeight: 600, marginTop: 3 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, marginTop: 4 }}>
               តុរបស់អ្នកត្រូវបាន Hold រួចរាល់ បុគ្គលិកកំពុងរៀបចំជូន!
             </div>
           </div>
 
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: 9 }}>
             <button
               type="button"
               className="tgo-send"
-              style={{ width: "100%" }}
+              style={{ width: "100%", boxSizing: "border-box" }}
               onClick={() => openReceiptForOrder(sentReceipt)}
             >
               <Receipt size={17} /> មើលវិក្កយបត្រ (View Receipt)
@@ -1101,7 +1314,7 @@ export default function TelegramOrderPage() {
             <button
               type="button"
               className="tgo-send outline"
-              style={{ width: "100%" }}
+              style={{ width: "100%", boxSizing: "border-box" }}
               onClick={() => setSentReceipt(null)}
             >
               កម្ម៉ង់បន្ថែម (Order More)
@@ -1110,7 +1323,7 @@ export default function TelegramOrderPage() {
             <button
               type="button"
               className="tgo-send danger"
-              style={{ width: "100%" }}
+              style={{ width: "100%", boxSizing: "border-box" }}
               disabled={isCancellingThis}
               onClick={() => handleCancelOrder(sentReceipt)}
             >
@@ -1300,13 +1513,14 @@ export default function TelegramOrderPage() {
             <span className="tgo-badge">{filteredProducts.length} មុខ</span>
           </div>
 
+          {/* Search Input */}
           <div className="tgo-search">
             <Search size={15} />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ស្វែងរកឈ្មោះម្ហូប ឬភេសជ្ជៈ..."
+              placeholder="ស្វែងរកឈ្មោះម្ហូប, ភេសជ្ជៈ, Category ឬ Brand..."
             />
             {search && (
               <button
@@ -1318,6 +1532,80 @@ export default function TelegramOrderPage() {
               </button>
             )}
           </div>
+
+          {/* Category & Brand Filter Buttons */}
+          {!loading &&
+            (categoryOptions.length > 0 || brandOptions.length > 0) && (
+              <div className="tgo-filter-box">
+                {/* Category Buttons */}
+                {categoryOptions.length > 0 && (
+                  <div className="tgo-filter-row">
+                    <span className="tgo-filter-lbl">
+                      <Layers size={12} /> ប្រភេទ:
+                    </span>
+                    <div className="tgo-chips">
+                      <button
+                        type="button"
+                        className={`tgo-chip${selectedCategory === "ALL" ? " on" : ""}`}
+                        onClick={() => setSelectedCategory("ALL")}
+                      >
+                        <span>ទាំងអស់</span>
+                        <span className="tgo-chip-cnt">{products.length}</span>
+                      </button>
+                      {categoryOptions.map((cat) => (
+                        <button
+                          key={cat.name}
+                          type="button"
+                          className={`tgo-chip${selectedCategory === cat.name ? " on" : ""}`}
+                          onClick={() =>
+                            setSelectedCategory((prev) =>
+                              prev === cat.name ? "ALL" : cat.name,
+                            )
+                          }
+                        >
+                          <span>{cat.name}</span>
+                          <span className="tgo-chip-cnt">{cat.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Brand Buttons */}
+                {brandOptions.length > 0 && (
+                  <div className="tgo-filter-row">
+                    <span className="tgo-filter-lbl">
+                      <Tag size={12} /> ម៉ាក:
+                    </span>
+                    <div className="tgo-chips">
+                      <button
+                        type="button"
+                        className={`tgo-chip brand${selectedBrand === "ALL" ? " on" : ""}`}
+                        onClick={() => setSelectedBrand("ALL")}
+                      >
+                        <span>គ្រប់ Brand</span>
+                        <span className="tgo-chip-cnt">{products.length}</span>
+                      </button>
+                      {brandOptions.map((br) => (
+                        <button
+                          key={br.name}
+                          type="button"
+                          className={`tgo-chip brand${selectedBrand === br.name ? " on" : ""}`}
+                          onClick={() =>
+                            setSelectedBrand((prev) =>
+                              prev === br.name ? "ALL" : br.name,
+                            )
+                          }
+                        >
+                          <span>{br.name}</span>
+                          <span className="tgo-chip-cnt">{br.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
           {loading ? (
             <div
@@ -1333,6 +1621,26 @@ export default function TelegramOrderPage() {
                 style={{ margin: "0 auto 6px" }}
               />
               កំពុងទាញយកបញ្ជីមុខទំនិញ...
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "32px 12px",
+                color: "var(--muted)",
+                fontSize: 13,
+              }}
+            >
+              <div>មិនមានមុខទំនិញត្រូវនឹងការស្វែងរកទេ</div>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  className="tgo-reset-btn"
+                  onClick={resetFilters}
+                >
+                  <X size={13} /> បង្ហាញទំនិញទាំងអស់វិញ
+                </button>
+              )}
             </div>
           ) : (
             <div className="tgo-grid">
@@ -1580,7 +1888,7 @@ export default function TelegramOrderPage() {
         </div>
       )}
 
-      {/* My Orders History Modal (បង្ហាញតែ Order កំពុងដំណើរការបច្ចុប្បន្ន) */}
+      {/* My Orders History Modal */}
       {historyOpen && (
         <div className="tgo-ovl" onClick={() => setHistoryOpen(false)}>
           <div className="tgo-sheet" onClick={(e) => e.stopPropagation()}>

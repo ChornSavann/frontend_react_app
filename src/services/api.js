@@ -1,7 +1,7 @@
 // src/services/api.js
 import axios from 'axios';
 
- const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api';
+const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api';
 // const DEFAULT_SERVER_API_URL = 'https://134.209.101.7.nip.io/api';
 
 // export const BASE_API_URL = (
@@ -159,9 +159,13 @@ api.interceptors.response.use(
   }
 );
 
+// export const resolveProductImage = (p) => {
+//   if (!p) return null;
+//   return p.image_url || p.category?.image_url || null;
+// };
 export const resolveProductImage = (p) => {
   if (!p) return null;
-  return p.image_url || p.category?.image_url || null;
+  return p.image_url || null;
 };
 
 export default api;
