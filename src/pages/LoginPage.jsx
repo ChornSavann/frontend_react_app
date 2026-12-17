@@ -26,12 +26,12 @@ const css = `
 .lg { --ink:#123c38; --muted:#43605c; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e6f4ef; --line:#bdd3cd; --ok:#2e9e72; --bad:#d9564a;
   position: fixed; inset: 0; z-index: 1; overflow-y: auto; text-align: left; margin: 0; max-width: none;
   display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); grid-template-rows: minmax(100%, auto);
-  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; line-height: 1.6; background: #fbfdfc; color: var(--ink); }
+  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; line-height: 1.6; background: #fbfdfc !important; color: var(--ink) !important; }
 .lg *, .lg *::before, .lg *::after { box-sizing: border-box; }
 
 /* ---------- brand panel ---------- */
 .lg-brand { position: relative; overflow: hidden; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
-  background: linear-gradient(165deg, #d9f0e8 0%, #bfe3d7 55%, #a3d6c8 100%); }
+  background: linear-gradient(165deg, #d9f0e8 0%, #bfe3d7 55%, #a3d6c8 100%) !important; }
 .lg-blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; pointer-events: none; }
 .lg-blob.a { width: 360px; height: 360px; top: -90px; left: -80px; background: #f4fbf8; animation: lg-drift 16s ease-in-out infinite alternate; }
 .lg-blob.b { width: 420px; height: 420px; bottom: -140px; right: -100px; background: #7fd1c2; animation: lg-drift 20s ease-in-out -6s infinite alternate-reverse; }
@@ -50,7 +50,7 @@ const css = `
 .lg-chip svg { color: var(--teal-d); }
 
 /* receipt */
-.lg-receipt { margin-top: 30px; width: 300px; padding: 20px 22px 26px; border-radius: 16px; background: #fff; color: var(--ink);
+.lg-receipt { margin-top: 30px; width: 300px; padding: 20px 22px 26px; border-radius: 16px; background: #fff !important; color: var(--ink);
   transform: rotate(-3deg); box-shadow: 0 28px 50px rgba(18,60,56,.18);
   animation: lg-print 1s cubic-bezier(.2,.8,.2,1) .2s both, lg-float 7s ease-in-out 1.4s infinite alternate;
   -webkit-mask: radial-gradient(circle 6px at 6px 100%, transparent 98%, #000) -6px 100%/12px 100% repeat-x;
@@ -70,8 +70,8 @@ const css = `
 
 /* ---------- form panel ---------- */
 .lg-side { display: grid; place-items: center; padding: 40px 24px;
-  background: radial-gradient(600px 420px at 85% 10%, rgba(127,209,194,.16), transparent 70%), #fbfdfc; }
-.lg-card { width: 100%; max-width: 420px; padding: 38px 36px 34px; background: #fff; border: 1px solid #e3eeea; border-radius: 24px;
+  background: radial-gradient(600px 420px at 85% 10%, rgba(127,209,194,.16), transparent 70%), #fbfdfc !important; }
+.lg-card { width: 100%; max-width: 420px; padding: 38px 36px 34px; background: #fff !important; border: 1px solid #e3eeea !important; border-radius: 24px;
   box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 24px 60px -24px rgba(23,111,101,.25);
   animation: lg-card-in .8s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes lg-card-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -100,10 +100,10 @@ const css = `
 .lg-field { margin-bottom: 16px; }
 .lg-field > label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; color: var(--ink); transition: color .2s; }
 .lg-field:focus-within > label { color: var(--teal-d); }
-.lg-input { position: relative; display: flex; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 14px;
+.lg-input { position: relative; display: flex; align-items: center; background: #fff !important; border: 1.5px solid var(--line); border-radius: 14px;
   transition: border-color .25s, box-shadow .25s, background .25s; }
 .lg-input:hover { border-color: #93b7ae; }
-.lg-input:focus-within { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(31,138,125,.13); }
+.lg-input:focus-within { background: #fff !important; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(31,138,125,.13); }
 .lg-input > svg { position: absolute; left: 15px; color: #5f8a82; pointer-events: none; transition: color .25s, transform .25s; }
 .lg-input:focus-within > svg { color: var(--teal); transform: scale(1.1); }
 .lg-input input { all: unset; width: 100%; height: 48px; padding: 0 48px 0 46px; font-size: 14.5px; color: var(--ink); font-family: inherit; }
@@ -170,9 +170,9 @@ const css = `
 .lg-div { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: #7b9691; font-size: 12.5px; font-weight: 500; }
 .lg-div::before, .lg-div::after { content: ''; flex: 1; height: 1px; background: #e1ece8; }
 .lg-gbtn { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px;
-  border-radius: 14px; font-weight: 600; font-size: 14.5px; color: var(--ink); font-family: inherit; background: #fff; border: 1.5px solid #d5e4df; box-shadow: 0 2px 6px rgba(18,60,56,.04);
+  border-radius: 14px; font-weight: 600; font-size: 14.5px; color: var(--ink); font-family: inherit; background: #fff !important; border: 1.5px solid #d5e4df; box-shadow: 0 2px 6px rgba(18,60,56,.04);
   transition: transform .15s, border-color .2s, background .2s, box-shadow .2s; }
-.lg-gbtn:hover:not(:disabled) { background: #f4faf8; border-color: #9dc2b8; transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(18,60,56,.14); }
+.lg-gbtn:hover:not(:disabled) { background: #f4faf8 !important; border-color: #9dc2b8; transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(18,60,56,.14); }
 .lg-gbtn:active:not(:disabled) { transform: scale(.99); }
 .lg-gbtn:disabled { opacity: .65; cursor: not-allowed; }
 
@@ -376,58 +376,6 @@ export default function LoginPage() {
   };
 
   /* ---------- google login ---------- */
-  // const handleGoogleLogin = () => {
-  //   setErrorMsg("");
-  //   setInfoMsg("");
-
-  //   if (!GOOGLE_CLIENT_ID) {
-  //     fail("មិនទាន់បានកំណត់ VITE_GOOGLE_CLIENT_ID នៅក្នុង .env ទេ");
-  //     return;
-  //   }
-  //   if (!window.google?.accounts?.oauth2) {
-  //     fail("កំពុងផ្ទុកសេវាកម្ម Google សូមព្យាយាមម្ដងទៀតក្នុងពេលបន្តិច...");
-  //     return;
-  //   }
-
-  //   setGoogleLoading(true);
-
-  //   const tokenClient = window.google.accounts.oauth2.initTokenClient({
-  //     client_id: GOOGLE_CLIENT_ID,
-  //     scope: "openid email profile",
-  //     callback: async (tokenResponse) => {
-  //       if (tokenResponse.error || !tokenResponse.access_token) {
-  //         setGoogleLoading(false);
-  //         fail("ការចូលជាមួយ Google ត្រូវបានបោះបង់");
-  //         return;
-  //       }
-
-  //       try {
-  //         const res = await loginWithGoogle(tokenResponse.access_token);
-
-  //         if (res.require_otp) {
-  //           enterOtpStep(res, "");
-  //           return;
-  //         }
-  //         if (res.success || res.token) {
-  //           finishLogin(700);
-  //         } else {
-  //           fail(res.message || "មិនអាចចូលប្រើជាមួយគណនី Google បានទេ");
-  //         }
-  //       } catch (err) {
-  //         fail(err?.response?.data?.message || err.message || "មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់គណនី Google");
-  //       } finally {
-  //         setGoogleLoading(false);
-  //       }
-  //     },
-  //     error_callback: () => {
-  //       setGoogleLoading(false);
-  //     },
-  //   });
-
-  //   tokenClient.requestAccessToken();
-  // };
-
-  /* ---------- google login ---------- */
   const handleGoogleLogin = () => {
     setErrorMsg("");
     setInfoMsg("");
@@ -499,6 +447,7 @@ export default function LoginPage() {
       fail(err?.message || "មិនអាចចាប់ផ្តើម Google Login បានទេ។");
     }
   };
+
   /* ---------- OTP ---------- */
   const submitOtp = async (code) => {
     if (loading || success) return;
@@ -689,7 +638,7 @@ export default function LoginPage() {
         </aside>
 
         {/* Form */}
-        <main className="lg-side">
+        <div className="lg-side">
           <form
             className="lg-card"
             onSubmit={otpStep ? handleVerifyOtp : handleLogin}
@@ -966,7 +915,7 @@ export default function LoginPage() {
               )}
             </div>
           </form>
-        </main>
+        </div>
       </div>
     </>
   );

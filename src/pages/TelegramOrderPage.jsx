@@ -27,6 +27,7 @@ import PosInvoiceModal from "../components/PosInvoiceModal";
 import { listproduct } from "../services/productService";
 import { listTables } from "../services/tableService";
 import api, { resolveProductImage } from "../services/api";
+import noneImage from "../assets/none_image.jpg";
 
 const CUSTOMER_HISTORY_KEY = "tg_customer_order_history_v1";
 const CLIENT_SESSION_KEY = "tg_client_session_id_v1";
@@ -150,32 +151,53 @@ const colorFor = (name = "") => {
 };
 
 function ProductImage({ src, name, className = "tgo-pimg" }) {
-  const [state, setState] = useState(src ? "loading" : "fallback");
+  const [imgSrc, setImgSrc] = useState(src || noneImage);
+  const [isFallback, setIsFallback] = useState(!src);
+  const [loaded, setLoaded] = useState(false);
   const imgRef = useRef(null);
-  useEffect(() => setState(src ? "loading" : "fallback"), [src]);
+
+  useEffect(() => {
+    setImgSrc(src || noneImage);
+    setIsFallback(!src);
+    setLoaded(false);
+  }, [src]);
+
   useEffect(() => {
     const el = imgRef.current;
-    if (el && el.complete && el.naturalWidth > 0) setState("ready");
-  }, [src]);
-  const [c1, c2] = colorFor(name);
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [imgSrc]);
+
   return (
-    <div className={`${className} ${state}`}>
-      {state !== "fallback" && src && (
-        <img
-          ref={imgRef}
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onLoad={() => setState("ready")}
-          onError={() => setState("fallback")}
-        />
-      )}
-      {state === "fallback" && (
-        <div className="tgo-pph" style={{ "--c1": c1, "--c2": c2 }}>
-          {(name || "?").trim().charAt(0).toUpperCase()}
-        </div>
-      )}
+    <div
+      className={`${className} ${loaded ? "ready" : "loading"}`}
+      style={isFallback ? { backgroundColor: "#ffffff" } : undefined}
+    >
+      <img
+        ref={imgRef}
+        src={imgSrc}
+        alt={name || "Product"}
+        loading="lazy"
+        decoding="async"
+        style={
+          isFallback
+            ? {
+                objectFit: "contain",
+                padding: className === "tgo-thumb" ? "6px" : "16px",
+                backgroundColor: "#ffffff",
+              }
+            : undefined
+        }
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          if (imgSrc !== noneImage) {
+            setImgSrc(noneImage);
+            setIsFallback(true);
+          }
+          setLoaded(true);
+        }}
+      />
     </div>
   );
 }

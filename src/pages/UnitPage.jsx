@@ -18,128 +18,233 @@ import {
   Eye,
   Trash2,
   X,
+  Ruler,
 } from "lucide-react";
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
-
-.up { --ink:#0f3733; --text:#26514b; --muted:#5b7873; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e4f3ee; --line:#e1ece8;
-  position: fixed; inset: 0; z-index: 1; overflow-x: hidden; overflow-y: auto; display: block; margin: 0; padding: 0; max-width: none; text-align: left;
-  color: var(--ink); color-scheme: light; line-height: 1.6;
-  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif;
-  background: radial-gradient(760px 380px at 92% -6%, rgba(127,209,194,.24), transparent 70%), #f4f9f7; }
+.up {
+  --ink:#0f1f1d; --muted:#6a8280; --line:#e6eeec; --teal:#0f766e; --teal-d:#0b5e58; --mint:#e0f4f1;
+  position: fixed; inset: 0; z-index: 1; overflow-x: hidden; overflow-y: auto;
+  margin: 0; padding: 0; text-align: left; color: var(--ink); color-scheme: light;
+  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; font-size: 12.5px;
+  background: #f5f9f8;
+}
 .up *, .up *::before, .up *::after { box-sizing: border-box; }
-.up-main { min-height: 100%; display: flex; flex-direction: column; min-width: 0; transition: margin-left .26s cubic-bezier(.4,0,.2,1); }
-.up-body { padding: 28px 32px 44px; }
-
-.up-in { animation: up-rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 70ms); }
-@keyframes up-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.up-main {
+  min-height: 100%; display: flex; flex-direction: column; min-width: 0;
+  transition: margin-left .26s cubic-bezier(.4,0,.2,1);
+}
+.up-body {
+  width: 100%; max-width: 100%; min-width: 0;
+  padding: 16px 20px 36px; overflow-x: hidden;
+}
 
 /* ---------- header ---------- */
-.up-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
-.up-titlewrap { display: flex; align-items: center; gap: 14px; }
-.up-titleico { width: 52px; height: 52px; border-radius: 17px; flex-shrink: 0; display: grid; place-items: center; color: #fff;
-  background: linear-gradient(145deg, #2aa595, #176f65); box-shadow: 0 14px 24px -12px rgba(23,111,101,.65), inset 0 1px 0 rgba(255,255,255,.35); }
-.up .up-title { margin: 0; font-size: 23px; line-height: 1.5; font-weight: 700; letter-spacing: 0; color: var(--ink); }
-.up .up-title small { font-weight: 600; font-size: 14px; color: var(--muted); margin-left: 8px; }
-.up .up-sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
-.up-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.up-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.up-head h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.4px; color: var(--ink); line-height: 1.3; }
+.up-head h2 small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 8px; }
+.up-head p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.up-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.up-btn { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px;
-  border-radius: 13px; font-family: inherit; font-weight: 700; font-size: 14px; transition: transform .15s, box-shadow .25s, background .2s, border-color .2s; }
-.up-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.up-btn.primary { color: #fff; background: linear-gradient(135deg, #25998b, #176f65); box-shadow: 0 10px 20px -8px rgba(23,111,101,.55); }
-.up-btn.primary::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transition: left .7s ease; }
-.up-btn.primary:hover::after { left: 130%; }
-.up-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -10px rgba(23,111,101,.6); }
-.up-btn.ghost { color: var(--text); background: #fff; box-shadow: inset 0 0 0 1.5px #cfe0db; }
-.up-btn.ghost:hover { background: var(--mint); box-shadow: inset 0 0 0 1.5px #a9cfc5; color: var(--teal-d); }
+.up-btn {
+  all: unset; box-sizing: border-box; cursor: pointer; height: 36px; padding: 0 13px;
+  display: inline-flex; align-items: center; gap: 7px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 700; color: var(--ink);
+  background: #fff; border: 1px solid var(--line);
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.up-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(12,37,38,.08); border-color: #cfe0dd; }
+.up-btn.primary {
+  color: #fff; border-color: transparent;
+  background: linear-gradient(135deg,#0f766e,#0b5e58);
+  box-shadow: 0 5px 14px rgba(15,118,110,.25);
+}
+.up-btn.primary:hover:not(:disabled) { box-shadow: 0 8px 18px rgba(15,118,110,.34); border-color: transparent; }
 .up-btn:active { transform: scale(.98); }
-.up-btn:disabled { opacity: .7; cursor: not-allowed; }
-.up-spin { animation: up-spin .8s linear infinite; }
-@keyframes up-spin { to { transform: rotate(360deg); } }
+.up-btn:disabled { opacity: .6; cursor: not-allowed; }
+.up-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.up-spin { animation: up-rot .8s linear infinite; }
 
-/* ---------- stat cards ---------- */
-.up-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 22px; }
-.up-stat { display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: #fff; border: 1px solid var(--line); border-radius: 18px;
-  box-shadow: 0 12px 26px -20px rgba(14,90,81,.55); transition: transform .2s, box-shadow .2s; }
-.up-stat:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -18px rgba(14,90,81,.6); }
-.up-statico { width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center; }
-.up-statico.t1 { background: #dff1ea; color: #176f65; }
-.up-statico.t2 { background: #e8f5d6; color: #4d7c0f; }
-.up-statico.t3 { background: #e0f0f7; color: #0f6d8f; }
-.up-statlabel { font-size: 13px; color: var(--muted); font-weight: 500; }
-.up-statnum { font-size: 22px; line-height: 1.35; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
-.up-statnum small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+/* ---------- tiles ---------- */
+.up-tiles {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 12px; min-width: 0;
+}
+.up-tile {
+  display: flex; align-items: center; gap: 12px; padding: 13px 16px; min-width: 0;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(12,37,38,.03);
+  transition: transform .22s, box-shadow .22s, border-color .22s;
+  animation: up-up .45s cubic-bezier(.2,.7,.2,1) var(--d, 0ms) backwards;
+}
+.up-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(12,37,38,.08); border-color: #d3e2df; }
+.up-chip-i { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; }
+.t-dark { background: #c8f169; color: #0c2526; }
+.t-green { background: #e7f8ee; color: #15803d; }
+.t-blue { background: #e3eeff; color: #2563eb; }
+.up-tile span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-tile b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -.5px; margin-top: 1px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.up-tile b small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 5px; }
+.up-tile.hero {
+  border-color: transparent; color: #f4faf8;
+  background: radial-gradient(240px 120px at 100% 0%, rgba(200,241,105,.22), transparent 65%), linear-gradient(145deg,#0f2d2e,#0a1f20);
+}
+.up-tile.hero span { color: #9db8b4; }
+.up-tile.hero b small { color: #8da9a5; }
+.up-tile.hero:hover { border-color: transparent; box-shadow: 0 14px 28px rgba(12,37,38,.25); }
 
-/* ---------- panel: toolbar + table ---------- */
-.up-panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 16px 34px -26px rgba(14,90,81,.6); }
-.up-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-.up-search { position: relative; flex: 1; min-width: 240px; max-width: 480px; display: flex; align-items: center; }
-.up-search > svg { position: absolute; left: 14px; color: #5f8a82; pointer-events: none; transition: color .2s; }
-.up-search:focus-within > svg { color: var(--teal); }
-.up-search input { width: 100%; height: 44px; padding: 0 40px 0 42px; font-size: 14px; font-family: inherit; color: var(--ink); background: #f6faf8;
-  border: 1.5px solid #d3e4df; border-radius: 13px; outline: none; transition: border-color .2s, box-shadow .2s, background .2s; color-scheme: light; }
-.up-search input::placeholder { color: #86a39d; }
-.up-search input:hover { border-color: #b9d3cc; }
-.up-search input:focus { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(31,138,125,.13); }
-.up-clear { all: unset; cursor: pointer; position: absolute; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: #5f8a82; transition: background .2s, color .2s; }
-.up-clear:hover { background: var(--mint); color: var(--teal-d); }
-.up-clear:focus-visible { outline: 2px solid var(--teal); }
-.up-count { font-size: 13px; color: var(--muted); }
+/* ---------- error ---------- */
+.up-err {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #fff1f0; color: #b42318; border: 1px solid #fecdca;
+  padding: 10px 14px; border-radius: 11px; margin-bottom: 12px; font-size: 12.5px;
+}
+.up-err button { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
+
+/* ---------- panel ---------- */
+.up-panel {
+  width: 100%; min-width: 0; background: #fff; border: 1px solid var(--line);
+  border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(12,37,38,.03);
+  animation: up-up .45s cubic-bezier(.2,.7,.2,1) 180ms backwards;
+}
+.up-tools {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding: 11px 14px; border-bottom: 1px solid var(--line);
+}
+.up-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.up-search { position: relative; display: flex; align-items: center; width: 260px; max-width: 100%; }
+.up-search > svg { position: absolute; left: 11px; color: #8aa3a0; pointer-events: none; }
+.up-search input {
+  all: unset; box-sizing: border-box; width: 100%; height: 35px; padding: 0 32px 0 34px;
+  font-size: 12.5px; color: var(--ink); background: #f1f6f5; border: 1.5px solid transparent;
+  border-radius: 10px; transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.up-search input::placeholder { color: #8aa3a0; }
+.up-search input:focus { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+.up-x {
+  all: unset; cursor: pointer; position: absolute; right: 5px; width: 24px; height: 24px;
+  display: grid; place-items: center; border-radius: 7px; color: #8aa3a0;
+}
+.up-x:hover { background: #e3ecea; color: var(--ink); }
+
+.up-seg { display: flex; gap: 2px; padding: 3px; background: #eef4f2; border-radius: 10px; }
+.up-sb {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px;
+  border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--muted);
+  transition: background .15s, color .15s;
+}
+.up-sb:hover { color: var(--ink); }
+.up-sb.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(12,37,38,.12); }
+.up-count { font-size: 12px; color: var(--muted); }
 .up-count b { color: var(--ink); font-weight: 700; }
 
-.up-tablewrap { overflow-x: auto; }
-.up-table { width: 100%; min-width: 880px; border-collapse: collapse; text-align: left; }
-.up-table th { padding: 13px 18px; background: #f3f9f7; color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; border-bottom: 1px solid var(--line); }
-.up-table td { padding: 14px 18px; font-size: 14px; border-bottom: 1px solid #eef4f2; vertical-align: middle; }
+/* ---------- table ---------- */
+.up-tablewrap { width: 100%; max-width: 100%; overflow-x: auto; }
+.up-table { width: 100%; border-collapse: collapse; text-align: left; }
+.up-table th {
+  height: 36px; padding: 0 14px; background: #f7fbfa; color: var(--muted);
+  font-size: 11px; font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--line);
+}
+.up-table td {
+  padding: 10px 14px; font-size: 12.5px; border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
 .up-table tbody tr:last-child td { border-bottom: 0; }
-.up-row { animation: up-fadein .4s ease both; animation-delay: calc(min(var(--i), 12) * 30ms); transition: background .15s; }
+.up-row {
+  transition: background .12s;
+  animation: up-slide .35s cubic-bezier(.2,.7,.2,1) calc(min(var(--i), 12) * 24ms) backwards;
+}
 .up-row:hover { background: #f6fbf9; }
-@keyframes up-fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-.up-idx { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
-.up-name { all: unset; cursor: pointer; display: block; font-weight: 700; font-size: 14.5px; color: var(--ink); transition: color .15s; }
-.up-name:hover { color: var(--teal-d); text-decoration: underline; text-underline-offset: 3px; }
+.up-idx { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 12px; }
+.up-unitcell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.up-av {
+  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+  display: grid; place-items: center; font-weight: 800; font-size: 12px;
+  background: #e0f4f1; color: #0f766e;
+}
+.up-av.derived { background: #e3eeff; color: #1d4ed8; }
+.up-name {
+  all: unset; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink);
+  transition: color .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.up-name:hover { color: var(--teal); text-decoration: underline; text-underline-offset: 2px; }
 .up-name:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
-.up-id { font-size: 12px; color: #6f8c86; margin-top: 1px; }
-.up-pill { display: inline-block; padding: 3px 12px; border-radius: 99px; background: var(--mint); color: var(--teal-d); font-weight: 700; font-size: 12.5px; }
-.up-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; }
-.up-tag.base { background: #e8f5d6; color: #4d7c0f; }
-.up-tag.base::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #6ba51f; }
-.up-tag.ref { background: #eef4f2; color: var(--text); }
-.up-op { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.up-op i { font-style: normal; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--mint); color: var(--teal-d); font-weight: 800; }
-.up-dash { color: #9bb3ae; }
-.up-date { color: var(--muted); font-size: 13px; white-space: nowrap; }
 
-.up-acts { display: inline-flex; gap: 4px; }
-.up-act { all: unset; cursor: pointer; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: var(--muted); transition: background .18s, color .18s, transform .15s; }
-.up-act:hover { background: var(--mint); color: var(--teal-d); transform: translateY(-1px); }
-.up-act.danger:hover { background: #fde8e6; color: #b42318; }
-.up-act:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.up-short {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px; font-weight: 600; color: #35504c;
+}
+.up-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.up-badge.base { background: #e7f8ee; color: #15803d; }
+.up-badge.base::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #16a34a; }
+.up-plain { font-size: 12.5px; color: #35504c; font-weight: 500; }
+
+.up-op {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; font-size: 12.5px;
+}
+.up-op i {
+  font-style: normal; width: 22px; height: 22px; border-radius: 6px;
+  display: grid; place-items: center; background: #eef4f2; color: #0f766e; font-weight: 800; font-size: 12px;
+}
+.up-dash { color: #9bb3ae; }
+.up-date { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+.up-acts { display: inline-flex; gap: 5px; justify-content: flex-end; }
+.up-ib {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 29px; height: 29px;
+  display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line);
+  background: #fff; color: var(--muted);
+  transition: background .15s, color .15s, border-color .15s, transform .15s;
+}
+.up-ib:hover { transform: translateY(-1px); }
+.up-ib.v:hover { background: #e3eeff; color: #2563eb; border-color: #c7dcff; }
+.up-ib.e:hover { background: #e0f4f1; color: var(--teal); border-color: #b9e4de; }
+.up-ib.d:hover { background: #fdecea; color: #c0392b; border-color: #f6cfca; }
+.up-ib:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 /* ---------- states ---------- */
-.up-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 13px 16px; border-radius: 14px;
-  background: #fff4f2; color: #b42318; border: 1px solid #fcd5cf; font-size: 14px; animation: up-fadein .3s ease both; }
-.up-error button { all: unset; cursor: pointer; font-weight: 700; padding: 5px 12px; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1px #fcd5cf; }
-.up-error button:hover { background: #fde8e6; }
-.up-skel-row { display: flex; align-items: center; gap: 24px; padding: 18px 20px; border-bottom: 1px solid #eef4f2; }
-.up-skel { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #eaf3f0 25%, #f7fbfa 37%, #eaf3f0 63%); background-size: 400% 100%; animation: up-shim 1.4s ease infinite; }
-@keyframes up-shim { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.up-empty { padding: 60px 20px 64px; text-align: center; }
-.up-emptyico { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 24px; display: grid; place-items: center; background: var(--mint); color: var(--teal-d); animation: up-float 4s ease-in-out infinite alternate; }
-@keyframes up-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
-.up .up-emptytitle { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--ink); }
-.up-emptytext { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+.up-skel {
+  height: 50px; margin: 0 14px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 14px;
+}
+.up-skel i {
+  display: block; height: 11px; border-radius: 6px;
+  background: linear-gradient(90deg,#eef4f2,#f7faf9,#eef4f2);
+  background-size: 200% 100%; animation: up-shine 1.3s linear infinite;
+}
+.up-empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+.up-empty-ico {
+  width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 16px;
+  display: grid; place-items: center; background: #eef4f2; color: var(--teal);
+}
+.up-empty b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 3px; }
+.up-empty p { margin: 0 0 16px; font-size: 12.5px; }
 
+@keyframes up-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes up-slide { from { opacity: 0; transform: translateX(-6px); } }
+@keyframes up-shine { to { background-position: -200% 0; } }
+@keyframes up-rot { to { transform: rotate(360deg); } }
+
+@media (max-width: 900px) {
+  .up-table { min-width: 680px; }
+}
 @media (max-width: 720px) {
-  .up-body { padding: 20px 16px 36px; }
-  .up .up-title small { display: block; margin: 0; }
+  .up-body { padding: 14px 12px 32px; }
+  .up-tiles { grid-template-columns: 1fr; }
+  .up-search, .up-left { width: 100%; }
+  .up-head h2 small { display: block; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .up *, .up *::before, .up *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .up *, .up *::before, .up *::after { animation: none !important; transition: none !important; }
 }
 `;
 
@@ -153,9 +258,9 @@ export default function UnitPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_WIDTH);
 
-  // State សម្រាប់បើក/បិទ Modal (Create, View, Edit)
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [viewingUnit, setViewingUnit] = useState(null);
   const [editingUnit, setEditingUnit] = useState(null);
@@ -181,7 +286,6 @@ export default function UnitPage() {
     }
   };
 
-  // មុខងារលុបឯកតាទំនិញដោយប្រើ Sweet Confirm & Toastr
   const handleDelete = async (u) => {
     const confirmed = await sweetConfirm({
       title: tu.confirmDeleteTitle,
@@ -202,24 +306,33 @@ export default function UnitPage() {
     }
   };
 
-  // ច្រោះឯកតាទំនិញតាមការ Search
+  const unitById = useMemo(() => {
+    const map = {};
+    units.forEach((u) => {
+      map[u.id] = u;
+    });
+    return map;
+  }, [units]);
+
+  const stats = useMemo(() => {
+    const all = units.length;
+    const base = units.filter((u) => !u.base_unit_id).length;
+    return { all, base, derived: all - base };
+  }, [units]);
+
   const filteredUnits = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return units.filter((u) => {
-      const q = search.trim().toLowerCase();
-      return (
+      const matchSearch =
         !q ||
         u.name?.toLowerCase().includes(q) ||
-        u.short_name?.toLowerCase().includes(q)
-      );
+        u.short_name?.toLowerCase().includes(q);
+      const isBase = !u.base_unit_id;
+      const matchFilter =
+        filter === "all" || (filter === "base" ? isBase : !isBase);
+      return matchSearch && matchFilter;
     });
-  }, [units, search]);
-
-  // ស្ថិតិសង្ខេបខាងលើ
-  const stats = useMemo(() => {
-    const total = units.length;
-    const baseUnits = units.filter((u) => !u.base_unit_id).length;
-    return { total, baseUnits, derived: total - baseUnits };
-  }, [units]);
+  }, [units, search, filter]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "-";
@@ -232,13 +345,13 @@ export default function UnitPage() {
     });
   };
 
-  const statCards = [
-    { label: tu.statTotal, value: stats.total, icon: Scale, tone: "t1" },
-    { label: tu.statBase, value: stats.baseUnits, icon: Scale, tone: "t2" },
-    { label: tu.statDerived, value: stats.derived, icon: Layers, tone: "t3" },
+  const FILTERS = [
+    { key: "all", label: lang === "km" ? "ទាំងអស់" : "All", count: stats.all },
+    { key: "base", label: tu.baseBadge || "Base", count: stats.base },
+    { key: "derived", label: lang === "km" ? "រង" : "Derived", count: stats.derived },
   ];
 
-  const hasSearch = search.trim() !== "";
+  const hasSearch = search.trim() !== "" || filter !== "all";
 
   return (
     <>
@@ -251,56 +364,71 @@ export default function UnitPage() {
           <Appbar />
 
           <div className="up-body">
-            {/* Header & Action Buttons */}
-            <div className="up-head up-in" style={{ "--d": 0 }}>
-              <div className="up-titlewrap">
-                <div className="up-titleico">
-                  <Scale size={26} strokeWidth={1.9} />
-                </div>
-                <div>
-                  <h2 className="up-title">
-                    {tu.heading}
-                    {lang === "km" && <small>Product Units</small>}
-                  </h2>
-                  <p className="up-sub">{tu.subHeading}</p>
-                </div>
+            {/* Header */}
+            <div className="up-head">
+              <div>
+                <h2>
+                  {tu.heading}
+                  {lang === "km" && <small>Product Units</small>}
+                </h2>
+                <p>{tu.subHeading}</p>
               </div>
-
               <div className="up-actions">
-                <button className="up-btn ghost" onClick={fetchUnits} disabled={loading}>
-                  <RefreshCw size={16} className={loading ? "up-spin" : ""} />
+                <button className="up-btn" onClick={fetchUnits} disabled={loading}>
+                  <RefreshCw size={15} className={loading ? "up-spin" : ""} />
                   <span>{tu.refresh}</span>
                 </button>
                 <button className="up-btn primary" onClick={() => setIsCreateOpen(true)}>
-                  <Plus size={17} strokeWidth={2.4} />
+                  <Plus size={16} strokeWidth={2.4} />
                   <span>{tu.addNew}</span>
                 </button>
               </div>
             </div>
 
-            {/* Summary Cards */}
-            <div className="up-stats">
-              {statCards.map((c, i) => {
-                const Icon = c.icon;
-                return (
-                  <div className="up-stat up-in" style={{ "--d": i + 1 }} key={c.label}>
-                    <div className={`up-statico ${c.tone}`}>
-                      <Icon size={22} strokeWidth={1.9} />
-                    </div>
-                    <div>
-                      <div className="up-statlabel">{c.label}</div>
-                      <div className="up-statnum">
-                        {c.value}
-                        <small>{tu.unitSuffix}</small>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Stat Tiles */}
+            <div className="up-tiles">
+              <div className="up-tile hero" style={{ "--d": "0ms" }}>
+                <div className="up-chip-i t-dark">
+                  <Scale size={18} strokeWidth={2} />
+                </div>
+                <div>
+                  <span>{tu.statTotal}</span>
+                  <b>
+                    {stats.all}
+                    <small>{tu.unitSuffix}</small>
+                  </b>
+                </div>
+              </div>
+
+              <div className="up-tile" style={{ "--d": "60ms" }}>
+                <div className="up-chip-i t-green">
+                  <Ruler size={18} strokeWidth={2} />
+                </div>
+                <div>
+                  <span>{tu.statBase}</span>
+                  <b>
+                    {stats.base}
+                    <small>{tu.unitSuffix}</small>
+                  </b>
+                </div>
+              </div>
+
+              <div className="up-tile" style={{ "--d": "120ms" }}>
+                <div className="up-chip-i t-blue">
+                  <Layers size={18} strokeWidth={2} />
+                </div>
+                <div>
+                  <span>{tu.statDerived}</span>
+                  <b>
+                    {stats.derived}
+                    <small>{tu.unitSuffix}</small>
+                  </b>
+                </div>
+              </div>
             </div>
 
             {errorMsg && (
-              <div className="up-error" role="alert">
+              <div className="up-err" role="alert">
                 <span>{errorMsg}</span>
                 <button type="button" onClick={fetchUnits}>
                   {tu.tryAgain}
@@ -308,29 +436,46 @@ export default function UnitPage() {
               </div>
             )}
 
-            {/* Search + Units Table */}
-            <div className="up-panel up-in" style={{ "--d": 4 }}>
-              <div className="up-toolbar">
-                <div className="up-search">
-                  <Search size={17} />
-                  <input
-                    type="text"
-                    placeholder={tu.searchPlaceholder}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    aria-label={tu.searchPlaceholder}
-                  />
-                  {hasSearch && (
-                    <button
-                      type="button"
-                      className="up-clear"
-                      onClick={() => setSearch("")}
-                      aria-label={tu.clearSearch}
-                    >
-                      <X size={16} />
-                    </button>
-                  )}
+            {/* Table Panel */}
+            <section className="up-panel">
+              <div className="up-tools">
+                <div className="up-left">
+                  <div className="up-search">
+                    <Search size={15} />
+                    <input
+                      type="text"
+                      placeholder={tu.searchPlaceholder}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      aria-label={tu.searchPlaceholder}
+                    />
+                    {search && (
+                      <button
+                        type="button"
+                        className="up-x"
+                        onClick={() => setSearch("")}
+                        aria-label={tu.clearSearch}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="up-seg" role="group" aria-label="Filter units">
+                    {FILTERS.map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        className={`up-sb${filter === f.key ? " on" : ""}`}
+                        aria-pressed={filter === f.key}
+                        onClick={() => setFilter(f.key)}
+                      >
+                        {f.label} <span style={{ opacity: 0.6 }}>{f.count}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
                 {!loading && (
                   <div className="up-count">
                     {tu.showing} <b>{filteredUnits.length}</b> / {units.length} {tu.unitSuffix}
@@ -341,35 +486,41 @@ export default function UnitPage() {
               {loading ? (
                 <div aria-busy="true">
                   {[0, 1, 2, 3, 4].map((i) => (
-                    <div className="up-skel-row" key={i}>
-                      <div className="up-skel" style={{ width: 24 }} />
-                      <div className="up-skel" style={{ width: "22%" }} />
-                      <div className="up-skel" style={{ width: "10%" }} />
-                      <div className="up-skel" style={{ width: "12%" }} />
-                      <div className="up-skel" style={{ width: "10%" }} />
-                      <div className="up-skel" style={{ width: "12%", marginLeft: "auto" }} />
+                    <div className="up-skel" key={i}>
+                      <i style={{ width: 20 }} />
+                      <i style={{ width: 32, height: 32, borderRadius: 9 }} />
+                      <i style={{ width: "22%" }} />
+                      <i style={{ width: "12%" }} />
+                      <i style={{ width: "12%", marginLeft: "auto" }} />
                     </div>
                   ))}
                 </div>
               ) : filteredUnits.length === 0 ? (
                 <div className="up-empty">
-                  <div className="up-emptyico">
-                    <Scale size={32} strokeWidth={1.7} />
+                  <div className="up-empty-ico">
+                    <Scale size={24} strokeWidth={1.8} />
                   </div>
-                  <h3 className="up-emptytitle">
-                    {hasSearch ? tu.emptySearch : tu.emptyNoSearch}
-                  </h3>
-                  <p className="up-emptytext">
-                    {hasSearch ? tu.emptySubSearch : tu.emptySubNoSearch}
-                  </p>
+                  <b>{hasSearch ? tu.emptySearch : tu.emptyNoSearch}</b>
+                  <p>{hasSearch ? tu.emptySubSearch : tu.emptySubNoSearch}</p>
                   {hasSearch ? (
-                    <button className="up-btn ghost" onClick={() => setSearch("")}>
-                      <X size={16} />
+                    <button
+                      type="button"
+                      className="up-btn"
+                      onClick={() => {
+                        setSearch("");
+                        setFilter("all");
+                      }}
+                    >
+                      <X size={14} />
                       <span>{tu.clearSearch}</span>
                     </button>
                   ) : (
-                    <button className="up-btn primary" onClick={() => setIsCreateOpen(true)}>
-                      <Plus size={17} strokeWidth={2.4} />
+                    <button
+                      type="button"
+                      className="up-btn primary"
+                      onClick={() => setIsCreateOpen(true)}
+                    >
+                      <Plus size={15} strokeWidth={2.4} />
                       <span>{tu.addNew}</span>
                     </button>
                   )}
@@ -379,99 +530,119 @@ export default function UnitPage() {
                   <table className="up-table">
                     <thead>
                       <tr>
-                        <th style={{ width: 60 }}>#</th>
+                        <th style={{ width: 48 }}>#</th>
                         <th>{tu.colName}</th>
                         <th>{tu.colShortName}</th>
                         <th>{tu.colBaseUnit}</th>
                         <th>{tu.colOperation}</th>
                         <th>{tu.colCreated}</th>
-                        <th style={{ textAlign: "center" }}>{tu.colActions}</th>
+                        <th style={{ textAlign: "right", width: 120 }}>{tu.colActions}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredUnits.map((u, index) => (
-                        <tr className="up-row" style={{ "--i": index }} key={u.id || index}>
-                          <td className="up-idx">{index + 1}</td>
+                      {filteredUnits.map((u, index) => {
+                        const baseUnit = u.base_unit_id ? unitById[u.base_unit_id] : null;
+                        const initials = String(u.short_name || u.name || "U")
+                          .trim()
+                          .slice(0, 2)
+                          .toUpperCase();
 
-                          <td>
-                            <button type="button" className="up-name" onClick={() => setViewingUnit(u)}>
-                              {u.name}
-                            </button>
-                            <div className="up-id">ID: #{u.id}</div>
-                          </td>
+                        return (
+                          <tr
+                            className="up-row"
+                            style={{ "--i": index }}
+                            key={u.id || index}
+                          >
+                            <td className="up-idx">{index + 1}</td>
 
-                          <td>
-                            {u.short_name ? (
-                              <span className="up-pill">{u.short_name}</span>
-                            ) : (
-                              <span className="up-dash">-</span>
-                            )}
-                          </td>
+                            <td>
+                              <div className="up-unitcell">
+                                <span className={`up-av${u.base_unit_id ? " derived" : ""}`}>
+                                  {initials}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="up-name"
+                                  onClick={() => setViewingUnit(u)}
+                                >
+                                  {u.name}
+                                </button>
+                              </div>
+                            </td>
 
-                          <td>
-                            {u.base_unit_id ? (
-                              <span className="up-tag ref">#{u.base_unit_id}</span>
-                            ) : (
-                              <span className="up-tag base">{tu.baseBadge}</span>
-                            )}
-                          </td>
+                            <td>
+                              {u.short_name ? (
+                                <span className="up-short">{u.short_name}</span>
+                              ) : (
+                                <span className="up-dash">-</span>
+                              )}
+                            </td>
 
-                          <td>
-                            {u.base_unit_id ? (
-                              <span className="up-op">
-                                <i>{opSymbol(u.operator || "*")}</i>
-                                {u.value || 1}
-                              </span>
-                            ) : (
-                              <span className="up-dash">-</span>
-                            )}
-                          </td>
+                            <td>
+                              {u.base_unit_id ? (
+                                <span className="up-plain">
+                                  {baseUnit ? baseUnit.name : `#${u.base_unit_id}`}
+                                </span>
+                              ) : (
+                                <span className="up-badge base">{tu.baseBadge}</span>
+                              )}
+                            </td>
 
-                          <td className="up-date">{formatDate(u.created_at)}</td>
+                            <td>
+                              {u.base_unit_id ? (
+                                <span className="up-op">
+                                  <i>{opSymbol(u.operator || "*")}</i>
+                                  <span>{u.value || 1}</span>
+                                </span>
+                              ) : (
+                                <span className="up-dash">-</span>
+                              )}
+                            </td>
 
-                          {/* Actions (View, Edit, Delete) */}
-                          <td style={{ textAlign: "center" }}>
-                            <div className="up-acts">
-                              <button
-                                type="button"
-                                className="up-act"
-                                onClick={() => setViewingUnit(u)}
-                                title={tu.viewTitle}
-                                aria-label={`${tu.viewTitle} ${u.name}`}
-                              >
-                                <Eye size={17} />
-                              </button>
-                              <button
-                                type="button"
-                                className="up-act"
-                                onClick={() => setEditingUnit(u)}
-                                title={tu.editTitle}
-                                aria-label={`${tu.editTitle} ${u.name}`}
-                              >
-                                <Pencil size={17} />
-                              </button>
-                              <button
-                                type="button"
-                                className="up-act danger"
-                                onClick={() => handleDelete(u)}
-                                title={tu.deleteTitle}
-                                aria-label={`${tu.deleteTitle} ${u.name}`}
-                              >
-                                <Trash2 size={17} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="up-date">{formatDate(u.created_at)}</td>
+
+                            <td style={{ textAlign: "right" }}>
+                              <div className="up-acts">
+                                <button
+                                  type="button"
+                                  className="up-ib v"
+                                  onClick={() => setViewingUnit(u)}
+                                  title={tu.viewTitle}
+                                  aria-label={`${tu.viewTitle} ${u.name}`}
+                                >
+                                  <Eye size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="up-ib e"
+                                  onClick={() => setEditingUnit(u)}
+                                  title={tu.editTitle}
+                                  aria-label={`${tu.editTitle} ${u.name}`}
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="up-ib d"
+                                  onClick={() => handleDelete(u)}
+                                  title={tu.deleteTitle}
+                                  aria-label={`${tu.deleteTitle} ${u.name}`}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               )}
-            </div>
+            </section>
           </div>
         </div>
 
-        {/* Modal បង្កើតឯកតាថ្មី */}
         <CreateUnitModal
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
@@ -482,7 +653,6 @@ export default function UnitPage() {
           existingUnits={units}
         />
 
-        {/* Modal មើលព័ត៌មានលម្អិតឯកតា */}
         <ViewUnitModal
           isOpen={Boolean(viewingUnit)}
           unit={viewingUnit}
@@ -491,7 +661,6 @@ export default function UnitPage() {
           onDelete={handleDelete}
         />
 
-        {/* Modal កែប្រែឯកតា */}
         <EditUnitModal
           isOpen={Boolean(editingUnit)}
           unit={editingUnit}

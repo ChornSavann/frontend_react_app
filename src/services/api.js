@@ -1,13 +1,27 @@
 // src/services/api.js
 import axios from 'axios';
 
-const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api';
+export const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000/api';
 // const DEFAULT_SERVER_API_URL = 'https://134.209.101.7.nip.io/api';
 
 // export const BASE_API_URL = (
 //   import.meta.env?.VITE_API_URL?.trim() || DEFAULT_SERVER_API_URL
 // ).replace(/\/+$/, '');
 // const BASE_API_URL = import.meta.env?.VITE_API_URL || 'http://188.166.183.215:30030/api';
+
+export const ASSET_BASE_URL = BASE_API_URL.replace(/\/api\/?$/, '');
+
+export const getAssetUrl = (path) => {
+  if (!path) return null;
+  if (
+    path.startsWith('http') ||
+    path.startsWith('blob:') ||
+    path.startsWith('data:')
+  ) {
+    return path;
+  }
+  return `${ASSET_BASE_URL}/${path.replace(/^\/+/, '')}`;
+};
 
 const TOKEN_KEYS = ['auth_token', 'token', 'access_token'];
 

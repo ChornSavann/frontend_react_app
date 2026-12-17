@@ -35,9 +35,9 @@ import {
   Clock,
   QrCode,
   AlertCircle,
+  Utensils,
 } from "lucide-react";
 
-// ប្តូរទៅ true នៅពេលអ្នកបង្កើត SettingController ក្នុង Laravel រួច
 const ENABLE_REMOTE_SYNC = false;
 
 const css = `
@@ -109,7 +109,7 @@ body.dark .st,
 
 .st *, .st *::before, .st *::after { box-sizing: border-box; }
 .st-main { min-height: 100%; display: flex; flex-direction: column; min-width: 0; transition: margin-left .26s cubic-bezier(.4,0,.2,1); }
-.st-body { padding: 28px 32px 44px; }
+.st-body { padding: 24px 18px 44px; }
 
 .st-in { animation: st-rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 60ms); }
 @keyframes st-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -169,6 +169,11 @@ body.dark .st,
 .st-switch input:checked + .st-slider { background: var(--teal); }
 .st-switch input:checked + .st-slider::before { transform: translateX(20px); }
 
+/* Mode Badge */
+.st-mode-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 700; margin-top: 6px; }
+.st-mode-pill.on { background: var(--mint); color: var(--teal-d); }
+.st-mode-pill.off { background: var(--warn-bg); color: var(--warn-text); }
+
 /* Telegram Status Box */
 .st-tg-box { margin-top: 2px; padding: 16px; border-radius: 14px; background: var(--tg-bg); border: 1px dashed var(--tg-border); display: grid; gap: 12px; }
 .st-tg-badges { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -194,9 +199,15 @@ body.dark .st,
 
 export default function SettingsPage() {
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_WIDTH);
-  const [settings, setSettings] = useState(() => getPosSettings());
+  const [settings, setSettings] = useState(() => ({
+    enable_table_management: true,
+    ...getPosSettings(),
+  }));
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
-    JSON.stringify(getPosSettings()),
+    JSON.stringify({
+      enable_table_management: true,
+      ...getPosSettings(),
+    }),
   );
   const [activeStore, setActiveStore] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -205,12 +216,17 @@ export default function SettingsPage() {
   const { t } = useTranslation();
   const s = t?.settings || {};
 
+  const isTableEnabled = settings.enable_table_management !== false;
+
   const isDirty = useMemo(
-    () => JSON.stringify(normalizePosSettings(settings)) !== savedSnapshot,
+    () =>
+      JSON.stringify({
+        ...normalizePosSettings(settings),
+        enable_table_management: settings.enable_table_management !== false,
+      }) !== savedSnapshot,
     [settings, savedSnapshot],
   );
 
-  // Warn before leaving if there are unsaved changes
   useEffect(() => {
     if (!isDirty) return;
     const onBeforeUnload = (e) => {
@@ -221,12 +237,15 @@ export default function SettingsPage() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [isDirty]);
 
-  // Load settings via settingService + store info
   useEffect(() => {
     (async () => {
       const loaded = await fetchSettings({ useRemote: ENABLE_REMOTE_SYNC });
-      setSettings(loaded);
-      setSavedSnapshot(JSON.stringify(loaded));
+      const merged = {
+        enable_table_management: true,
+        ...loaded,
+      };
+      setSettings(merged);
+      setSavedSnapshot(JSON.stringify(merged));
     })();
 
     (async () => {
@@ -262,22 +281,34 @@ export default function SettingsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { data, synced } = await saveSettings(settings, {
+      const payloadToSave = {
+        ...settings,
+        enable_table_management: settings.enable_table_management !== false,
+      };
+      const { data, synced } = await saveSettings(payloadToSave, {
         useRemote: ENABLE_REMOTE_SYNC,
       });
-      setSettings(data);
-      setSavedSnapshot(JSON.stringify(data));
+      const finalData = {
+        ...data,
+        enable_table_management: payloadToSave.enable_table_management,
+      };
+      // ធានាថា localStorage រក្សាទុក enable_table_management ទោះ normalizePosSettings មិនទាន់បានកែក៏ដោយ
+      localStorage.setItem("pos_settings", JSON.stringify(finalData));
+      window.dispatchEvent(new Event("pos-settings-updated"));
+
+      setSettings(finalData);
+      setSavedSnapshot(JSON.stringify(finalData));
       toastr.success(
         s.saveSuccessTitle || "រក្សាទុកជោគជ័យ",
         synced
           ? s.saveSuccessMsg || "ការកំណត់ប្រព័ន្ធត្រូវបានរក្សាទុក (Local + Server)!"
           : s.saveSuccessLocalMsg ||
-              "ការកំណត់ប្រព័ន្ធត្រូវបានរក្សាទុកក្នុង LocalStorage!"
+              "ការកំណត់ប្រព័ន្ធត្រូវបានរក្សាទុកក្នុង LocalStorage!",
       );
     } catch (err) {
       toastr.error(
         s.saveErrorTitle || "មានបញ្ហា",
-        err?.message || s.saveErrorMsg || "មិនអាចរក្សាទុកការកំណត់បានទេ"
+        err?.message || s.saveErrorMsg || "មិនអាចរក្សាទុកការកំណត់បានទេ",
       );
     } finally {
       setTimeout(() => setSaving(false), 200);
@@ -286,8 +317,12 @@ export default function SettingsPage() {
 
   const handleReset = async () => {
     const { data } = await resetSettings({ useRemote: ENABLE_REMOTE_SYNC });
-    setSettings(data);
-    setSavedSnapshot(JSON.stringify(data));
+    const finalData = {
+      ...data,
+      enable_table_management: true,
+    };
+    setSettings(finalData);
+    setSavedSnapshot(JSON.stringify(finalData));
     toastr.info(
       s.resetTitle || "កំណត់ឡើងវិញ",
       s.resetMsg || "បានត្រឡប់ទៅការកំណត់ដើម (Default) រួចរាល់",
@@ -419,8 +454,66 @@ export default function SettingsPage() {
             <div className="st-layout">
               {/* Form */}
               <form id="pos-settings-form" onSubmit={handleSave}>
-                {/* 1. Currency & Tax */}
+                {/* 0. Table & Selling Mode */}
                 <div className="st-card st-in" style={{ "--d": 1 }}>
+                  <div className="st-card-head">
+                    <div className="st-card-ico">
+                      <Utensils size={20} />
+                    </div>
+                    <div>
+                      <h3 className="st-card-title">
+                        {s.tableModeTitle ||
+                          "ការគ្រប់គ្រងតុ និងប្រភេទហាង (Table & Selling Mode)"}
+                      </h3>
+                      <p className="st-card-desc">
+                        {s.tableModeDesc ||
+                          "បើកឬបិទការជ្រើសរើសតុនៅទំព័រ POS និង Telegram Order ទៅតាមប្រភេទអាជីវកម្មរបស់អ្នក"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="st-grid2">
+                    <div className="st-field full">
+                      <div className="st-toggle-row">
+                        <div>
+                          <div className="st-label">
+                            {s.enableTableTitle ||
+                              "ប្រើប្រាស់ប្រព័ន្ធតុ (Enable Table Management)"}
+                          </div>
+                          <div className="st-hint">
+                            {s.enableTableHint ||
+                              "បើកសម្រាប់ភោជនីយដ្ឋាន ឬហាងកាហ្វេមានតុអង្គុយ · បិទសម្រាប់ហាងលក់ទំនិញរាយ ឬ Takeaway ដែលគ្មានតុ"}
+                          </div>
+                          <div>
+                            <span
+                              className={`st-mode-pill ${isTableEnabled ? "on" : "off"}`}
+                            >
+                              {isTableEnabled
+                                ? "🟢 បើកដំណើរការតុ (តម្រូវឱ្យរើសតុ / Hold តុ)"
+                                : "🟠 បិទប្រព័ន្ធតុ (លក់ផ្ទាល់ដោយមិនបាច់រើសតុ)"}
+                            </span>
+                          </div>
+                        </div>
+                        <label className="st-switch">
+                          <input
+                            type="checkbox"
+                            checked={isTableEnabled}
+                            onChange={(e) =>
+                              handleChange(
+                                "enable_table_management",
+                                e.target.checked,
+                              )
+                            }
+                          />
+                          <span className="st-slider" />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 1. Currency & Tax */}
+                <div className="st-card st-in" style={{ "--d": 2 }}>
                   <div className="st-card-head">
                     <div className="st-card-ico">
                       <Coins size={20} />
@@ -577,7 +670,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* 2. Receipt & Printer */}
-                <div className="st-card st-in" style={{ "--d": 2 }}>
+                <div className="st-card st-in" style={{ "--d": 3 }}>
                   <div className="st-card-head">
                     <div className="st-card-ico">
                       <Receipt size={20} />
@@ -731,7 +824,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* 3. Telegram Alert Settings */}
-                <div className="st-card st-in" style={{ "--d": 3 }}>
+                <div className="st-card st-in" style={{ "--d": 4 }}>
                   <div className="st-card-head">
                     <div className="st-card-ico">
                       <Bell size={20} />
@@ -964,6 +1057,12 @@ export default function SettingsPage() {
                       <span>No: #INV-00128</span>
                       <span>13/12/2026</span>
                     </div>
+                    {isTableEnabled && (
+                      <div className="st-rcp-row">
+                        <span>តុ (Table):</span>
+                        <span>Table 05</span>
+                      </div>
+                    )}
                     <div className="st-rcp-row">
                       <span>{s.previewRate || "អត្រាប្តូរប្រាក់:"}</span>
                       <span>1$ = {totals.rate.toLocaleString()}៛</span>

@@ -43,6 +43,15 @@ import GoogleCallbackPage from "./pages/GoogleCallbackPage";
 import SettingsPage from "./pages/SettingsPage";
 import BankPage from "./pages/BankPage";
 import TelegramOrderPage from "./pages/TelegramOrderPage";
+import AssignPage from "./pages/AssignPage";
+import DepartmentPage from "./pages/hr/DepartmentPage";
+import EmployeePage from "./pages/hr/EmployeePage";
+import PositionPage from "./pages/hr/PositionPage";
+import ShiftPage from "./pages/hr/ShiftPage";
+import AttendancePage from "./pages/hr/AttendancePage";
+import LeavePage from "./pages/hr/LeavePage";
+import TelegramEmployeeApp from "./pages/hr/TelagramApp";
+import HrDashboardPage from "./pages/hr/HrDashboardPage";
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem("auth_token");
@@ -367,7 +376,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-         <Route
+        <Route
           path="/category-spending"
           element={
             <ProtectedRoute>
@@ -383,11 +392,79 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/assign"
+          element={
+            <ProtectedRoute>
+              <AssignPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/departments"
+          element={
+            <ProtectedRoute>
+              <DepartmentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/employee"
+          element={
+            <ProtectedRoute>
+              <EmployeePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/positions"
+          element={
+            <ProtectedRoute>
+              <PositionPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/shifts"
+          element={
+            <ProtectedRoute>
+              <ShiftPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance-logs"
+          element={
+            <ProtectedRoute>
+              <AttendancePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/leave"
+          element={
+            <ProtectedRoute>
+              <LeavePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hrdashboard"
+          element={
+            <ProtectedRoute>
+              <HrDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+
+         <Route path="/app-emp" element={<TelegramEmployeeApp />} />
+
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="/profile/profilepage" element={<ProfilePage />} />
         <Route path="/settings" element={<SettingsPage />} />
-         <Route path="/mini-app" element={<TelegramOrderPage />} />
+        <Route path="/mini-app" element={<TelegramOrderPage />} />
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>

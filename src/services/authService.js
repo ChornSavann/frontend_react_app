@@ -65,17 +65,46 @@ export const resendLoginOtp = async (email) => {
   }
 };
 
+// export const logoutUser = async () => {
+//   const token = localStorage.getItem('auth_token');
+
+//   try {
+//     const token = localStorage.getItem('auth_token');
+//     const response = await api.post(
+//       '/logout',
+//       {},
+//       token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+//     );
+//     return response.data;
+//   } catch (error) {
+//     if (error?.response?.status !== 401) {
+//       console.warn('Logout API warning:', error);
+//     }
+//   } finally {
+//     const currentTheme = localStorage.getItem('theme');
+//     const currentLang = localStorage.getItem('app_lang');
+
+//     localStorage.clear();
+
+//     if (currentTheme) localStorage.setItem('theme', currentTheme);
+//     if (currentLang) localStorage.setItem('app_lang', currentLang);
+//   }
+// };
+
+const REMEMBER_KEY = 'lg_remember_email';
+
 export const logoutUser = async () => {
   const token = localStorage.getItem('auth_token');
 
   try {
-    const token = localStorage.getItem('auth_token');
-    const response = await api.post(
-      '/logout',
-      {},
-      token ? { headers: { Authorization: `Bearer ${token}` } } : {},
-    );
-    return response.data;
+    if (token) {
+      const response = await api.post(
+        '/logout',
+        {},
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      return response.data;
+    }
   } catch (error) {
     if (error?.response?.status !== 401) {
       console.warn('Logout API warning:', error);
@@ -83,11 +112,13 @@ export const logoutUser = async () => {
   } finally {
     const currentTheme = localStorage.getItem('theme');
     const currentLang = localStorage.getItem('app_lang');
+    const remembered = localStorage.getItem(REMEMBER_KEY);
 
     localStorage.clear();
 
     if (currentTheme) localStorage.setItem('theme', currentTheme);
     if (currentLang) localStorage.setItem('app_lang', currentLang);
+    if (remembered) localStorage.setItem(REMEMBER_KEY, remembered);
   }
 };
 

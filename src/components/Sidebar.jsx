@@ -1,177 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  Home,
-  ShoppingCart,
-  Store,
-  Package,
-  FileText,
-  CreditCard,
-  Wallet,
-  Users,
-  Settings,
-  LogOut,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck,
-  Utensils,
-  Truck,
-  Coins,
-  Receipt,
-  CircleDollarSign,
-  Landmark,
-} from "lucide-react";
+import { LogOut, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { listproduct } from "../services/productService";
 import { useTranslation } from "../utils/translations";
+import { MENUS, getVisibleMenus } from "../config/menuConfig";
 
 export const SIDEBAR_WIDTH = 270;
 export const SIDEBAR_WIDTH_COLLAPSED = 80;
 
 const REMEMBER_KEY = "lg_remember_email";
+const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "";
 
-const menus = [
-  { key: "dashboard", group: 0, name: "Home", path: "/dashboard", icon: Home },
-  {
-    key: "cashshift",
-    group: 1,
-    name: "Cash Shift",
-    icon: Landmark,
-    subItems: [{ name: "Cashshift", path: "/cashshift" }],
-  },
-  {
-    key: "sales",
-    group: 1,
-    name: "Order & Invoice",
-    icon: ShoppingCart,
-    subItems: [
-      { name: "Catalog", path: "/catalog" },
-      { name: "Order Form", path: "/order-form" },
-       { name: "Telegram App", path: "/mini-app" },
-      { name: "Sales History (Orders)", path: "/sales-history" },
-      { name: "Vendor Invoice", path: "/vendor-invoices" },
-    ],
-  },
-  {
-    key: "pos",
-    group: 1,
-    name: "Point of Sale",
-    path: "/orders",
-    icon: CreditCard,
-  },
-  {
-    key: "inventory",
-    group: 1,
-    name: "Inventory",
-    icon: Package,
-    subItems: [
-      { name: "All Products", path: "/inventory" },
-      { name: "Barcode", path: "/barcode" },
-      { name: "Brands", path: "/brands" },
-      { name: "Categories", path: "/categories" },
-      { name: "Units", path: "/units" },
-      { name: "Stock Adjustment", path: "/stock-adjustment" },
-    ],
-  },
-  {
-    key: "bank",
-    group: 1,
-    name: "bank",
-    icon: Landmark,
-    subItems: [{ name: "Bank Accounts", path: "/bank-accounts" }],
-  },
-  {
-    key: "delivery",
-    group: 1,
-    name: "delivery",
-    icon: Truck,
-    subItems: [{ name: "Delivery", path: "/orders/delivery-orders" }],
-  },
-  {
-    key: "expenses",
-    group: 1,
-    name: "Expenses",
-    icon: Wallet,
-    subItems: [
-      { name: "All Expenses", path: "/expenses" },
-      { name: "Expense Types", path: "/expense-types" },
-    ],
-  },
-  {
-    key: "tables",
-    group: 1,
-    name: "Tables",
-    icon: Utensils,
-    subItems: [{ name: "Tables", path: "/tables" }],
-  },
-  {
-    key: "purchase",
-    group: 1,
-    name: "Purchase",
-    path: "/purchase",
-    icon: Store,
-  },
-  {
-    key: "suppliers",
-    group: 1,
-    name: "Manage People",
-    icon: Users,
-    subItems: [
-      { name: "Supplier", path: "/suppliers" },
-      { name: "Customers", path: "/customers" },
-    ],
-  },
-  {
-    key: "users",
-    group: 1,
-    name: "Users & Roles",
-    icon: ShieldCheck,
-    subItems: [
-      { name: "Users List", path: "/users" },
-      { name: "Roles & Permissions", path: "/roles" },
-    ],
-  },
-  {
-    key: "stores",
-    group: 1,
-    name: "Stores",
-    icon: Store,
-    path: "/stores",
-  },
-  {
-    key: "reports",
-    group: 1,
-    name: "Reports",
-    icon: FileText,
-    subItems: [
-      { name: "Daily Report", path: "/reports" },
-      { name: "Daily Spending", path: "/category-spending" },
-      { name: "Sale Report", path: "/reports/sales" },
-      { name: "Purchase Report", path: "/reports/purchases" },
-      { name: "Customer Report", path: "/reports/customers" },
-      { name: "Product Report", path: "/reports/products" },
-      { name: "Analysis Chat", path: "/reports/financial" },
-      { name: "Profit & Loss", path: "/reports/profit-loss" },
-    ],
-  },
-
-  {
-    key: "settings",
-    group: 1,
-    name: "Settings",
-    path: "/settings",
-    icon: Settings,
-    subItems: [
-      { name: "Auth Log", path: "/auth-logs" },
-      // { name: "Alert Log", path: "/alert-logs" },
-      { name: "Receipt Settings", path: "/settings" },
-    ],
-  },
-];
+// Cache ទុកក្នុង Memory ដើម្បីកុំឱ្យហៅ API និងរត់ Animation ឡើងវិញរាល់ពេលចុចប្តូរទំព័រ
+let cachedProductCount = null;
+let hasSidebarAnimated = false;
 
 // which expandable group (if any) contains this page
-const findGroupKey = (p) =>
-  menus.find((m) => m.subItems?.some((s) => s.path === p))?.key ?? null;
+const findGroupKey = (p, list = MENUS) =>
+  list.find((m) => m.subItems?.some((s) => s.path === p))?.key ?? null;
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
@@ -194,9 +40,8 @@ const css = `
   border-radius: 0 0 50% 50% / 0 0 26px 26px;
   box-shadow: 0 16px 26px -16px rgba(11,70,63,.55); }
 .sb-head::before, .sb-head::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
-.sb-head::before { width: 170px; height: 170px; right: -56px; top: -80px; background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); animation: sb-drift 12s ease-in-out infinite alternate; }
-.sb-head::after { width: 130px; height: 130px; left: -46px; bottom: -64px; background: radial-gradient(circle, rgba(127,209,194,.38), rgba(127,209,194,0) 70%); animation: sb-drift 15s ease-in-out -5s infinite alternate-reverse; }
-@keyframes sb-drift { from { transform: translate(0,0) scale(1); } to { transform: translate(14px,10px) scale(1.15); } }
+.sb-head::before { width: 170px; height: 170px; right: -56px; top: -80px; background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
+.sb-head::after { width: 130px; height: 130px; left: -46px; bottom: -64px; background: radial-gradient(circle, rgba(127,209,194,.38), rgba(127,209,194,0) 70%); }
 
 .sb-brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .sb-logo { width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center; background: #fff; color: var(--teal-d); font-weight: 800; font-size: 18px;
@@ -217,7 +62,8 @@ const css = `
 .sb-nav::-webkit-scrollbar { display: none; }
 .sb-divider { height: 1px; margin: 10px 14px; background: rgba(23,111,101,.16); }
 
-.sb-entry { margin-bottom: 4px; animation: sb-in .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 40ms + 80ms); }
+.sb-entry { margin-bottom: 4px; }
+.sb-entry.animate { animation: sb-in .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 30ms + 40ms); }
 @keyframes sb-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 
 .sb-item { height: 46px; padding: 0 12px 0 12px; gap: 12px; font-size: 14.5px; font-weight: 500; color: var(--text); }
@@ -310,14 +156,31 @@ function getUser() {
       }
     }
 
+    let allowedPages = u.allowed_pages;
+    if (typeof allowedPages === "string") {
+      try {
+        allowedPages = JSON.parse(allowedPages);
+      } catch {
+        allowedPages = null;
+      }
+    }
+
     return {
       name:
         localStorage.getItem("user_name") || u.name || u.username || "Admin",
       role: localStorage.getItem("user_role") || u.role || "Store owner",
+      roleId: Number(u.role_id || 0),
+      allowedPages: Array.isArray(allowedPages) ? allowedPages : null,
       avatarUrl,
     };
   } catch {
-    return { name: "Admin", role: "Store owner", avatarUrl: null };
+    return {
+      name: "Admin",
+      role: "Store owner",
+      roleId: 0,
+      allowedPages: null,
+      avatarUrl: null,
+    };
   }
 }
 
@@ -333,13 +196,44 @@ export default function Sidebar({ onCollapseChange }) {
       return false;
     }
   });
-  const [openKey, setOpenKey] = useState(() => findGroupKey(path));
-  const [productCount, setProductCount] = useState(null);
+  const [user, setUser] = useState(() => getUser());
+  const [productCount, setProductCount] = useState(cachedProductCount);
   const [tip, setTip] = useState(null);
   const [imgError, setImgError] = useState(false);
-  const user = getUser();
 
-  // Helper សម្រាប់ទាញយកឈ្មោះម៉ឺនុយដែលបានបកប្រែ
+  // ការពារ Infinite Loop ពេល Layout បញ្ជូន inline callback function
+  const onCollapseRef = useRef(onCollapseChange);
+  useEffect(() => {
+    onCollapseRef.current = onCollapseChange;
+  }, [onCollapseChange]);
+
+  // រត់ Animation តែពេលបើកដំបូងប៉ុណ្ណោះ
+  const [shouldAnimate] = useState(() => {
+    if (!hasSidebarAnimated) {
+      hasSidebarAnimated = true;
+      return true;
+    }
+    return false;
+  });
+
+ 
+  useEffect(() => {
+    const handleSyncUser = () => setUser(getUser());
+    window.addEventListener("permissions-updated", handleSyncUser);
+    window.addEventListener("storage", handleSyncUser);
+    return () => {
+      window.removeEventListener("permissions-updated", handleSyncUser);
+      window.removeEventListener("storage", handleSyncUser);
+    };
+  }, []);
+
+  
+  const visibleMenus = useMemo(() => getVisibleMenus(user), [user]);
+
+  const [openKey, setOpenKey] = useState(() =>
+    findGroupKey(path, visibleMenus),
+  );
+
   const getMenuLabel = (m) => t?.sidebar?.menus?.[m.key] || m.name;
   const getSubLabel = (s) => t?.sidebar?.subItems?.[s.path] || s.name;
   const subtitleText = t?.sidebar?.subtitle || "Store manager";
@@ -347,42 +241,52 @@ export default function Sidebar({ onCollapseChange }) {
 
   useEffect(() => {
     let mounted = true;
-    const fetchProductCount = async () => {
+    const fetchProductCount = async (force = false) => {
+      if (!force && cachedProductCount !== null) return;
       try {
         const res = await listproduct();
         const items =
           res?.data || res?.products || (Array.isArray(res) ? res : []);
         if (mounted && Array.isArray(items)) {
+          cachedProductCount = items.length;
           setProductCount(items.length);
         }
       } catch (err) {
         console.error("Sidebar product count error:", err);
       }
     };
-    fetchProductCount();
+
+    fetchProductCount(false);
+    const handleProductsUpdated = () => fetchProductCount(true);
+    window.addEventListener("products-updated", handleProductsUpdated);
+
     return () => {
       mounted = false;
+      window.removeEventListener("products-updated", handleProductsUpdated);
     };
   }, []);
 
   useEffect(() => {
-    setOpenKey(findGroupKey(path));
-  }, [path]);
+    const grp = findGroupKey(path, visibleMenus);
+    if (grp) setOpenKey(grp);
+  }, [path, visibleMenus]);
 
+  // ហៅ onCollapseChange តែពេលតម្លៃ collapsed ប្តូរប៉ុណ្ណោះ
   useEffect(() => {
-    onCollapseChange?.(
+    onCollapseRef.current?.(
       collapsed,
       collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH,
     );
-  }, [collapsed, onCollapseChange]);
+  }, [collapsed]);
 
   const toggleCollapsed = () => {
     setTip(null);
     setCollapsed((c) => {
+      const next = !c;
       try {
-        localStorage.setItem("sidebar_collapsed", c ? "0" : "1");
+        localStorage.setItem("sidebar_collapsed", next ? "1" : "0");
       } catch {}
-      return !c;
+      return next;
     });
   };
 
@@ -391,9 +295,15 @@ export default function Sidebar({ onCollapseChange }) {
       ? path === m.path
       : Boolean(m.subItems?.some((s) => s.path === path));
 
+  const goTo = (targetPath) => {
+    if (targetPath && targetPath !== path) {
+      navigate(targetPath);
+    }
+  };
+
   const handleClick = (m) => {
-    if (!m.subItems) return navigate(m.path);
-    if (collapsed) return navigate(m.subItems[0].path);
+    if (!m.subItems) return goTo(m.path);
+    if (collapsed) return goTo(m.subItems[0].path);
     setOpenKey((k) => (k === m.key ? null : m.key));
   };
 
@@ -404,6 +314,8 @@ export default function Sidebar({ onCollapseChange }) {
     try {
       remembered = localStorage.getItem(REMEMBER_KEY);
     } catch {}
+    cachedProductCount = null;
+    hasSidebarAnimated = false;
     localStorage.clear();
     try {
       if (remembered) localStorage.setItem(REMEMBER_KEY, remembered);
@@ -444,6 +356,7 @@ export default function Sidebar({ onCollapseChange }) {
         </div>
 
         <button
+          type="button"
           className="sb-btn sb-toggle"
           onClick={toggleCollapsed}
           aria-label={
@@ -456,16 +369,17 @@ export default function Sidebar({ onCollapseChange }) {
         </button>
 
         <div className="sb-nav" onScroll={hideTip}>
-          {menus.map((m, i) => {
+          {visibleMenus.map((m, i) => {
             const Icon = m.icon;
             const hasSub = Boolean(m.subItems);
             const isOpen = hasSub && !collapsed && openKey === m.key;
             const active = isActive(m);
-            const newGroup = i > 0 && m.group !== menus[i - 1].group;
+            const newGroup = i > 0 && m.group !== visibleMenus[i - 1].group;
             const menuLabel = getMenuLabel(m);
 
             const row = (
               <button
+                type="button"
                 className={`sb-btn sb-item${active ? " active" : ""}`}
                 onClick={() => handleClick(m)}
                 aria-label={menuLabel}
@@ -493,7 +407,10 @@ export default function Sidebar({ onCollapseChange }) {
             return (
               <React.Fragment key={m.key}>
                 {newGroup && <div className="sb-divider" />}
-                <div className="sb-entry" style={{ "--i": i }}>
+                <div
+                  className={`sb-entry${shouldAnimate ? " animate" : ""}`}
+                  style={{ "--i": i }}
+                >
                   {hasSub ? (
                     <div className={`sb-group${isOpen ? " open" : ""}`}>
                       {row}
@@ -505,8 +422,9 @@ export default function Sidebar({ onCollapseChange }) {
                               return (
                                 <li key={s.path}>
                                   <button
+                                    type="button"
                                     className={`sb-btn sb-subitem${on ? " active" : ""}`}
-                                    onClick={() => navigate(s.path)}
+                                    onClick={() => goTo(s.path)}
                                     tabIndex={isOpen ? 0 : -1}
                                     aria-current={on ? "page" : undefined}
                                   >
@@ -553,6 +471,7 @@ export default function Sidebar({ onCollapseChange }) {
               <div className="sb-urole">{user.role}</div>
             </div>
             <button
+              type="button"
               className="sb-btn sb-logout"
               onClick={handleLogout}
               aria-label={logoutText}
