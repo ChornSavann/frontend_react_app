@@ -30,6 +30,34 @@ import ConfirmDeleteModal from "./brands/ConfirmDeleteModal";
 import { useTranslation } from "../utils/translations";
 
 const css = `
+/* ពង្រីកកាតបន្តិចកុំឱ្យចង្អៀត */
+.br-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+
+.br-cfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  border-top: 1px solid var(--surface-3);
+  margin-top: 3px;
+}
+.br-cfoot .br-date {
+  font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-cfoot .br-acts {
+  flex-shrink: 0;
+  gap: 3px;
+}
 .br {
   --ink: #0f1f1d;
   --text: #264945;
