@@ -311,7 +311,7 @@ export const translations = {
             showing: "Showing",
             of: "of",
         },
-        // បន្ថែមចូលក្នុង translations.en:
+        // translations.en:
         brands: {
             heading: "🏷️ Brand List",
             subHeading: "Manage product brands, logos, and brand descriptions",
@@ -331,9 +331,12 @@ export const translations = {
             // Toolbar & Filters
             searchPlaceholder: "Search brand name, slug, description…",
             clearSearch: "Clear search",
-            sortName: "Name A–Z",
+            sortName: "Name",
+            sortSlug: "Slug",
             sortNewest: "Newest first",
             sortOldest: "Oldest first",
+            sortUpdatedNewest: "Updated (Newest)",
+            sortUpdatedOldest: "Updated (Oldest)",
             gridView: "Grid view",
             listView: "List view",
 
@@ -342,6 +345,7 @@ export const translations = {
             colSlug: "Slug",
             colDescription: "Description",
             colAdded: "Added",
+            colUpdated: "Updated",
             noDescription: "No description",
 
             // Actions
@@ -362,7 +366,7 @@ export const translations = {
             deleteModalSuffix: "? This action cannot be undone.",
             deleteModalConfirm: "Yes, delete",
         },
-        // បន្ថែមចូលក្នុង translations.en:
+        // translations.en:
         categories: {
             heading: "🗂️ Category List",
             subHeading: "Manage product categories, thumbnail images, and category descriptions",
@@ -385,6 +389,8 @@ export const translations = {
             sortName: "Name A–Z",
             sortNewest: "Newest first",
             sortOldest: "Oldest first",
+            sortUpdatedNewest: "Updated (Newest)",
+            sortUpdatedOldest: "Updated (Oldest)",
             gridView: "Grid view",
             listView: "List view",
 
@@ -392,6 +398,7 @@ export const translations = {
             colCategory: "Category",
             colDescription: "Description",
             colAdded: "Added",
+            colUpdated: "Updated",
             productsLabel: "products",
             noDescription: "No description",
 
@@ -2834,7 +2841,7 @@ export const translations = {
             of: "នៃ",
         },
 
-        // បន្ថែមចូលក្នុង translations.km:
+        // translations.km:
         brands: {
             heading: "🏷️ បញ្ជីម៉ាកទំនិញ",
             subHeading: "គ្រប់គ្រងម៉ាកសញ្ញាទំនិញ រូបសញ្ញា (Logo) និងការពិពណ៌នាម៉ាកនីមួយៗ",
@@ -2854,9 +2861,12 @@ export const translations = {
             // Toolbar & Filters
             searchPlaceholder: "ស្វែងរកឈ្មោះម៉ាក, Slug, ការពិពណ៌នា…",
             clearSearch: "សម្អាតការស្វែងរក",
-            sortName: "ឈ្មោះ A–Z",
+            sortName: "ឈ្មោះ",
+            sortSlug: "Slug",
             sortNewest: "ថ្មីបំផុតមុន",
             sortOldest: "ចាស់បំផុតមុន",
+            sortUpdatedNewest: "កែប្រែចុងក្រោយ (ថ្មីមុន)",
+            sortUpdatedOldest: "កែប្រែចុងក្រោយ (ចាស់មុន)",
             gridView: "បង្ហាញជាក្រឡា",
             listView: "បង្ហាញជាបញ្ជី",
 
@@ -2865,6 +2875,7 @@ export const translations = {
             colSlug: "Slug",
             colDescription: "ការពិពណ៌នា",
             colAdded: "កាលបរិច្ឆេទបង្កើត",
+            colUpdated: "កែប្រែចុងក្រោយ",
             noDescription: "គ្មានការពិពណ៌នា",
 
             // Actions
@@ -2886,7 +2897,7 @@ export const translations = {
             deleteModalConfirm: "យល់ព្រមលុប",
         },
 
-        // បន្ថែមចូលក្នុង translations.km:
+        // translations.km:
         categories: {
             heading: "🗂️ បញ្ជីប្រភេទទំនិញ",
             subHeading: "គ្រប់គ្រងប្រភេទទំនិញ រូបភាពតំណាង និងការពិពណ៌នាប្រភេទនីមួយៗ",
@@ -2909,6 +2920,8 @@ export const translations = {
             sortName: "ឈ្មោះ A–Z",
             sortNewest: "ថ្មីបំផុតមុន",
             sortOldest: "ចាស់បំផុតមុន",
+            sortUpdatedNewest: "កែប្រែចុងក្រោយ (ថ្មីមុន)",
+            sortUpdatedOldest: "កែប្រែចុងក្រោយ (ចាស់មុន)",
             gridView: "បង្ហាញជាក្រឡា",
             listView: "បង្ហាញជាបញ្ជី",
 
@@ -2916,6 +2929,7 @@ export const translations = {
             colCategory: "ប្រភេទទំនិញ",
             colDescription: "ការពិពណ៌នា",
             colAdded: "កាលបរិច្ឆេទបង្កើត",
+            colUpdated: "កែប្រែចុងក្រោយ",
             productsLabel: "ទំនិញ",
             noDescription: "គ្មានការពិពណ៌នា",
 

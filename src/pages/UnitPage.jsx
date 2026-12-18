@@ -248,7 +248,8 @@ const css = `
 }
 `;
 
-const opSymbol = (op) => ({ "*": "×", "/": "÷", "+": "+", "-": "−" })[op] ?? op ?? "×";
+const opSymbol = (op) =>
+  ({ "*": "×", "/": "÷", "+": "+", "-": "−" })[op] ?? op ?? "×";
 
 export default function UnitPage() {
   const { lang, t } = useTranslation();
@@ -299,9 +300,15 @@ export default function UnitPage() {
       try {
         await deleteUnit(u.id);
         setUnits((prev) => prev.filter((item) => item.id !== u.id));
-        toastr.success(tu.toastDeleteSuccessTitle, tu.toastDeleteSuccessMsg(u.name));
+        toastr.success(
+          tu.toastDeleteSuccessTitle,
+          tu.toastDeleteSuccessMsg(u.name),
+        );
       } catch (err) {
-        toastr.error(tu.toastErrorTitle, err?.message || tu.toastDeleteErrorMsg);
+        toastr.error(
+          tu.toastErrorTitle,
+          err?.message || tu.toastDeleteErrorMsg,
+        );
       }
     }
   };
@@ -348,7 +355,11 @@ export default function UnitPage() {
   const FILTERS = [
     { key: "all", label: lang === "km" ? "ទាំងអស់" : "All", count: stats.all },
     { key: "base", label: tu.baseBadge || "Base", count: stats.base },
-    { key: "derived", label: lang === "km" ? "រង" : "Derived", count: stats.derived },
+    {
+      key: "derived",
+      label: lang === "km" ? "រង" : "Derived",
+      count: stats.derived,
+    },
   ];
 
   const hasSearch = search.trim() !== "" || filter !== "all";
@@ -367,18 +378,22 @@ export default function UnitPage() {
             {/* Header */}
             <div className="up-head">
               <div>
-                <h2>
-                  {tu.heading}
-                  {lang === "km" && <small>Product Units</small>}
-                </h2>
+                <h2>{tu.heading}</h2>
                 <p>{tu.subHeading}</p>
               </div>
               <div className="up-actions">
-                <button className="up-btn" onClick={fetchUnits} disabled={loading}>
+                <button
+                  className="up-btn"
+                  onClick={fetchUnits}
+                  disabled={loading}
+                >
                   <RefreshCw size={15} className={loading ? "up-spin" : ""} />
                   <span>{tu.refresh}</span>
                 </button>
-                <button className="up-btn primary" onClick={() => setIsCreateOpen(true)}>
+                <button
+                  className="up-btn primary"
+                  onClick={() => setIsCreateOpen(true)}
+                >
                   <Plus size={16} strokeWidth={2.4} />
                   <span>{tu.addNew}</span>
                 </button>
@@ -461,7 +476,11 @@ export default function UnitPage() {
                     )}
                   </div>
 
-                  <div className="up-seg" role="group" aria-label="Filter units">
+                  <div
+                    className="up-seg"
+                    role="group"
+                    aria-label="Filter units"
+                  >
                     {FILTERS.map((f) => (
                       <button
                         key={f.key}
@@ -470,7 +489,8 @@ export default function UnitPage() {
                         aria-pressed={filter === f.key}
                         onClick={() => setFilter(f.key)}
                       >
-                        {f.label} <span style={{ opacity: 0.6 }}>{f.count}</span>
+                        {f.label}{" "}
+                        <span style={{ opacity: 0.6 }}>{f.count}</span>
                       </button>
                     ))}
                   </div>
@@ -478,7 +498,8 @@ export default function UnitPage() {
 
                 {!loading && (
                   <div className="up-count">
-                    {tu.showing} <b>{filteredUnits.length}</b> / {units.length} {tu.unitSuffix}
+                    {tu.showing} <b>{filteredUnits.length}</b> / {units.length}{" "}
+                    {tu.unitSuffix}
                   </div>
                 )}
               </div>
@@ -536,12 +557,20 @@ export default function UnitPage() {
                         <th>{tu.colBaseUnit}</th>
                         <th>{tu.colOperation}</th>
                         <th>{tu.colCreated}</th>
-                        <th style={{ textAlign: "right", width: 120 }}>{tu.colActions}</th>
+                        <th>
+                          {tu.colUpdated ||
+                            (lang === "km" ? "កែប្រែចុងក្រោយ" : "Updated")}
+                        </th>
+                        <th style={{ textAlign: "right", width: 120 }}>
+                          {tu.colActions}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredUnits.map((u, index) => {
-                        const baseUnit = u.base_unit_id ? unitById[u.base_unit_id] : null;
+                        const baseUnit = u.base_unit_id
+                          ? unitById[u.base_unit_id]
+                          : null;
                         const initials = String(u.short_name || u.name || "U")
                           .trim()
                           .slice(0, 2)
@@ -557,7 +586,9 @@ export default function UnitPage() {
 
                             <td>
                               <div className="up-unitcell">
-                                <span className={`up-av${u.base_unit_id ? " derived" : ""}`}>
+                                <span
+                                  className={`up-av${u.base_unit_id ? " derived" : ""}`}
+                                >
                                   {initials}
                                 </span>
                                 <button
@@ -581,10 +612,14 @@ export default function UnitPage() {
                             <td>
                               {u.base_unit_id ? (
                                 <span className="up-plain">
-                                  {baseUnit ? baseUnit.name : `#${u.base_unit_id}`}
+                                  {baseUnit
+                                    ? baseUnit.name
+                                    : `#${u.base_unit_id}`}
                                 </span>
                               ) : (
-                                <span className="up-badge base">{tu.baseBadge}</span>
+                                <span className="up-badge base">
+                                  {tu.baseBadge}
+                                </span>
                               )}
                             </td>
 
@@ -599,7 +634,13 @@ export default function UnitPage() {
                               )}
                             </td>
 
-                            <td className="up-date">{formatDate(u.created_at)}</td>
+                            <td className="up-date">
+                              {formatDate(u.created_at)}
+                            </td>
+
+                            <td className="up-date">
+                              {formatDate(u.updated_at)}
+                            </td>
 
                             <td style={{ textAlign: "right" }}>
                               <div className="up-acts">
@@ -648,7 +689,10 @@ export default function UnitPage() {
           onClose={() => setIsCreateOpen(false)}
           onSuccess={() => {
             fetchUnits();
-            toastr.success(tu.toastCreateSuccessTitle, tu.toastCreateSuccessMsg);
+            toastr.success(
+              tu.toastCreateSuccessTitle,
+              tu.toastCreateSuccessMsg,
+            );
           }}
           existingUnits={units}
         />
@@ -667,7 +711,10 @@ export default function UnitPage() {
           onClose={() => setEditingUnit(null)}
           onSuccess={() => {
             fetchUnits();
-            toastr.success(tu.toastUpdateSuccessTitle, tu.toastUpdateSuccessMsg);
+            toastr.success(
+              tu.toastUpdateSuccessTitle,
+              tu.toastUpdateSuccessMsg,
+            );
           }}
           existingUnits={units}
         />

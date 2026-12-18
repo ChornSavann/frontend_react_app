@@ -30,34 +30,6 @@ import ConfirmDeleteModal from "./brands/ConfirmDeleteModal";
 import { useTranslation } from "../utils/translations";
 
 const css = `
-/* ពង្រីកកាតបន្តិចកុំឱ្យចង្អៀត */
-.br-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 12px;
-  padding: 12px;
-}
-
-.br-cfoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 10px 8px;
-  border-top: 1px solid var(--surface-3);
-  margin-top: 3px;
-}
-.br-cfoot .br-date {
-  font-size: 11px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.br-cfoot .br-acts {
-  flex-shrink: 0;
-  gap: 3px;
-}
 .br {
   --ink: #0f1f1d;
   --text: #264945;
@@ -342,7 +314,7 @@ html.dark .br, body.dark .br, [data-theme="dark"] .br, .dark .br {
 /* list view */
 .br-head, .br-row {
   display: grid;
-  grid-template-columns: minmax(0,1.6fr) minmax(0,1.1fr) minmax(0,2fr) minmax(0,.85fr) 98px;
+  grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,.85fr) minmax(0,.85fr) 98px;
   gap: 12px;
   align-items: center;
   padding: 0 14px;
@@ -429,7 +401,7 @@ html.dark .br, body.dark .br, [data-theme="dark"] .br, .dark .br {
 /* grid view (compact) */
 .br-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
   gap: 10px;
   padding: 12px;
 }
@@ -517,12 +489,26 @@ body.dark .br-stage,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   padding: 5px 8px 8px 10px;
   border-top: 1px solid var(--surface-3);
   margin-top: 3px;
 }
-.br-cfoot .br-date { font-size: 10.5px; }
-.br-cfoot .br-acts { gap: 3px; }
+.br-cdates {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+.br-cdates span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.br-cfoot .br-acts { gap: 3px; flex-shrink: 0; }
 .br-cfoot .br-ib { width: 24px; height: 24px; border-radius: 7px; }
 .br-cfoot .br-ib svg { width: 12px; height: 12px; }
 
@@ -595,7 +581,7 @@ body.dark .br-stage,
 
 @media (max-width: 1100px) { .br-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 900px) {
-  .br-head, .br-row { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.85fr) 98px; }
+  .br-head, .br-row { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,.85fr) 98px; }
   .br-hide-md { display: none; }
 }
 @media (max-width: 720px) {
@@ -605,7 +591,7 @@ body.dark .br-stage,
   .br-row { grid-template-columns: minmax(0,1fr) auto; padding: 10px 12px; gap: 6px 10px; }
   .br-hide-m { display: none; }
   .br-search, .br-left { width: 100%; }
-  .br-cards { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; padding: 10px; }
+  .br-cards { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .br *, .br *::before, .br *::after { animation: none !important; transition: none !important; }
@@ -854,11 +840,17 @@ export default function BrandPage() {
   const sortField = useMemo(() => {
     if (sort.startsWith("slug")) return "slug";
     if (sort === "newest" || sort === "oldest") return "created_at";
+    if (sort === "updated_desc" || sort === "updated_asc") return "updated_at";
     return "name";
   }, [sort]);
 
   const sortDir = useMemo(() => {
-    if (sort === "name_desc" || sort === "slug_desc" || sort === "newest")
+    if (
+      sort === "name_desc" ||
+      sort === "slug_desc" ||
+      sort === "newest" ||
+      sort === "updated_desc"
+    )
       return "desc";
     return "asc";
   }, [sort]);
@@ -870,6 +862,10 @@ export default function BrandPage() {
       setSort((prev) => (prev === "slug_asc" ? "slug_desc" : "slug_asc"));
     } else if (field === "created_at") {
       setSort((prev) => (prev === "newest" ? "oldest" : "newest"));
+    } else if (field === "updated_at") {
+      setSort((prev) =>
+        prev === "updated_desc" ? "updated_asc" : "updated_desc",
+      );
     }
     setPage(1);
   };
@@ -897,6 +893,10 @@ export default function BrandPage() {
           new Date(b.created_at || 0) - new Date(a.created_at || 0),
         oldest: (a, b) =>
           new Date(a.created_at || 0) - new Date(b.created_at || 0),
+        updated_desc: (a, b) =>
+          new Date(b.updated_at || 0) - new Date(a.updated_at || 0),
+        updated_asc: (a, b) =>
+          new Date(a.updated_at || 0) - new Date(b.updated_at || 0),
       }[sort] ||
       ((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     return [...list].sort(by);
@@ -914,13 +914,14 @@ export default function BrandPage() {
 
   const exportCsv = () => {
     const lines = [
-      ["ID", "Name", "Slug", "Description", "Created"],
+      ["ID", "Name", "Slug", "Description", "Created", "Updated"],
       ...visible.map((b) => [
         b.id,
         b.name,
         b.slug || "",
         b.description || "",
         b.created_at || "",
+        b.updated_at || "",
       ]),
     ];
     const csv =
@@ -1053,10 +1054,12 @@ export default function BrandPage() {
               >
                 <option value="name_asc">{tb.sortName} (A–Z)</option>
                 <option value="name_desc">{tb.sortName} (Z–A)</option>
-                <option value="slug_asc">Slug (A–Z)</option>
-                <option value="slug_desc">Slug (Z–A)</option>
+                <option value="slug_asc">{tb.sortSlug} (A–Z)</option>
+                <option value="slug_desc">{tb.sortSlug} (Z–A)</option>
                 <option value="newest">{tb.sortNewest}</option>
                 <option value="oldest">{tb.sortOldest}</option>
+                <option value="updated_desc">{tb.sortUpdatedNewest}</option>
+                <option value="updated_asc">{tb.sortUpdatedOldest}</option>
               </select>
 
               <div className="br-seg" role="group" aria-label="View">
@@ -1121,6 +1124,18 @@ export default function BrandPage() {
                   sortDir={sortDir}
                 />
               </button>
+              <button
+                type="button"
+                className={`br-sort-th br-hide-m${sortField === "updated_at" ? " active" : ""}`}
+                onClick={() => toggleHeaderSort("updated_at")}
+              >
+                <span>{tb.colUpdated || "Updated"}</span>
+                <SortIcon
+                  field="updated_at"
+                  sortField={sortField}
+                  sortDir={sortDir}
+                />
+              </button>
               <span />
             </div>
           )}
@@ -1160,6 +1175,9 @@ export default function BrandPage() {
                   <span className="br-date br-hide-m">
                     {formatDate(b.created_at)}
                   </span>
+                  <span className="br-date br-hide-m">
+                    {formatDate(b.updated_at)}
+                  </span>
                   <Actions
                     onView={() => setViewingBrand(b)}
                     onEdit={() => setEditingBrand(b)}
@@ -1182,7 +1200,14 @@ export default function BrandPage() {
                     </div>
                   </div>
                   <div className="br-cfoot">
-                    <span className="br-date">{formatDate(b.created_at)}</span>
+                    <div className="br-cdates">
+                      <span title={tb.colAdded}>
+                        {formatDate(b.created_at)}
+                      </span>
+                      <span title={tb.colUpdated}>
+                        {formatDate(b.updated_at)}
+                      </span>
+                    </div>
                     <Actions
                       onView={() => setViewingBrand(b)}
                       onEdit={() => setEditingBrand(b)}
