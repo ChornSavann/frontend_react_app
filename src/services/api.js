@@ -23,6 +23,16 @@ export const getAssetUrl = (path) => {
   return `${ASSET_BASE_URL}/${path.replace(/^\/+/, '')}`;
 };
 
+export const resolveImageUrl = (url) => {
+  if (!url) return null;
+  if (/^(https?:|blob:|data:)/i.test(url)) return url;
+  const clean = String(url).replace(/^\/+/, '');
+  if (clean.startsWith('bank/') || clean.startsWith('storage/')) {
+    return `${ASSET_BASE_URL}/${clean}`;
+  }
+  return `${ASSET_BASE_URL}/bank/${clean}`;
+};
+
 const TOKEN_KEYS = ['auth_token', 'token', 'access_token'];
 
 const getStoredToken = () => {
@@ -101,8 +111,6 @@ api.interceptors.response.use(
     const isLoginEndpoint = url.includes('/login-user') || url.includes('/login');
     const isRefreshOrLogoutEndpoint =
       url.includes('/refresh-token') || url.includes('/logout');
-
-    // បើហៅ /refresh-token ហើយនៅតែ 401 (Token Expire ឬ Blacklist រួច) -> ទារ Login ភ្លាម
     if (status === 401 && url.includes('/refresh-token')) {
       processQueue(error, null);
       isRefreshing = false;
@@ -173,10 +181,6 @@ api.interceptors.response.use(
   }
 );
 
-// export const resolveProductImage = (p) => {
-//   if (!p) return null;
-//   return p.image_url || p.category?.image_url || null;
-// };
 export const resolveProductImage = (p) => {
   if (!p) return null;
   return p.image_url || null;

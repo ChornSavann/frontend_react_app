@@ -167,6 +167,7 @@ export const MENUS = [
             { name: "Auth Log", path: "/auth-logs" },
             { name: "Receipt Settings", path: "/settings" },
             { name: "Assign Role", path: "/assign" },
+            { name: "Back up", path: "/backup" },
         ],
     },
 ];

@@ -38,7 +38,7 @@ const css = `
 .cs { --ink:#0f3733; --text:#26514b; --muted:#5b7873; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e4f3ee; --line:#e1ece8;
   --surface:#ffffff; --surface-2:#f6faf8; --head-bg:#f3f9f7; --row-hover:#f6fbf9;
   font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; line-height: 1.6;
-  padding: 28px 32px 44px; font-size: 14px; min-height: calc(100vh - 64px); }
+  padding: 24px 18px 44px; font-size: 14px; min-height: calc(100vh - 64px); }
 
 :is([data-theme="dark"], .dark, [data-theme="dark"] .cs, .dark .cs) {
   --ink:#e6f4f1; --text:#c4ded8; --muted:#8aa9a3; --teal:#2dd4bf; --teal-d:#5eead4; --mint:rgba(45,212,191,.14); --line:#1f3835;
@@ -338,7 +338,7 @@ export default function CashShiftPage() {
   const [movementType, setMovementType] = useState(null);
   const [receiptShift, setReceiptShift] = useState(null);
 
-  const [openingCash, setOpeningCash] = useState("0.00");
+  const [openingCash, setOpeningCash] = useState("");
   const [closingCash, setClosingCash] = useState("");
   const [movementAmount, setMovementAmount] = useState("");
   const [movementReason, setMovementReason] = useState("");
@@ -397,15 +397,26 @@ export default function CashShiftPage() {
 
   const handleOpenShift = async (e) => {
     e.preventDefault();
+    const cash = Number(openingCash);
+    if (openingCash.trim() === "" || Number.isNaN(cash) || cash < 1) {
+      toastr.error(
+        tx.toastErrorTitle,
+        lang === "km"
+          ? "ចំនួនទឹកប្រាក់បើកបញ្ជីត្រូវតែចាប់ពី 1 ឡើងទៅ។"
+          : "Opening cash must be at least 1.",
+      );
+      return;
+    }
+
     try {
       setSubmitting(true);
       await openCashShift({
-        opening_cash: Number(openingCash || 0),
+        opening_cash: cash,
         note,
       });
       toastr.success(tx.toastOpenTitle, tx.toastOpenMsg);
       setOpenModal(false);
-      setOpeningCash("0.00");
+      setOpeningCash("");
       setNote("");
       loadData();
     } catch (err) {
@@ -581,7 +592,7 @@ export default function CashShiftPage() {
                 className="cs-btn primary"
                 onClick={() => {
                   setNote("");
-                  setOpeningCash("0.00");
+                  setOpeningCash("");
                   setOpenModal(true);
                 }}
               >
@@ -885,8 +896,9 @@ export default function CashShiftPage() {
                     <input
                       type="number"
                       step="0.01"
-                      min="0"
+                      min="1"
                       required
+                      placeholder="1.00"
                       className="cs-input"
                       value={openingCash}
                       onChange={(e) => setOpeningCash(e.target.value)}

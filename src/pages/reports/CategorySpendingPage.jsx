@@ -10,6 +10,8 @@ import {
   Tag,
   BarChart3,
   PieChart,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import Layout from "../../components/Layout";
 import ToastrContainer, { toastr } from "../../components/Toastr";
@@ -18,21 +20,22 @@ import { categorySpendingReport } from "../../services/reportService";
 
 const PIE_COLORS = [
   "#1f8a7d",
-  "#7ac142",
-  "#4d9fc2",
-  "#d9961b",
-  "#d9564a",
-  "#8b7fe0",
+  "#2f7cf6",
+  "#84cc16",
+  "#f59e0b",
+  "#8b5cf6",
+  "#64748b",
 ];
 const OTHERS_COLOR = "#9fb5b0";
+const PAGE_SIZE = 10;
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
 
 .csp {
-  --bg-page: linear-gradient(180deg, #f4fbf9 0%, #f8fcfa 240px, transparent 100%);
+  --bg-page: radial-gradient(760px 380px at 92% -6%, rgba(127,209,194,.26), transparent 70%), #f4f9f7;
   --surface: #ffffff;
-  --surface-2: #f4f9f7;
+  --surface-2: #f3f9f7;
   --surface-3: #e7f1ed;
   --ink: #0f3733;
   --text: #26514b;
@@ -45,16 +48,17 @@ const css = `
   --teal: #1f8a7d;
   --teal-d: #176f65;
   --mint: #e4f3ee;
-  --shadow: 0 1px 0 rgba(15,55,51,.04), 0 8px 18px -16px rgba(14,90,81,.45);
-  --shadow-lg: 0 2px 0 rgba(15,55,51,.05), 0 14px 26px -18px rgba(14,90,81,.55);
+  --shadow: 0 10px 24px -20px rgba(14,90,81,.48);
+  --shadow-lg: 0 18px 34px -20px rgba(14,90,81,.58);
   --ease: cubic-bezier(.22, 1, .36, 1);
   --spring: cubic-bezier(.34, 1.35, .64, 1);
-  --r-lg: 10px;
-  --r-md: 8px;
-  --r-sm: 5px;
+  --r-xl: 20px;
+  --r-lg: 17px;
+  --r-md: 12px;
+  --r-sm: 8px;
   position: relative;
   min-height: calc(100vh - 72px);
-  padding: 24px 28px 42px;
+  padding: 20px 20px 40px;
   font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif;
   color: var(--ink);
   background: var(--bg-page);
@@ -64,28 +68,48 @@ const css = `
   color-scheme: light;
 }
 html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
-  --bg-page: linear-gradient(180deg, #0d1c1a 0%, #0b1514 240px, #0b1514 100%);
-  --surface: #11211f;
-  --surface-2: #162926;
+  --bg-page: radial-gradient(760px 380px at 92% -6%, rgba(31,138,125,.16), transparent 70%), #0a1615;
+  --surface: #10211f;
+  --surface-2: #17302d;
   --surface-3: #1c3330;
-  --ink: #ecfdf5;
-  --text: #bfe0d8;
-  --muted: #8ca8a3;
-  --line: #1f3834;
+  --ink: #ecf5f3;
+  --text: #c7dcd7;
+  --muted: #8ea8a3;
+  --line: #203d39;
   --line-2: #2a4944;
   --track: #1f3834;
   --grid: #1e3632;
   --axis: #84a39e;
-  --teal: #2dd4bf;
-  --teal-d: #5eead4;
-  --mint: rgba(45,212,191,.14);
-  --shadow: 0 2px 6px rgba(0,0,0,.28), 0 16px 30px -22px rgba(0,0,0,.72);
-  --shadow-lg: 0 8px 18px rgba(0,0,0,.36), 0 22px 38px -22px rgba(0,0,0,.82);
+  --teal: #2aa595;
+  --teal-d: #5ed0c0;
+  --mint: #163632;
+  --shadow: 0 12px 26px -22px rgba(0,0,0,.72);
+  --shadow-lg: 0 18px 34px -22px rgba(0,0,0,.82);
   color-scheme: dark;
 }
 .csp *, .csp *::before, .csp *::after { box-sizing: border-box; }
 .csp h2, .csp h3, .csp p { margin: 0; font-family: inherit; }
 .csp button:focus-visible, .csp input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+@keyframes csp-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes csp-bar-grow {
+  from { transform: scaleY(0); opacity: .45; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes csp-label-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes csp-pie-in {
+  from { opacity: 0; transform: rotate(-140deg) scale(0.88); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+@keyframes csp-rot { to { transform: rotate(360deg); } }
+
+.csp-enter { animation: csp-fade-up .48s var(--ease) both; }
 
 .csp-top {
   display: flex;
@@ -97,40 +121,42 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
 }
 .csp-head-l { display: flex; align-items: center; gap: 12px; }
 .csp-head-ico {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-md);
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   color: #fff;
   background: linear-gradient(145deg, #2aa595, #176f65);
-  box-shadow: 0 10px 18px -10px rgba(23,111,101,.6), inset 0 1px 0 rgba(255,255,255,.3);
+  box-shadow: 0 11px 20px -10px rgba(23,111,101,.62), inset 0 1px 0 rgba(255,255,255,.35);
+  transition: transform .25s var(--spring);
 }
-.csp-title { font-size: 20px; line-height: 1.4; font-weight: 800; letter-spacing: -0.25px; color: var(--ink); }
-.csp-sub { margin-top: 1px; color: var(--muted); font-size: 13px; }
+.csp-head-l:hover .csp-head-ico { transform: translateY(-1px) scale(1.03); }
+.csp-title { font-size: 21px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+.csp-sub { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 .csp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .csp-seg {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-  border-radius: var(--r-md);
+  padding: 3.5px;
+  border-radius: 12px;
   background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
 }
 .csp-seg button {
   all: unset;
   cursor: pointer;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--r-sm);
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
   font-size: 12.5px;
   font-weight: 700;
   color: var(--muted);
-  transition: background-color .18s, color .18s;
+  transition: background-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
 }
+.csp-seg button:active { transform: scale(.97); }
 .csp-seg button.active {
   background: var(--surface);
   color: var(--teal-d);
@@ -142,14 +168,16 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 38px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 13px;
   border-radius: var(--r-md);
   background: var(--surface);
-  border: 1.5px solid var(--line-2);
+  border: 1.35px solid var(--line-2);
   color: var(--ink);
   box-shadow: var(--shadow);
+  transition: border-color .18s var(--ease);
 }
+.csp-date:focus-within { border-color: var(--teal); }
 .csp-date > svg { color: var(--teal); flex-shrink: 0; }
 .csp-date input[type="date"] {
   border: 0;
@@ -166,8 +194,8 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  height: 38px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 15px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -177,16 +205,17 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
   font-weight: 700;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--line-2);
+  border: 1.35px solid var(--line-2);
   box-shadow: var(--shadow);
-  transition: transform .2s var(--ease), background-color .2s, color .2s, border-color .2s;
+  transition: transform .2s var(--spring), background-color .18s, color .18s, border-color .18s;
 }
 .csp-btn:hover:not(:disabled) {
   background: var(--mint);
   border-color: var(--teal);
   color: var(--teal-d);
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
 }
+.csp-btn:active:not(:disabled) { transform: scale(.97); }
 .csp-btn:disabled { opacity: .55; cursor: not-allowed; }
 .csp-spin { animation: csp-rot .8s linear infinite; }
 
@@ -194,40 +223,44 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
 .csp-tile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 15px 18px;
+  gap: 13px;
+  padding: 17px 18px;
   border-radius: var(--r-lg);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--teal);
   box-shadow: var(--shadow);
   cursor: pointer;
-  transition: transform .18s var(--ease), border-color .18s;
+  transition: transform .24s var(--spring), border-color .2s, box-shadow .22s, background .25s;
+  min-width: 0;
 }
-.csp-tile:hover { transform: translateY(-1px); }
-.csp-tile.selected { border-color: var(--teal); box-shadow: var(--shadow-lg); }
+.csp-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--line-2); }
+.csp-tile:active { transform: translateY(-1px) scale(.99); }
 .csp-tile.hero {
   border-color: transparent;
-  border-left-color: #c8f169;
   color: #fff;
   background:
-    radial-gradient(220px 110px at 100% 0%, rgba(200,241,105,.2), transparent 65%),
+    radial-gradient(220px 110px at 100% 0%, rgba(255,255,255,.24), transparent 65%),
     linear-gradient(150deg, #19917f 0%, #0e5a51 60%, #0b463f 100%);
+  box-shadow: 0 16px 28px -16px rgba(11,70,63,.68);
 }
-.csp-tile.hero span { color: rgba(255,255,255,.82); }
+.csp-tile.hero span { color: rgba(255,255,255,.84); }
 .csp-tile.hero b { color: #fff; }
 .csp-t-ico {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--r-md);
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: transform .24s var(--spring);
 }
+.csp-tile:hover .csp-t-ico { transform: scale(1.06); }
 .csp-t-ico.teal { background: rgba(255,255,255,.18); color: #fff; }
 .csp-t-ico.mint { background: var(--mint); color: var(--teal-d); }
-.csp-tile span { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.csp-tile b { display: block; margin-top: 1px; font-size: 20px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.csp-t-ico.blue { background: #e0f0f7; color: #0f6d8f; }
+.csp-t-ico.leaf { background: #e8f5d6; color: #4d7c0f; }
+.csp-tile span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csp-tile b { display: block; margin-top: 2px; font-size: 21px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
 
 .csp-charts {
   display: grid;
@@ -241,42 +274,63 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
   gap: 14px;
   min-width: 0;
   padding: 18px 20px;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--teal);
   box-shadow: var(--shadow);
+  transition: box-shadow .22s var(--ease), border-color .22s var(--ease);
 }
-.csp-chead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.csp-card:hover { box-shadow: var(--shadow-lg); border-color: var(--line-2); }
+.csp-chead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .csp-ctitle { display: inline-flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 700; color: var(--ink); }
-.csp-ctitle > span { width: 30px; height: 30px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--mint); color: var(--teal-d); }
-.csp-csub { font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--muted); border: 1px solid var(--line); text-transform: uppercase; letter-spacing: .3px; }
+.csp-ctitle > span { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--mint); color: var(--teal-d); }
+.csp-csub { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); letter-spacing: .2px; }
 
 .csp-vbar-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .csp-vbar-grid { stroke: var(--grid); }
 .csp-vbar-axis { font-size: 10.5px; fill: var(--axis); font-family: inherit; font-variant-numeric: tabular-nums; }
-.csp-vbar-val { font-size: 10.5px; font-weight: 800; fill: var(--ink); font-family: inherit; font-variant-numeric: tabular-nums; }
-
-@keyframes csp-pie-in {
-  from { opacity: 0; transform: rotate(-140deg) scale(0.88); }
-  to { opacity: 1; transform: rotate(0deg) scale(1); }
+.csp-vbar-val {
+  font-size: 10px;
+  font-weight: 800;
+  fill: var(--ink);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  animation: csp-label-in .45s var(--ease) both;
 }
-.csp-pie-wrap { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; flex: 1; }
-.csp-pie-box { position: relative; width: 156px; height: 156px; flex-shrink: 0; }
+.csp-vbar-group { cursor: pointer; }
+.csp-vbar-rect {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: csp-bar-grow .68s var(--spring) both;
+  transition: filter .2s var(--ease), opacity .2s var(--ease);
+}
+.csp-vbar-group:hover .csp-vbar-rect,
+.csp-vbar-group.active .csp-vbar-rect {
+  filter: brightness(1.07) drop-shadow(0 6px 12px rgba(20,108,97,.28));
+}
+.csp-vbar-group.dim { opacity: .45; }
+.csp-vbar-group.active .csp-vbar-val { fill: var(--teal-d); }
+.csp-vbar-group.active .csp-vbar-axis { fill: var(--ink); }
+.csp-vbar-zero { fill: var(--line-2); transition: fill .2s var(--ease); }
+.csp-vbar-group:hover .csp-vbar-zero,
+.csp-vbar-group.active .csp-vbar-zero { fill: var(--teal); }
+
+.csp-pie-wrap { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; flex: 1; }
+.csp-pie-box { position: relative; width: 174px; height: 174px; flex-shrink: 0; }
 .csp-pie-box svg { width: 100%; height: 100%; overflow: visible; }
-.csp-pie-wheel { transform-origin: 78px 78px; animation: csp-pie-in .75s var(--ease) both; }
+.csp-pie-wheel { transform-origin: 87px 87px; animation: csp-pie-in .78s var(--ease) both; }
 .csp-pie-empty { fill: var(--track); }
-.csp-pie-hole { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
-.csp-pie-slice-g { cursor: pointer; transform-origin: 78px 78px; transition: transform .22s var(--spring), opacity .18s ease; }
-.csp-pie-slice-g:hover, .csp-pie-slice-g.active { transform: scale(1.03); }
-.csp-pie-slice { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; }
+.csp-pie-hole { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.csp-pie-slice-g { cursor: pointer; transform-origin: 87px 87px; transition: transform .24s var(--spring), opacity .2s ease; }
+.csp-pie-slice-g:hover, .csp-pie-slice-g.active { transform: scale(1.045); }
+.csp-pie-slice { stroke: var(--surface); stroke-width: 2.2; stroke-linejoin: round; }
 .csp-pie-pct {
   fill: #ffffff;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-  text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  text-shadow: 0 1px 2px rgba(0,0,0,.42);
 }
 .csp-pie-center {
   position: absolute;
@@ -286,36 +340,35 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0 38px;
+  padding: 0 42px;
   pointer-events: none;
 }
-.csp-pie-center b { font-size: 14.5px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--ink); }
-.csp-pie-center span { font-size: 11px; font-weight: 600; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csp-pie-center b { font-size: 15px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--ink); }
+.csp-pie-center span { margin-top: 2px; font-size: 10.5px; font-weight: 600; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.csp-pie-legend { flex: 1; min-width: 175px; display: grid; gap: 4px; }
+.csp-pie-legend { flex: 1; min-width: 185px; display: grid; gap: 5px; }
 .csp-leg-row {
   display: grid;
   grid-template-columns: 9px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
-  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  border-radius: 9px;
   font-size: 12.5px;
   cursor: pointer;
-  transition: background .15s, opacity .18s;
+  transition: background .18s var(--ease), opacity .18s ease, transform .18s var(--spring);
 }
-.csp-leg-row:hover, .csp-leg-row.on { background: var(--surface-2); }
+.csp-leg-row:hover, .csp-leg-row.on { background: var(--surface-2); transform: translateX(2px); }
 .csp-leg-row.dim { opacity: .45; }
-.csp-dot { width: 9px; height: 9px; border-radius: 0; }
+.csp-dot { width: 9px; height: 9px; border-radius: 2.5px; }
 .csp-leg-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .csp-leg-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.csp-leg-val small { font-weight: 600; font-size: 11px; color: var(--muted); margin-left: 4px; }
+.csp-leg-val small { font-weight: 600; font-size: 11px; color: var(--muted); margin-left: 5px; }
 
 .csp-panel {
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--teal);
   overflow: hidden;
   box-shadow: var(--shadow);
 }
@@ -326,78 +379,123 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
   gap: 12px;
   flex-wrap: wrap;
   padding: 14px 18px;
-  background: var(--surface-2);
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
-.csp-search { position: relative; display: flex; align-items: center; width: 290px; max-width: 100%; }
+.csp-search { position: relative; display: flex; align-items: center; width: 310px; max-width: 100%; }
 .csp-search > svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
 .csp-search input {
   width: 100%;
-  height: 38px;
-  padding: 0 34px 0 36px;
+  height: 40px;
+  padding: 0 36px 0 38px;
   font: inherit;
   font-size: 13px;
   color: var(--ink);
-  background: var(--surface);
-  border: 1.5px solid var(--line-2);
+  background: var(--surface-2);
+  border: 1.35px solid var(--line);
   border-radius: var(--r-md);
   outline: none;
+  transition: border-color .18s var(--ease), background-color .18s var(--ease);
 }
-.csp-search input:focus { border-color: var(--teal); }
-.csp-x { all: unset; cursor: pointer; position: absolute; right: 7px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--muted); }
+.csp-search input:focus { border-color: var(--teal); background: var(--surface); }
+.csp-x { all: unset; cursor: pointer; position: absolute; right: 7px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); transition: background .15s, color .15s; }
 .csp-x:hover { background: var(--mint); color: var(--teal-d); }
-.csp-pill { font-size: 12px; font-weight: 700; padding: 3px 11px; border-radius: var(--r-sm); background: var(--mint); color: var(--teal-d); font-variant-numeric: tabular-nums; }
+.csp-pill { font-size: 12px; font-weight: 700; padding: 5px 13px; border-radius: 99px; background: var(--mint); color: var(--teal-d); font-variant-numeric: tabular-nums; }
 
 .csp-tablewrap { overflow-x: auto; }
 .csp-table { width: 100%; min-width: 640px; border-collapse: collapse; text-align: left; }
 .csp-table thead th {
-  padding: 10px 16px;
-  font-size: 11.5px;
+  padding: 12px 16px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: .6px;
-  text-transform: uppercase;
   color: var(--muted);
   background: var(--surface-2);
-  border-bottom: 2px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
-.csp-table tbody tr { border-bottom: 1px solid var(--line); transition: background-color .16s ease; }
+.csp-table tbody tr {
+  border-bottom: 1px solid var(--line);
+  transition: background-color .18s var(--ease), transform .18s var(--ease);
+  animation: csp-fade-up .38s var(--ease) both;
+}
 .csp-table tbody tr:last-child { border-bottom: 0; }
-.csp-table tbody tr:hover { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--teal); }
-.csp-table tbody td { padding: 11px 16px; font-size: 13.5px; vertical-align: middle; }
+.csp-table tbody tr:hover { background: var(--surface-2); }
+.csp-table tbody td { padding: 12px 16px; font-size: 13.5px; vertical-align: middle; }
 
 .csp-cat { display: flex; align-items: center; gap: 11px; }
 .csp-av {
   position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--r-md);
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   flex-shrink: 0;
   overflow: hidden;
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   background: linear-gradient(145deg, #2aa595, #176f65);
 }
 .csp-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-.csp-prog { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
-.csp-bar { width: 100%; height: 6px; background: var(--track); overflow: hidden; }
-.csp-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #1f8a7d, #7ac142); }
-.csp-amt { font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.csp-prog { display: flex; flex-direction: column; gap: 5px; min-width: 140px; }
+.csp-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.csp-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1f8a7d, #7ac142);
+  transition: width .55s var(--ease);
+}
+.csp-amt { font-weight: 800; color: var(--teal-d); font-variant-numeric: tabular-nums; }
 .csp-qty { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
 .csp-empty { padding: 48px 20px; text-align: center; color: var(--muted); }
 .csp-empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
 
-@keyframes csp-rot { to { transform: rotate(360deg); } }
+.csp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+}
+.csp-pager-info { font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.csp-pager-nav { display: flex; align-items: center; gap: 10px; }
+.csp-page-btn {
+  all: unset;
+  cursor: pointer;
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.35px solid var(--line-2);
+  transition: background-color .15s, color .15s, border-color .15s, transform .15s var(--spring);
+}
+.csp-page-btn:hover:not(:disabled) { background: var(--mint); border-color: var(--teal); color: var(--teal-d); transform: translateY(-1px); }
+.csp-page-btn:disabled { opacity: .38; cursor: not-allowed; color: var(--muted); }
+.csp-pager-ctr { min-width: 52px; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .csp *, .csp *::before, .csp *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 @media (max-width: 1200px) { .csp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1100px) { .csp-charts { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .csp { padding: 18px 14px 34px; }
   .csp-tiles { grid-template-columns: 1fr; }
   .csp-search { width: 100%; }
+  .csp-pager { justify-content: center; }
 }
 `;
 
@@ -407,6 +505,12 @@ const fmtMoney = (n) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+const fmtCompactMoney = (n) => {
+  const v = toNum(n);
+  if (v >= 1000000) return `$${(v / 1000000).toFixed(1)}M`;
+  if (v >= 10000) return `$${(v / 1000).toFixed(1)}K`;
+  return `$${fmtMoney(v)}`;
+};
 const fmtQty = (n) => String(Number(toNum(n).toFixed(3)));
 const csvCell = (x) => {
   let v = String(x ?? "");
@@ -427,14 +531,30 @@ function CategoryThumb({ name, src }) {
   );
 }
 
-function SpendingBarChart({ items = [], unitLabel = "units" }) {
-  const W = 540;
-  const L = 48;
-  const R = 12;
-  const T = 22;
-  const PLOT_H = 140;
-  const MAX_CHARS = 16;
-  const ANGLE = -35;
+function makeTopRoundedBarPath(x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height);
+  const bottom = y + height;
+  return [
+    `M ${x} ${bottom}`,
+    `L ${x} ${y + r}`,
+    `Q ${x} ${y} ${x + r} ${y}`,
+    `L ${x + width - r} ${y}`,
+    `Q ${x + width} ${y} ${x + width} ${y + r}`,
+    `L ${x + width} ${bottom}`,
+    "Z",
+  ].join(" ");
+}
+
+function SpendingBarChart({ items = [], unitLabel = "units", animKey = 0 }) {
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+
+  const W = 580;
+  const L = 54;
+  const R = 14;
+  const T = 26;
+  const PLOT_H = 148;
+  const MAX_CHARS = 14;
+  const ANGLE = -32;
 
   const n = Math.max(items.length, 1);
   const plotW = W - L - R;
@@ -445,27 +565,30 @@ function SpendingBarChart({ items = [], unitLabel = "units" }) {
       Math.min(String(x.category_name || "").length, MAX_CHARS),
     ),
   );
-  const rotate = longest * 6.4 > slot - 8;
-  const B = rotate ? 64 : 30;
+  const rotate = n > 6 || longest * 6.2 > slot - 8;
+  const B = rotate ? 66 : 30;
   const H = T + PLOT_H + B;
   const baseY = T + PLOT_H;
 
   const maxVal = Math.max(1, ...items.map((x) => toNum(x.display_spent)));
   const ticks = [0, maxVal / 2, maxVal];
   const yOf = (v) => T + PLOT_H * (1 - v / maxVal);
-  const barW = Math.min(46, Math.max(18, slot * 0.52));
+  const barW = Math.min(44, Math.max(14, slot * 0.54));
+  const staggerVals = n >= 8;
 
   return (
     <svg
+      key={animKey}
       viewBox={`0 0 ${W} ${H}`}
       className="csp-vbar-svg"
       role="img"
       aria-label="Spending by category"
+      onMouseLeave={() => setHoveredIdx(null)}
     >
       <defs>
         <linearGradient id="csp-bar-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7ac142" />
-          <stop offset="100%" stopColor="#1f8a7d" />
+          <stop offset="0%" stopColor="#34c0ad" />
+          <stop offset="100%" stopColor="#12685d" />
         </linearGradient>
       </defs>
 
@@ -503,27 +626,50 @@ function SpendingBarChart({ items = [], unitLabel = "units" }) {
           name.length > MAX_CHARS ? `${name.slice(0, MAX_CHARS - 1)}…` : name;
         const centerX = bx + barW / 2;
         const labelY = baseY + (rotate ? 14 : 18);
+        const valOffset = staggerVals && i % 2 === 1 ? 12 : 5;
+        const delayMs = Math.min(i * 45, 420);
+        const isActive = hoveredIdx === i;
+        const isDim = hoveredIdx !== null && hoveredIdx !== i;
 
         return (
-          <g key={item.category_id ?? i}>
+          <g
+            key={item.category_id ?? i}
+            className={`csp-vbar-group${isActive ? " active" : ""}${isDim ? " dim" : ""}`}
+            onMouseEnter={() => setHoveredIdx(i)}
+          >
             <title>{`${name}: $${fmtMoney(val)} (${fmtQty(item.display_qty)} ${unitLabel})`}</title>
-            {bh > 0 && (
-              <rect
-                x={bx}
-                y={by}
-                width={barW}
-                height={bh}
-                rx="0"
+            <rect
+              x={bx - 3}
+              y={T}
+              width={barW + 6}
+              height={PLOT_H + B - 4}
+              fill="transparent"
+            />
+            {bh > 0 ? (
+              <path
+                d={makeTopRoundedBarPath(bx, by, barW, bh, 7)}
                 fill="url(#csp-bar-grad)"
+                className="csp-vbar-rect"
+                style={{ animationDelay: `${delayMs}ms` }}
+              />
+            ) : (
+              <rect
+                x={centerX - 6}
+                y={baseY - 2}
+                width={12}
+                height={2}
+                rx={1}
+                className="csp-vbar-zero"
               />
             )}
             <text
               x={centerX}
-              y={Math.max(12, by - 5)}
+              y={Math.max(11, by - valOffset)}
               textAnchor="middle"
               className="csp-vbar-val"
+              style={{ animationDelay: `${delayMs + 140}ms` }}
             >
-              {val > 0 ? `$${fmtMoney(val)}` : "$0.00"}
+              {val > 0 ? fmtCompactMoney(val) : "$0"}
             </text>
             <text
               x={rotate ? centerX + 4 : centerX}
@@ -533,7 +679,7 @@ function SpendingBarChart({ items = [], unitLabel = "units" }) {
                 rotate ? `rotate(${ANGLE} ${centerX + 4} ${labelY})` : undefined
               }
               className="csp-vbar-axis"
-              style={{ fontSize: 11.5, fontWeight: 600 }}
+              style={{ fontSize: 11, fontWeight: 600 }}
             >
               {shortName}
             </text>
@@ -553,10 +699,10 @@ function SpendingPieChart({
   const [active, setActive] = useState(null);
   const [clickSpin, setClickSpin] = useState(0);
 
-  const cx = 78;
-  const cy = 78;
-  const outerR = 71;
-  const innerR = 28;
+  const cx = 87;
+  const cy = 87;
+  const outerR = 79;
+  const innerR = 39;
   const midR = (outerR + innerR) / 2;
 
   const total = segments.reduce((s, x) => s + Math.max(toNum(x.value), 0), 0);
@@ -619,7 +765,7 @@ function SpendingPieChart({
     <div className="csp-pie-wrap">
       <div className="csp-pie-box">
         <svg
-          viewBox="0 0 156 156"
+          viewBox="0 0 174 174"
           role="img"
           aria-label={`${centerTop} ${centerBottom}`}
           onMouseLeave={() => setActive(null)}
@@ -629,7 +775,7 @@ function SpendingPieChart({
             {slices.map((s) => {
               if (s.spanDeg <= 0.2) return null;
               const isHovered = active === s.idx;
-              const showPct = s.spanDeg >= 24;
+              const showPct = s.spanDeg >= 26;
               return (
                 <g
                   key={s.label}
@@ -642,7 +788,7 @@ function SpendingPieChart({
                   {showPct && (
                     <text
                       x={s.labelPos.x.toFixed(2)}
-                      y={(s.labelPos.y + 4).toFixed(2)}
+                      y={(s.labelPos.y + 3.5).toFixed(2)}
                       textAnchor="middle"
                       className="csp-pie-pct"
                     >
@@ -693,13 +839,14 @@ export default function CategorySpendingPage() {
   const tr = (km, en) => (isKm ? km : en);
   const tc = t.categorySpending || {};
 
-  const [mode, setMode] = useState("daily"); // 'daily' | 'all'
+  const [mode, setMode] = useState("daily");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [rows, setRows] = useState([]);
   const [dailyTotal, setDailyTotal] = useState(0);
   const [overallTotal, setOverallTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [spinKey, setSpinKey] = useState(0);
   const reqId = useRef(0);
 
@@ -739,6 +886,7 @@ export default function CategorySpendingPage() {
           ? toNum(payload.overall_total)
           : computedOverall,
       );
+      setPage(1);
       setSpinKey((k) => k + 1);
     } catch (err) {
       if (id !== reqId.current) return;
@@ -756,6 +904,10 @@ export default function CategorySpendingPage() {
     fetchSpending(date);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, mode]);
 
   const activeTotal = mode === "all" ? overallTotal : dailyTotal;
 
@@ -789,6 +941,15 @@ export default function CategorySpendingPage() {
         .includes(q),
     );
   }, [displayRows, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const endIdx = Math.min(startIdx + PAGE_SIZE, filtered.length);
+  const paginatedRows = useMemo(
+    () => filtered.slice(startIdx, endIdx),
+    [filtered, startIdx, endIdx],
+  );
 
   const topCategory = useMemo(() => {
     if (!displayRows.length) return "-";
@@ -859,7 +1020,7 @@ export default function CategorySpendingPage() {
       <style>{css}</style>
       <ToastrContainer />
       <div className="csp">
-        <div className="csp-top">
+        <div className="csp-top csp-enter">
           <div className="csp-head-l">
             <div className="csp-head-ico">
               <Wallet size={22} strokeWidth={1.9} />
@@ -942,45 +1103,51 @@ export default function CategorySpendingPage() {
           </div>
         </div>
 
-        <div className="csp-tiles">
+        <div className="csp-tiles csp-enter" style={{ animationDelay: "60ms" }}>
           <div
-            className={`csp-tile hero${mode === "daily" ? " selected" : ""}`}
-            onClick={() => setMode("daily")}
+            className={`csp-tile${mode === "daily" ? " hero" : ""}`}
+            onClick={() => {
+              setMode("daily");
+              setSpinKey((k) => k + 1);
+            }}
           >
-            <div className="csp-t-ico teal">
+            <div className={`csp-t-ico ${mode === "daily" ? "teal" : "mint"}`}>
               <Wallet size={20} strokeWidth={1.9} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <span>{tr("ចំណាយប្រចាំថ្ងៃ", "Daily Spending")}</span>
               <b>${fmtMoney(dailyTotal)}</b>
             </div>
           </div>
 
           <div
-            className={`csp-tile${mode === "all" ? " selected" : ""}`}
-            onClick={() => setMode("all")}
+            className={`csp-tile${mode === "all" ? " hero" : ""}`}
+            onClick={() => {
+              setMode("all");
+              setSpinKey((k) => k + 1);
+            }}
           >
-            <div className="csp-t-ico mint">
+            <div className={`csp-t-ico ${mode === "all" ? "teal" : "mint"}`}>
               <Wallet size={20} strokeWidth={1.9} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <span>{tr("ចំណាយសរុបទាំងអស់", "Overall Total Spending")}</span>
               <b>${fmtMoney(overallTotal)}</b>
             </div>
           </div>
 
           <div className="csp-tile">
-            <div className="csp-t-ico mint">
+            <div className="csp-t-ico blue">
               <Layers size={20} strokeWidth={1.9} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <span>{tc.tileCategories || "Categories"}</span>
               <b>{rows.length.toLocaleString("en-US")}</b>
             </div>
           </div>
 
           <div className="csp-tile">
-            <div className="csp-t-ico mint">
+            <div className="csp-t-ico leaf">
               <Tag size={20} strokeWidth={1.9} />
             </div>
             <div style={{ minWidth: 0 }}>
@@ -1001,7 +1168,7 @@ export default function CategorySpendingPage() {
         </div>
 
         {!loading && filtered.length > 0 && (
-          <div className="csp-charts">
+          <div className="csp-charts csp-enter" style={{ animationDelay: "120ms" }}>
             <section className="csp-card">
               <div className="csp-chead">
                 <span className="csp-ctitle">
@@ -1017,6 +1184,7 @@ export default function CategorySpendingPage() {
               <SpendingBarChart
                 items={filtered}
                 unitLabel={tc.unitLabel || "units"}
+                animKey={`${spinKey}-${mode}`}
               />
             </section>
 
@@ -1037,7 +1205,7 @@ export default function CategorySpendingPage() {
               </div>
               <SpendingPieChart
                 segments={pieSegments}
-                centerTop={`$${Math.round(pieTotal).toLocaleString("en-US")}`}
+                centerTop={fmtCompactMoney(pieTotal)}
                 centerBottom={tr("សរុបចំណាយ", "Total Spent")}
                 spinKey={spinKey}
               />
@@ -1045,7 +1213,7 @@ export default function CategorySpendingPage() {
           </div>
         )}
 
-        <section className="csp-panel">
+        <section className="csp-panel csp-enter" style={{ animationDelay: "180ms" }}>
           <div className="csp-tools">
             <div className="csp-search">
               <Search size={15} />
@@ -1100,15 +1268,20 @@ export default function CategorySpendingPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((item, idx) => {
+                  {paginatedRows.map((item, idx) => {
                     const spent = toNum(item.display_spent);
                     const pct =
                       activeTotal > 0
                         ? Math.min(100, Math.round((spent / activeTotal) * 100))
                         : 0;
                     return (
-                      <tr key={item.category_id ?? idx}>
-                        <td>{idx + 1}</td>
+                      <tr
+                        key={item.category_id ?? startIdx + idx}
+                        style={{ animationDelay: `${Math.min(idx * 30, 240)}ms` }}
+                      >
+                        <td style={{ color: "var(--muted)", fontWeight: 700 }}>
+                          {startIdx + idx + 1}
+                        </td>
                         <td>
                           <div className="csp-cat">
                             <CategoryThumb
@@ -1147,6 +1320,47 @@ export default function CategorySpendingPage() {
               </table>
             )}
           </div>
+
+          {!loading && filtered.length > 0 && (
+            <div
+              className="csp-pager"
+              role="navigation"
+              aria-label="Pagination"
+            >
+              <div className="csp-pager-info">
+                {tr(
+                  `បង្ហាញ ${startIdx + 1}–${endIdx} នៃ ${filtered.length}`,
+                  `Showing ${startIdx + 1}–${endIdx} of ${filtered.length}`,
+                )}
+              </div>
+
+              <div className="csp-pager-nav">
+                <button
+                  type="button"
+                  className="csp-page-btn"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={18} strokeWidth={1.8} />
+                </button>
+
+                <span className="csp-pager-ctr">
+                  {safePage} / {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  className="csp-page-btn"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Next page"
+                >
+                  <ChevronRight size={18} strokeWidth={1.8} />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </Layout>

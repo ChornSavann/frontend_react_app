@@ -24,12 +24,13 @@ const invoiceCss = `
   max-height: 94vh;
   display: flex;
   flex-direction: column;
-  background: #f1f5f9;
+  background: #f1f5f9 !important;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
   font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', -apple-system, sans-serif;
-  color: #1e293b;
+  color: #1e293b !important;
+  color-scheme: light !important;
 }
 
 .inv-topbar {
@@ -37,8 +38,8 @@ const invoiceCss = `
   align-items: center;
   justify-content: space-between;
   padding: 10px 18px;
-  background: #1e293b;
-  color: #f8fafc;
+  background: #1e293b !important;
+  color: #f8fafc !important;
   gap: 10px;
 }
 
@@ -46,6 +47,7 @@ const invoiceCss = `
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.2px;
+  color: #f8fafc !important;
 }
 
 .inv-topbar-btns {
@@ -84,12 +86,14 @@ const invoiceCss = `
   flex: 1;
   overflow-y: auto;
   padding: 18px;
+  background: #f1f5f9 !important;
 }
 
-/* Paper Sheet */
+/* Paper Sheet - Always Force Light Mode */
 .inv-paper {
-  background: #ffffff;
-  color: #1e293b;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  color-scheme: light !important;
   max-width: 680px;
   margin: 0 auto;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
@@ -98,11 +102,16 @@ const invoiceCss = `
   min-height: 820px;
 }
 
+.inv-paper * {
+  color-scheme: light !important;
+}
+
 .inv-body {
   padding: 32px 0 20px;
   flex: 1;
   display: flex;
   flex-direction: column;
+  background: #ffffff !important;
 }
 
 /* Header Brand + Yellow Accent Strip flush to right edge */
@@ -131,8 +140,8 @@ const invoiceCss = `
   place-items: center;
   font-weight: 900;
   font-size: 18px;
-  color: #1e293b;
-  background: #ffffff;
+  color: #1e293b !important;
+  background: #ffffff !important;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -143,6 +152,7 @@ const invoiceCss = `
 }
 .inv-logo-mark.fallback span {
   transform: rotate(45deg);
+  color: #1e293b !important;
 }
 
 .inv-logo-mark img {
@@ -156,7 +166,7 @@ const invoiceCss = `
   margin: 0;
   font-size: 20px;
   font-weight: 800;
-  color: #0f172a;
+  color: #0f172a !important;
   line-height: 1.15;
 }
 
@@ -166,7 +176,7 @@ const invoiceCss = `
   font-weight: 700;
   letter-spacing: 0.9px;
   text-transform: uppercase;
-  color: #64748b;
+  color: #64748b !important;
   line-height: 1.35;
 }
 
@@ -174,7 +184,7 @@ const invoiceCss = `
   flex: 1;
   min-width: 50px;
   height: 18px;
-  background: #f5b935;
+  background: #f5b935 !important;
 }
 
 .inv-inner {
@@ -196,14 +206,18 @@ const invoiceCss = `
 
 .inv-to-label {
   font-weight: 800;
-  color: #0f172a;
+  color: #0f172a !important;
   font-size: 12.5px;
   margin-bottom: 4px;
 }
 
 .inv-to-line {
-  color: #334155;
+  color: #334155 !important;
   line-height: 1.5;
+}
+
+.inv-to-line strong {
+  color: #0f172a !important;
 }
 
 .inv-doc-box {
@@ -215,7 +229,7 @@ const invoiceCss = `
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.5px;
-  color: #1e293b;
+  color: #1e293b !important;
 }
 
 .inv-doc-table {
@@ -226,18 +240,19 @@ const invoiceCss = `
 
 .inv-doc-table td {
   padding: 2px 0 2px 16px;
+  background: transparent !important;
 }
 
 .inv-doc-table td:first-child {
   padding-left: 0;
   font-weight: 700;
-  color: #334155;
+  color: #334155 !important;
   text-align: left;
 }
 
 .inv-doc-table td:last-child {
   font-weight: 600;
-  color: #0f172a;
+  color: #0f172a !important;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -248,14 +263,15 @@ const invoiceCss = `
   border-collapse: collapse;
   font-size: 11.5px;
   margin-bottom: 0;
+  background: #ffffff !important;
 }
 
 .inv-grid-table thead th {
-  background: #334155;
-  color: #ffffff;
+  background: #334155 !important;
+  color: #ffffff !important;
   font-weight: 700;
   padding: 7px 10px;
-  border: 1px solid #334155;
+  border: 1px solid #334155 !important;
   text-align: left;
 }
 
@@ -271,14 +287,15 @@ const invoiceCss = `
 
 .inv-grid-table tbody td {
   padding: 6px 10px;
-  border: 1px solid #94a3b8;
-  color: #1e293b;
+  border: 1px solid #94a3b8 !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
   font-variant-numeric: tabular-nums;
 }
 
 .inv-grid-table tbody td.empty-cell {
   height: 22px;
-  color: transparent;
+  color: transparent !important;
 }
 
 /* Bottom Section: Payment/Terms Left + Totals/Sign Right */
@@ -293,13 +310,13 @@ const invoiceCss = `
 .inv-sub-head {
   font-size: 12px;
   font-weight: 800;
-  color: #0f172a;
+  color: #0f172a !important;
   margin: 0 0 4px;
 }
 
 .inv-sub-text {
   font-size: 11px;
-  color: #475569;
+  color: #475569 !important;
   line-height: 1.5;
   margin: 0 0 10px;
 }
@@ -308,40 +325,42 @@ const invoiceCss = `
   width: 100%;
   border-collapse: collapse;
   font-size: 11.5px;
+  background: #ffffff !important;
 }
 
 .inv-sum-table td {
   padding: 6px 10px;
-  border: 1px solid #94a3b8;
+  border: 1px solid #94a3b8 !important;
+  background: #ffffff !important;
   font-variant-numeric: tabular-nums;
 }
 
 .inv-sum-table td:first-child {
   font-weight: 700;
-  color: #1e293b;
-  background: #f8fafc;
+  color: #1e293b !important;
+  background: #f8fafc !important;
 }
 
 .inv-sum-table td:last-child {
   text-align: right;
   font-weight: 700;
-  color: #0f2926;
+  color: #0f2926 !important;
   width: 105px;
 }
 
 .inv-sum-table tr.disc-row td:last-child {
-  color: #dc2626;
+  color: #dc2626 !important;
 }
 .inv-sum-table tr.disc-row.zero td:last-child {
-  color: #64748b;
+  color: #64748b !important;
 }
 
 .inv-sum-table tr.grand td {
-  background: #f5b935;
-  color: #0f172a;
+  background: #f5b935 !important;
+  color: #0f172a !important;
   font-weight: 800;
   font-size: 12.5px;
-  border-color: #94a3b8;
+  border-color: #94a3b8 !important;
 }
 
 .inv-sign-box {
@@ -352,19 +371,19 @@ const invoiceCss = `
 .inv-sign-line {
   width: 150px;
   margin: 0 auto 5px;
-  border-top: 1px solid #475569;
+  border-top: 1px solid #475569 !important;
 }
 
 .inv-sign-label {
   font-size: 11px;
   font-weight: 700;
-  color: #334155;
+  color: #334155 !important;
 }
 
 /* Footer Yellow Strip */
 .inv-footer-bar {
-  background: #f5b935;
-  color: #1e293b;
+  background: #f5b935 !important;
+  color: #1e293b !important;
   padding: 9px 36px;
   display: flex;
   justify-content: space-between;
@@ -380,6 +399,7 @@ const invoiceCss = `
   align-items: center;
   gap: 5px;
   white-space: nowrap;
+  color: #1e293b !important;
 }
 
 @media (max-width: 640px) {
@@ -438,6 +458,7 @@ const invoiceCss = `
   .inv-scroll {
     padding: 0 !important;
     overflow: visible !important;
+    background: #ffffff !important;
   }
   .inv-paper {
     width: 100% !important;

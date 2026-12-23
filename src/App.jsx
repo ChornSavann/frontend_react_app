@@ -52,6 +52,7 @@ import AttendancePage from "./pages/hr/AttendancePage";
 import LeavePage from "./pages/hr/LeavePage";
 import TelegramEmployeeApp from "./pages/hr/TelagramApp";
 import HrDashboardPage from "./pages/hr/HrDashboardPage";
+import BackupPage from "./pages/backup/BackupPage";
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem("auth_token");
@@ -454,6 +455,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <HrDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+         <Route
+          path="/backup"
+          element={
+            <ProtectedRoute>
+              <BackupPage />
             </ProtectedRoute>
           }
         />

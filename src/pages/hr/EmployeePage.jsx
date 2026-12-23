@@ -22,6 +22,7 @@ import {
   ArrowUp,
   ArrowDown,
   Heart,
+  IdCard,
 } from "lucide-react";
 import Layout from "../../components/Layout";
 import ToastrContainer, { toastr } from "../../components/Toastr";
@@ -36,6 +37,7 @@ import {
 import { getDepartments } from "../../services/hr/departmentService";
 import { getPositions } from "../../services/hr/positionService";
 import { getShifts } from "../../services/hr/shiftService";
+import EmployeeCardModal from "../../pages/hr/EmployeeCardModal";
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
@@ -79,7 +81,7 @@ body.dark .ep {
 .ep-head h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--title); line-height: 1.35; }
 .ep-head p { margin: 2px 0 0; font-size: 13.5px; font-weight: 400; color: var(--muted); }
 
-.ep-actions { display: flex; align-items: center; gap: 10px; }
+.ep-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ep-btn-primary { all: unset; box-sizing: border-box; cursor: pointer; height: 42px; padding: 0 18px; border-radius: 12px;
   display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #fff;
   background: linear-gradient(135deg, #25998b, #176f65); box-shadow: 0 8px 18px -6px rgba(23,111,101,.45);
@@ -90,7 +92,8 @@ body.dark .ep {
 .ep-btn-icon { all: unset; box-sizing: border-box; cursor: pointer; width: 42px; height: 42px; border-radius: 12px;
   display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--line); color: var(--text);
   transition: border-color .2s, background .2s, color .2s; }
-.ep-btn-icon:hover { border-color: var(--teal); color: var(--teal-d); background: var(--mint); }
+.ep-btn-icon:hover:not(:disabled) { border-color: var(--teal); color: var(--teal-d); background: var(--mint); }
+.ep-btn-icon:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ---------- stats ---------- */
 .ep-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
@@ -322,6 +325,10 @@ export default function EmployeePage() {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Employee ID Card modals (Single & All)
+  const [cardTarget, setCardTarget] = useState(null);
+  const [printAllOpen, setPrintAllOpen] = useState(false);
 
   // Delete modal
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -650,6 +657,27 @@ export default function EmployeePage() {
               aria-label={tr.refresh || "Refresh"}
             >
               <RefreshCw size={18} className={loading ? "ep-spin" : ""} />
+            </button>
+            <button
+              type="button"
+              className="ep-btn-icon"
+              style={{
+                width: "auto",
+                padding: "0 14px",
+                display: "inline-flex",
+                gap: 6,
+                fontSize: 13.5,
+                fontWeight: 600,
+              }}
+              onClick={() => setPrintAllOpen(true)}
+              disabled={processedEmployees.length === 0}
+              title={tr.printAllTitle || "បោះពុម្ពកាតបុគ្គលិកទាំងអស់"}
+            >
+              <IdCard size={18} />
+              {(tr.printAllCards || "Print កាតទាំងអស់ ({count})").replace(
+                "{count}",
+                processedEmployees.length,
+              )}
             </button>
             <button
               type="button"
@@ -1082,6 +1110,16 @@ export default function EmployeePage() {
                             >
                               <Trash2 size={15} />
                             </button>
+                            <button
+                              type="button"
+                              className="ep-act edit"
+                              onClick={() => setCardTarget(emp)}
+                              title={
+                                tr.printCardTitle || "បោះពុម្ពកាតបុគ្គលិក (ID Card)"
+                              }
+                            >
+                              <IdCard size={15} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -1112,7 +1150,8 @@ export default function EmployeePage() {
                     <p>
                       {editingItem
                         ? `${editingItem.emp_code} • ${editingItem.full_name_kh}`
-                        : "បំពេញព័ត៌មានប្រវត្តិរូប តួនាទី និងប្រាក់ខែគោលរបស់បុគ្គលិក"}
+                        : tr.modalSubtitleCreate ||
+                          "បំពេញព័ត៌មានប្រវត្តិរូប តួនាទី និងប្រាក់ខែគោលរបស់បុគ្គលិក"}
                     </p>
                   </div>
                 </div>
@@ -1132,7 +1171,9 @@ export default function EmployeePage() {
                   <div className="ep-sec">
                     <div className="ep-sec-head">
                       <User size={13} />
-                      <span>ព័ត៌មានផ្ទាល់ខ្លួន (Personal Profile)</span>
+                      <span>
+                        {tr.secPersonal || "ព័ត៌មានផ្ទាល់ខ្លួន (Personal Profile)"}
+                      </span>
                     </div>
 
                     <div className="ep-profile-top">
@@ -1294,12 +1335,16 @@ export default function EmployeePage() {
                   <div className="ep-sec">
                     <div className="ep-sec-head">
                       <Briefcase size={13} />
-                      <span>ព័ត៌មានការងារ និងប្រាក់បៀវត្ស (Job & Salary)</span>
+                      <span>
+                        {tr.secJob || "ព័ត៌មានការងារ និងប្រាក់បៀវត្ស (Job & Salary)"}
+                      </span>
                     </div>
 
                     <div className="ep-grid-3">
                       <div className="ep-field">
-                        <label htmlFor="emp_code">អត្តលេខ (Auto)</label>
+                        <label htmlFor="emp_code">
+                          {tr.labelCodeShort || "អត្តលេខ (Auto)"}
+                        </label>
                         <input
                           id="emp_code"
                           type="text"
@@ -1483,7 +1528,8 @@ export default function EmployeePage() {
                     <div className="ep-sec-head">
                       <MapPin size={13} />
                       <span>
-                        ព័ត៌មានទំនាក់ទំនង និងអាសយដ្ឋាន (Contact & Address)
+                        {tr.secContact ||
+                          "ព័ត៌មានទំនាក់ទំនង និងអាសយដ្ឋាន (Contact & Address)"}
                       </span>
                     </div>
 
@@ -1571,8 +1617,7 @@ export default function EmployeePage() {
                 {/* Modal Footer */}
                 <div className="ep-modal-foot">
                   <span className="ep-foot-note">
-                    សញ្ញា <strong style={{ color: "var(--bad)" }}>*</strong>{" "}
-                    តម្រូវឱ្យបំពេញជាចាំបាច់
+                    {tr.requiredNote || "សញ្ញា * តម្រូវឱ្យបំពេញជាចាំបាច់"}
                   </span>
                   <div className="ep-foot-btns">
                     <button
@@ -1607,6 +1652,32 @@ export default function EmployeePage() {
               </form>
             </div>
           </div>
+        )}
+
+        {/* Employee ID Card Modal (Single) */}
+        {cardTarget && (
+          <EmployeeCardModal
+            employee={cardTarget}
+            deptName={getDeptName(cardTarget)}
+            posTitle={getPosTitle(cardTarget)}
+            companyName="POS KHMER"
+            companyPhone="012 345 678"
+            companyAddress="Phnom Penh, Cambodia"
+            onClose={() => setCardTarget(null)}
+          />
+        )}
+
+        {/* Employee ID Card Modal (All / Filtered) */}
+        {printAllOpen && (
+          <EmployeeCardModal
+            employees={processedEmployees}
+            getDeptName={getDeptName}
+            getPosTitle={getPosTitle}
+            companyName="POS KHMER"
+            companyPhone="012 345 678"
+            companyAddress="Phnom Penh, Cambodia"
+            onClose={() => setPrintAllOpen(false)}
+          />
         )}
 
         {/* Delete Confirmation Modal */}

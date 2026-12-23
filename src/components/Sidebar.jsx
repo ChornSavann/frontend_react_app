@@ -66,7 +66,7 @@ const css = `
 .sb-entry.animate { animation: sb-in .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 30ms + 40ms); }
 @keyframes sb-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 
-.sb-item { height: 46px; padding: 0 12px 0 12px; gap: 12px; font-size: 14.5px; font-weight: 500; color: var(--text); }
+.sb-item { height: 42px; padding: 0 12px 0 12px; gap: 12px; font-size: 14.5px; font-weight: 500; color: var(--text); }
 .sb-item:hover { background: rgba(255,255,255,.7); color: var(--ink); }
 
 .sb-item::before { content: ''; position: absolute; left: 6px; top: 50%; width: 9px; height: 32px;

@@ -725,7 +725,7 @@ export default function ManageDeliveryPage() {
     [rawList],
   );
 
-  // ✅ មុខងារបោះបង់ការដឹកជញ្ជូនតាមរយៈ POST /orders/cancel-order/{orderId}
+  // ✅ មុខងារបោះបង់ការដឹកជញ្ជូន (មាន fallback ករណី POST /orders/cancel-order/{id} បោះ 404)
   const handleCancelDelivery = async (item) => {
     if (item.status === "cancelled" || item.status === "completed") {
       return;
@@ -733,20 +733,34 @@ export default function ManageDeliveryPage() {
 
     const orderId = item.order_id || item.order_data?.id || item.id;
     const targetDeliveryId = item.delivery_id || item.id;
-    if (!orderId) return;
+    if (!orderId && !targetDeliveryId) return;
 
     try {
       setUpdatingId(targetDeliveryId);
-      await cancelDelivery(orderId, {
-        status: "cancelled",
-        delivery_id: targetDeliveryId,
-        reason: item.note || "Cancelled from Delivery Management",
-      });
 
+      let cancelledViaOrderEndpoint = false;
       try {
-        await updateDeliveryStatus(targetDeliveryId, "cancelled");
-      } catch {
-        /* ignore if already updated by backend */
+        await cancelDelivery(orderId, {
+          status: "cancelled",
+          delivery_id: targetDeliveryId,
+          reason: item.note || "Cancelled from Delivery Management",
+        });
+        cancelledViaOrderEndpoint = true;
+      } catch (cancelErr) {
+        if (cancelErr?.response?.status === 404) {
+          // Fallback: ប្រសិនបើ Order ID រកមិនឃើញ ឬ route 404 ឱ្យ cancel តាម delivery status API
+          await updateDeliveryStatus(targetDeliveryId, "cancelled");
+        } else {
+          throw cancelErr;
+        }
+      }
+
+      if (cancelledViaOrderEndpoint) {
+        try {
+          await updateDeliveryStatus(targetDeliveryId, "cancelled");
+        } catch {
+          /* ignore if already updated by backend */
+        }
       }
 
       toastr.success(
@@ -1242,7 +1256,10 @@ export default function ManageDeliveryPage() {
                 ORD <b>#{v.order_id}</b>
               </span>
               <span className="pm-chip">
-                Order Status: <b style={{ textTransform: "uppercase" }}>{v.order_data.status}</b>
+                Order Status:{" "}
+                <b style={{ textTransform: "uppercase" }}>
+                  {v.order_data.status}
+                </b>
               </span>
               {v.order_data.user_id && (
                 <span className="pm-chip">
@@ -1463,7 +1480,11 @@ export default function ManageDeliveryPage() {
                   onClick={() => handleUpdateStatus(v, "completed")}
                 >
                   <CheckCircle2 size={15} />{" "}
-                  {tr("filterCompleted", "បញ្ចប់ការដឹក (Complete)", "Mark Completed")}
+                  {tr(
+                    "filterCompleted",
+                    "បញ្ចប់ការដឹក (Complete)",
+                    "Mark Completed",
+                  )}
                 </button>
               )}
               <button
@@ -1752,7 +1773,9 @@ export default function ManageDeliveryPage() {
                           )}
                         >
                           <XCircle size={14} strokeWidth={2.5} />
-                          <span>{(STATUS_LABELS[st] || st).split(" (")[0]}</span>
+                          <span>
+                            {(STATUS_LABELS[st] || st).split(" (")[0]}
+                          </span>
                         </span>
                       ) : isOrderCompleted ? (
                         <span
@@ -1764,7 +1787,9 @@ export default function ManageDeliveryPage() {
                           )}
                         >
                           <CheckCircle2 size={14} strokeWidth={2.5} />
-                          <span>{(STATUS_LABELS[st] || st).split(" (")[0]}</span>
+                          <span>
+                            {(STATUS_LABELS[st] || st).split(" (")[0]}
+                          </span>
                         </span>
                       ) : (
                         <>

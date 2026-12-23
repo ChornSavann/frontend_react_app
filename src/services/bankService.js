@@ -37,7 +37,16 @@ export const getBankAccounts = async (params = {}) => {
 
 export const createBankAccount = async (payload) => {
     try {
-        const response = await api.post("/bank-accounts", payload, getAuthConfig());
+        const isFormData = payload instanceof FormData;
+        const extraConfig = isFormData
+            ? { headers: { "Content-Type": "multipart/form-data" } }
+            : {};
+
+        const response = await api.post(
+            "/bank-accounts",
+            payload,
+            getAuthConfig(extraConfig),
+        );
         return response.data;
     } catch (error) {
         handleApiError(error, "បរាជ័យក្នុងការបង្កើតគណនីធនាគារថ្មី");
@@ -46,6 +55,21 @@ export const createBankAccount = async (payload) => {
 
 export const updateBankAccount = async (id, payload) => {
     try {
+        // Laravel/PHP មិនអាន file ពី PUT multipart/form-data ទេ → ប្រើ POST + _method=PUT
+        if (payload instanceof FormData) {
+            if (!payload.has("_method")) {
+                payload.append("_method", "PUT");
+            }
+            const response = await api.post(
+                `/bank-accounts/${id}`,
+                payload,
+                getAuthConfig({
+                    headers: { "Content-Type": "multipart/form-data" },
+                }),
+            );
+            return response.data;
+        }
+
         const response = await api.put(
             `/bank-accounts/${id}`,
             payload,
@@ -63,6 +87,32 @@ export const deleteBankAccount = async (id) => {
         return response.data;
     } catch (error) {
         handleApiError(error, "បរាជ័យក្នុងការលុបគណនីធនាគារ");
+    }
+};
+
+export const toggleBankStatus = async (id) => {
+    try {
+        const response = await api.patch(
+            `/bank-accounts/${id}/toggle-status`,
+            {},
+            getAuthConfig(),
+        );
+        return response.data;
+    } catch (error) {
+        handleApiError(error, "បរាជ័យក្នុងការប្តូរស្ថានភាពគណនីធនាគារ");
+    }
+};
+
+export const setDefaultBank = async (id) => {
+    try {
+        const response = await api.patch(
+            `/bank-accounts/${id}/set-default`,
+            {},
+            getAuthConfig(),
+        );
+        return response.data;
+    } catch (error) {
+        handleApiError(error, "បរាជ័យក្នុងការកំណត់គណនីលំនាំដើម");
     }
 };
 

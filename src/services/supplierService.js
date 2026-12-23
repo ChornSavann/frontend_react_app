@@ -32,7 +32,7 @@ export const createSupplier = async (payload) => {
 
 export const updateSupplier = async (id, payload) => {
   try {
-    const response = await api.put(`/suppliers/${id}`, payload);
+    const response = await api.post(`/suppliers/${id}`, payload);
     return response.data;
   } catch (error) {
     throw error.response?.data || { message: 'បរាជ័យក្នុងការកែប្រែព័ត៌មានអ្នកផ្គត់ផ្គង់' };
