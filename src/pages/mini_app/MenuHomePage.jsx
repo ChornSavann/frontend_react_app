@@ -36,26 +36,28 @@ export default function MenuHomePage({
 }) {
   return (
     <main className="tgo-feed">
-      <div className="tgo-search-pill">
-        <Search size={18} color="#6b7280" />
-        <input
-          ref={searchInputRef}
-          type="text"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="តើអ្នកចង់ញ៉ាំ ឬទិញអ្វីដែរ?"
-        />
-        {search ? (
-          <button
-            type="button"
-            style={{ all: "unset", cursor: "pointer", color: "#6b7280" }}
-            onClick={() => onSearchChange("")}
-          >
-            <X size={16} />
-          </button>
-        ) : (
-          <SlidersHorizontal size={16} color="#16a34a" />
-        )}
+      <div className="tgo-search-sticky">
+        <div className="tgo-search-pill">
+          <Search size={18} color="#6b7280" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="តើអ្នកចង់ញ៉ាំ ឬទិញអ្វីដែរ?"
+          />
+          {search ? (
+            <button
+              type="button"
+              style={{ all: "unset", cursor: "pointer", color: "#6b7280" }}
+              onClick={() => onSearchChange("")}
+            >
+              <X size={16} />
+            </button>
+          ) : (
+            <SlidersHorizontal size={16} color="#16a34a" />
+          )}
+        </div>
       </div>
 
       <div className="tgo-banner">

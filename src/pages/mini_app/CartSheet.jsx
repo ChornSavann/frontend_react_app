@@ -1,7 +1,21 @@
 import React from "react";
-import { X, Minus, Plus, Trash2, FileText, Loader2, Send } from "lucide-react";
-import { ProductImage } from "./MiniAppMedia";
+import {
+  ChevronLeft,
+  X,
+  Minus,
+  Plus,
+  Trash2,
+  FileText,
+  Loader2,
+  Send,
+} from "lucide-react";
 import { qtyText } from "./miniAppHelpers";
+
+const formatPadQty = (q) => {
+  const n = Number(q || 0);
+  if (Number.isInteger(n) && n >= 0 && n < 10) return `0${n}`;
+  return qtyText(n);
+};
 
 export default function CartSheet({
   isOpen,
@@ -19,141 +33,183 @@ export default function CartSheet({
 }) {
   if (!isOpen) return null;
 
+  const sub = Number(subtotal || 0);
+
   return (
-    <div className="tgo-ovl" onClick={onClose}>
+    <div className="tgo-cart-ovl" onClick={onClose}>
       <form
-        className="tgo-sheet"
+        className="tgo-cart-page"
         onSubmit={onSubmit}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-            បញ្ជាក់ការកម្ម៉ង់ ({tableName})
-          </h3>
+        <div className="tgo-cart-head">
           <button
             type="button"
-            style={{ all: "unset", cursor: "pointer" }}
+            className="tgo-cart-head-btn"
             onClick={onClose}
+            aria-label="Back"
           >
-            <X size={20} />
+            <ChevronLeft size={20} />
+          </button>
+
+          <div className="tgo-cart-title">
+            <span>Cart</span>
+            {tableName ? <small>{tableName}</small> : null}
+          </div>
+
+          <button
+            type="button"
+            className="tgo-cart-head-btn"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X size={18} />
           </button>
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gap: 8,
-            maxHeight: 240,
-            overflowY: "auto",
-          }}
-        >
-          {cart.map((it) => (
-            <div
-              key={it.id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: 8,
-                borderRadius: 12,
-                background: "var(--surface-2)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <ProductImage
-                src={getItemImage(it)}
-                name={it.name}
-                className="tgo-thumb"
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: 13,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {it.name}
-                </div>
-                <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                  ${Number(it.price).toFixed(2)} × {qtyText(it.qty)}
-                </div>
+        <div className="tgo-cart-body">
+          <div className="tgo-cart-list">
+            {cart.length === 0 ? (
+              <div className="tgo-cart-empty">
+                មិនទាន់មានទំនិញក្នុងកន្ត្រកទេ
               </div>
-              <div className="tgo-stepper">
-                <button type="button" onClick={() => onChangeQty(it.id, -1)}>
-                  <Minus size={11} />
-                </button>
-                <span>{qtyText(it.qty)}</span>
-                <button type="button" onClick={() => onChangeQty(it.id, 1)}>
-                  <Plus size={11} />
-                </button>
-              </div>
-              <button
-                type="button"
-                style={{
-                  all: "unset",
-                  cursor: "pointer",
-                  color: "var(--bad-fg)",
+            ) : (
+              cart.map((it) => {
+                const unitPrice = Number(it.price || 0);
+                const qty = Number(it.qty || 0);
+                const lineTotal = unitPrice * qty;
+                const imgSrc = getItemImage?.(it) || "";
+
+                return (
+                  <div className="tgo-cart-card" key={it.id}>
+                    <div className="tgo-cart-imgwrap">
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={it.name}
+                          className="tgo-cart-img"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                            const fb = e.currentTarget.nextElementSibling;
+                            if (fb) fb.style.display = "inline-flex";
+                          }}
+                        />
+                      ) : null}
+                      <span
+                        style={{
+                          display: imgSrc ? "none" : "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          width: "100%",
+                          height: "100%",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: "#6b7280",
+                        }}
+                      >
+                        {(it.name || "?").slice(0, 2)}
+                      </span>
+                    </div>
+
+                    <div className="tgo-cart-info">
+                      <div className="tgo-cart-name">{it.name}</div>
+                      <div className="tgo-cart-price">
+                        ${unitPrice.toFixed(2)}
+                      </div>
+                    </div>
+
+                    <div className="tgo-cart-right">
+                      <div className="tgo-cart-stepper">
+                        <button
+                          type="button"
+                          onClick={() => onChangeQty(it.id, -1)}
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus size={12} strokeWidth={3} />
+                        </button>
+                        <span>{formatPadQty(qty)}</span>
+                        <button
+                          type="button"
+                          onClick={() => onChangeQty(it.id, 1)}
+                          aria-label="Increase quantity"
+                        >
+                          <Plus size={12} strokeWidth={3} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeQty(it.id, -qty)}
+                          aria-label="Remove item"
+                          title="លុបមុខទំនិញ"
+                          style={{
+                            background: "#fee2e2",
+                            color: "#dc2626",
+                            marginLeft: 2,
+                          }}
+                        >
+                          <Trash2 size={12} strokeWidth={2.5} />
+                        </button>
+                      </div>
+                      <div className="tgo-cart-line-total">
+                        ${lineTotal.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+
+            <div className="tgo-cart-note">
+              <FileText size={16} className="tgo-cart-note-ico" />
+              <input
+                type="text"
+                placeholder="កំណត់ចំណាំ (ឧ. មិនយកស្ករ, ថែមទឹកកក...)"
+                value={note}
+                onChange={(e) => onNoteChange(e.target.value)}
+                onFocus={(e) => {
+                  const el = e.currentTarget;
+                  setTimeout(() => {
+                    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                  }, 120);
                 }}
-                onClick={() => onChangeQty(it.id, -it.qty)}
-              >
-                <Trash2 size={15} />
-              </button>
+              />
             </div>
-          ))}
-        </div>
+          </div>
 
-        <div className="tgo-field">
-          <FileText size={14} />
-          <input
-            className="tgo-in"
-            placeholder="កំណត់ចំណាំ (ឧ. មិនយកស្ករ, ថែមទឹកកក...)"
-            value={note}
-            onChange={(e) => onNoteChange(e.target.value)}
-          />
-        </div>
+          <div className="tgo-cart-summary">
+            <div className="tgo-cart-row">
+              <span>Subtotal</span>
+              <b>${sub.toFixed(2)}</b>
+            </div>
+            <div className="tgo-cart-row">
+              <span>Table</span>
+              <b>{tableName || "-"}</b>
+            </div>
+            <div className="tgo-cart-divider" />
+            <div className="tgo-cart-row is-total">
+              <span>Total</span>
+              <b>${sub.toFixed(2)}</b>
+            </div>
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            padding: "10px 12px",
-            borderRadius: 12,
-            background: "var(--brand-soft)",
-            color: "var(--brand-d)",
-            fontWeight: 800,
-          }}
-        >
-          <span>សរុបរួម</span>
-          <span>${subtotal.toFixed(2)}</span>
+            <button
+              type="submit"
+              className="tgo-cart-checkout"
+              disabled={submitting || !tableName || cart.length === 0}
+            >
+              {submitting ? (
+                <Loader2 size={18} className="tgo-spin" />
+              ) : (
+                <Send size={17} />
+              )}
+              <span>
+                {submitting
+                  ? "កំពុងផ្ញើ..."
+                  : isOwnedPendingTable
+                    ? `ADD TO ORDER (${tableName})`
+                    : `SEND ORDER (${tableName})`}
+              </span>
+            </button>
+          </div>
         </div>
-
-        <button
-          type="submit"
-          className="tgo-send"
-          disabled={submitting || !tableName}
-        >
-          {submitting ? (
-            <Loader2 size={17} className="tgo-spin" />
-          ) : (
-            <Send size={16} />
-          )}
-          <span>
-            {submitting
-              ? "កំពុងផ្ញើ..."
-              : isOwnedPendingTable
-                ? `Add to Order (${tableName})`
-                : `Send Order (${tableName})`}
-          </span>
-        </button>
       </form>
     </div>
   );

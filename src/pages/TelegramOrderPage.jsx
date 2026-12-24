@@ -52,6 +52,7 @@ export default function TelegramOrderPage() {
   const productsSectionRef = useRef(null);
 
   const [view, setView] = useState("table");
+  const [activeNav, setActiveNav] = useState("home");
   const [tables, setTables] = useState(DEFAULT_TABLES);
   const [tableName, setTableName] = useState("");
   const [lockingTable, setLockingTable] = useState(false);
@@ -61,6 +62,7 @@ export default function TelegramOrderPage() {
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [selectedBrand, setSelectedBrand] = useState("ALL");
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -91,6 +93,55 @@ export default function TelegramOrderPage() {
         if (full) setCustomerName((prev) => prev || full);
       }
     }
+  }, []);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const isTextInput = (el) => {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
+    };
+
+    const syncKeyboard = () => {
+      if (isTextInput(document.activeElement)) {
+        setKeyboardOpen(true);
+        return;
+      }
+      if (vv) {
+        const diff = (window.outerHeight || window.innerHeight) - vv.height;
+        setKeyboardOpen(diff > 140);
+      } else {
+        setKeyboardOpen(false);
+      }
+    };
+
+    const onFocusIn = (e) => {
+      if (isTextInput(e.target)) {
+        setKeyboardOpen(true);
+      }
+    };
+
+    const onFocusOut = () => {
+      setTimeout(() => {
+        if (!isTextInput(document.activeElement)) {
+          setKeyboardOpen(false);
+          setActiveNav((prev) => (prev === "search" ? "home" : prev));
+        }
+      }, 140);
+    };
+
+    vv?.addEventListener("resize", syncKeyboard);
+    vv?.addEventListener("scroll", syncKeyboard);
+    document.addEventListener("focusin", onFocusIn, true);
+    document.addEventListener("focusout", onFocusOut, true);
+
+    return () => {
+      vv?.removeEventListener("resize", syncKeyboard);
+      vv?.removeEventListener("scroll", syncKeyboard);
+      document.removeEventListener("focusin", onFocusIn, true);
+      document.removeEventListener("focusout", onFocusOut, true);
+    };
   }, []);
 
   useEffect(() => {
@@ -522,6 +573,7 @@ export default function TelegramOrderPage() {
       items: mappedItems,
     });
     setHistoryOpen(false);
+    setActiveNav("home");
     setReceiptModalOpen(true);
   };
 
@@ -541,6 +593,7 @@ export default function TelegramOrderPage() {
     if (!matchedTable || (matchedTable.isBusy && !isMyPendingTable)) {
       alert("សូមជ្រើសរើសតុទំនេរជាមុនសិន!");
       setView("table");
+      setActiveNav("table");
       return;
     }
 
@@ -626,6 +679,7 @@ export default function TelegramOrderPage() {
       setCart([]);
       setNote("");
       setSheetOpen(false);
+      setActiveNav("home");
     } catch (err) {
       alert(
         err?.response?.data?.message ||
@@ -710,6 +764,7 @@ export default function TelegramOrderPage() {
             setTableName(tbl);
             setSentReceipt(null);
             setView("home");
+            setActiveNav("home");
           }}
           onCancelOrder={handleCancelOrder}
         />
@@ -730,14 +785,17 @@ export default function TelegramOrderPage() {
           onCustomerNameChange={setCustomerName}
           onCustomerPhoneChange={setCustomerPhone}
           onSelectTable={handleSelectTable}
-          onEnterMenu={() => setView("home")}
+          onEnterMenu={() => {
+            setView("home");
+            setActiveNav("home");
+          }}
         />
       </div>
     );
   }
 
   return (
-    <div className="tgo">
+    <div className={`tgo${keyboardOpen ? " kb-open" : ""}`}>
       <style>{miniAppCss}</style>
 
       {readyAlert && (
@@ -771,7 +829,10 @@ export default function TelegramOrderPage() {
               <button
                 type="button"
                 className="tgo-uloc"
-                onClick={() => setView("table")}
+                onClick={() => {
+                  setView("table");
+                  setActiveNav("table");
+                }}
               >
                 <span>
                   តុ: <strong>{tableName || "ជ្រើសតុ"}</strong>
@@ -785,7 +846,12 @@ export default function TelegramOrderPage() {
             <button
               type="button"
               className="tgo-ico-btn"
-              onClick={() => totalQty > 0 && setSheetOpen(true)}
+              onClick={() => {
+                if (totalQty > 0) {
+                  setActiveNav("cart");
+                  setSheetOpen(true);
+                }
+              }}
               aria-label="Cart"
             >
               <ShoppingBag size={18} />
@@ -798,7 +864,10 @@ export default function TelegramOrderPage() {
             <button
               type="button"
               className="tgo-ico-btn"
-              onClick={() => setHistoryOpen(true)}
+              onClick={() => {
+                setActiveNav("activity");
+                setHistoryOpen(true);
+              }}
               aria-label="Orders"
             >
               <History size={18} />
@@ -838,32 +907,49 @@ export default function TelegramOrderPage() {
       <nav className="tgo-bnav">
         <button
           type="button"
-          className="tgo-bnav-btn on"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className={`tgo-bnav-btn${activeNav === "home" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("home");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
         >
           <Home size={20} />
           <span>Home</span>
         </button>
         <button
           type="button"
-          className="tgo-bnav-btn"
-          onClick={() => setView("table")}
+          className={`tgo-bnav-btn${activeNav === "table" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("table");
+            setView("table");
+          }}
         >
           <Utensils size={20} />
           <span>តុ</span>
         </button>
         <button
           type="button"
-          className="tgo-bnav-btn"
-          onClick={() => searchInputRef.current?.focus()}
+          className={`tgo-bnav-btn${activeNav === "search" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("search");
+            setKeyboardOpen(true);
+            searchInputRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+            setTimeout(() => searchInputRef.current?.focus(), 120);
+          }}
         >
           <Search size={20} />
           <span>Search</span>
         </button>
         <button
           type="button"
-          className="tgo-bnav-btn"
-          onClick={() => setHistoryOpen(true)}
+          className={`tgo-bnav-btn${activeNav === "activity" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("activity");
+            setHistoryOpen(true);
+          }}
         >
           <History size={20} />
           {myOrders.length > 0 && <span className="tgo-bnav-dot" />}
@@ -871,8 +957,16 @@ export default function TelegramOrderPage() {
         </button>
         <button
           type="button"
-          className="tgo-bnav-btn"
-          onClick={() => (totalQty > 0 ? setSheetOpen(true) : setView("table"))}
+          className={`tgo-bnav-btn${activeNav === "cart" ? " on" : ""}`}
+          onClick={() => {
+            if (totalQty > 0) {
+              setActiveNav("cart");
+              setSheetOpen(true);
+            } else {
+              setActiveNav("table");
+              setView("table");
+            }
+          }}
         >
           <ShoppingBag size={20} />
           {totalQty > 0 && (
@@ -892,7 +986,7 @@ export default function TelegramOrderPage() {
                 alignItems: "center",
               }}
             >
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
+              <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 800 }}>
                 ប្រភេទទាំងអស់ ({categoryOptions.length})
               </h3>
               <button
@@ -903,16 +997,11 @@ export default function TelegramOrderPage() {
                 <X size={20} />
               </button>
             </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: 8,
-              }}
-            >
+
+            <div className="tgo-cat-grid">
               <button
                 type="button"
-                className={`tgo-tbl${selectedCategory === "ALL" ? " on" : ""}`}
+                className={`tgo-cat-tile${selectedCategory === "ALL" ? " on" : ""}`}
                 onClick={() => {
                   setSelectedCategory("ALL");
                   setSelectedBrand("ALL");
@@ -922,17 +1011,20 @@ export default function TelegramOrderPage() {
                   });
                 }}
               >
-                <LayoutGrid size={15} />
-                <span style={{ minWidth: 0 }}>
+                <div className="tgo-cat-tile-ico">
+                  <LayoutGrid size={16} />
+                </div>
+                <div className="tgo-cat-tile-txt">
                   <b>ទាំងអស់</b>
                   <small>{products.length} មុខ</small>
-                </span>
+                </div>
               </button>
+
               {categoryOptions.map((cat) => (
                 <button
                   key={cat.name}
                   type="button"
-                  className={`tgo-tbl${selectedCategory === cat.name ? " on" : ""}`}
+                  className={`tgo-cat-tile${selectedCategory === cat.name ? " on" : ""}`}
                   onClick={() => {
                     setSelectedCategory(cat.name);
                     setSelectedBrand("ALL");
@@ -942,29 +1034,16 @@ export default function TelegramOrderPage() {
                     });
                   }}
                 >
-                  <div
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: "50%",
-                      overflow: "hidden",
-                      flexShrink: 0,
-                      background: "var(--surface)",
-                      display: "grid",
-                      placeItems: "center",
-                      fontSize: 11,
-                      fontWeight: 800,
-                    }}
-                  >
+                  <div className="tgo-cat-tile-ico">
                     <CircleAvatar
                       src={cat.image}
                       fallback={cat.name.slice(0, 2)}
                     />
                   </div>
-                  <span style={{ minWidth: 0 }}>
+                  <div className="tgo-cat-tile-txt">
                     <b>{cat.name}</b>
                     <small>{cat.count} មុខ</small>
-                  </span>
+                  </div>
                 </button>
               ))}
             </div>
@@ -974,7 +1053,10 @@ export default function TelegramOrderPage() {
 
       <CartSheet
         isOpen={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          setActiveNav("home");
+        }}
         tableName={tableName}
         cart={cart}
         note={note}
@@ -991,7 +1073,10 @@ export default function TelegramOrderPage() {
 
       <OrdersHistorySheet
         isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
+        onClose={() => {
+          setHistoryOpen(false);
+          setActiveNav("home");
+        }}
         orders={myOrders}
         cancellingOrderNo={cancellingOrderNo}
         onClearHistory={handleClearHistory}

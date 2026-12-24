@@ -69,7 +69,6 @@ const css = `
 .mv-portal, .mv-portal *, .mv-portal *::before, .mv-portal *::after {
   box-sizing: border-box;
 }
-
 .mv-ovl {
   position: fixed;
   inset: 0;
@@ -284,17 +283,21 @@ const css = `
 
 .mv-th, .mv-tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px 50px 56px;
+  grid-template-columns: minmax(0, 1fr) 44px 52px 58px;
   gap: 4px;
   align-items: center;
 }
 .mv-th {
-  padding: 6px 9px;
+  padding: 7px 9px;
   border-radius: 8px;
   background: linear-gradient(135deg, #1f8a7d 0%, #145e55 100%);
-  color: #fff;
+  color: #ffffff !important;
   font-size: 11px;
   font-weight: 800;
+}
+.mv-th > span {
+  color: #ffffff !important;
+  white-space: nowrap;
 }
 .mv-tr { padding: 6px 6px; font-size: 11.5px; }
 .mv-name { font-weight: 700; line-height: 1.3; color: var(--ink); overflow-wrap: break-word; }
@@ -861,7 +864,11 @@ export default function MiniInvoiceModal({
           </div>
 
           <div className="mv-foot">
-            <button type="button" className="mv-btn soft" onClick={handleCopyNo}>
+            <button
+              type="button"
+              className="mv-btn soft"
+              onClick={handleCopyNo}
+            >
               {copied ? <Check size={15} /> : <Copy size={15} />}
               {copied ? "បានចម្លង" : "ចម្លងលេខ"}
             </button>
