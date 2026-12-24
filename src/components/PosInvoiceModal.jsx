@@ -14,13 +14,19 @@ import {
   MapPin,
   CheckCircle2,
   Clock,
+  Mail,
 } from "lucide-react";
+import { listStores } from "../services/storeService";
 
 const EXCHANGE_RATE = 4100;
 
 const DEFAULT_SHOP = {
   name: "RESTAURANT & POS SYSTEM",
   khName: "ហាងលក់ទំនិញ និងភោជនីយដ្ឋាន",
+  description: "",
+  code: "",
+  email: "",
+  website: "",
   tagline: "សូមស្វាគមន៍ · Thank You for Your Purchase",
   address: "Phnom Penh, Cambodia",
   phone: "012 345 678 / 098 765 432",
@@ -28,6 +34,25 @@ const DEFAULT_SHOP = {
 };
 
 const MODE_KEY = "pos_invoice_mode";
+
+function resolveStoreImageUrl(rawLogo) {
+  if (!rawLogo || typeof rawLogo !== "string") return "";
+  if (rawLogo.startsWith("data:image/") || /^https?:\/\//i.test(rawLogo)) {
+    return rawLogo;
+  }
+  const apiBase = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    ""
+  )
+    .replace(/\/api\/?$/, "")
+    .replace(/\/$/, "");
+
+  const cleanPath = rawLogo.replace(/^\/+/, "");
+  return cleanPath.startsWith("stores/")
+    ? `${apiBase}/${cleanPath}`
+    : `${apiBase}/stores/${cleanPath}`;
+}
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap');
@@ -219,7 +244,7 @@ const css = `
 }
 .pv-dialog.a4 .pv-accent { margin: 0 -38px 22px; height: 7px; }
 
-/* Header (Centered like original, compact) */
+/* Header */
 .pv-head {
   text-align: center;
 }
@@ -386,7 +411,7 @@ const css = `
   color: var(--teal);
 }
 
-/* Items Table — Solid Colored Header Bar */
+/* Items Table */
 .pv-th, .pv-tr {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 32px 50px 56px;
@@ -419,13 +444,12 @@ const css = `
 }
 
 .pv-tr {
-  padding: 5px 6px;
-  border-bottom: 1px dashed #e2e8f0;
+  padding: 6px 6px;
+  border-bottom: 0;
   font-size: 11.5px;
   break-inside: avoid;
 }
 .pv-dialog.a4 .pv-tr { padding: 9px 14px; font-size: 13.5px; }
-.pv-tr:last-of-type { border-bottom: 0; }
 
 .pv-name {
   font-weight: 700;
@@ -457,7 +481,7 @@ const css = `
 .pv-totwrap {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px solid #e2e8f0;
 }
 .pv-dialog.a4 .pv-totwrap {
   display: flex;
@@ -561,7 +585,7 @@ const css = `
   padding: 6px 10px;
   border-radius: 8px;
   background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  border: 1px solid #cbd5e1;
   color: #475569;
   text-align: center;
   font-size: 11px;
@@ -575,7 +599,7 @@ const css = `
   margin-top: 8px;
   padding: 8px 11px;
   background: var(--slate-bg);
-  border: 1px dashed #cbd5e1;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   font-size: 11.5px;
 }
@@ -594,7 +618,7 @@ const css = `
 .pv-note {
   margin-top: 12px;
   padding-top: 9px;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px solid #e2e8f0;
   text-align: center;
   font-size: 11px;
   color: var(--muted);
@@ -701,29 +725,28 @@ const css = `
     print-color-adjust: exact !important;
   }
 
-  /* 80mm thermal — Centered header + high contrast + compact layout */
+  /* 80mm thermal — High Contrast, Crisp Khmer Fonts, Reduced Spacing */
   .pv-dialog:not(.a4) .pv-sheet {
-    width: 74mm !important;
+    width: 72mm !important;
     max-width: 100% !important;
   }
   .pv-dialog:not(.a4) .pv-paper {
-    padding: 0 1.5mm 3mm !important;
+    padding: 0 1mm 3mm !important;
     background: #fff !important;
     color: #000 !important;
-    font-size: 10.5px !important;
-    line-height: 1.3 !important;
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+    font-weight: 500 !important;
     border-radius: 0 !important;
     -webkit-mask: none !important;
             mask: none !important;
   }
   .pv-dialog:not(.a4) .pv-accent {
-    height: 3px !important;
-    margin: 0 -1.5mm 6px !important;
+    height: 2px !important;
+    margin: 0 -1mm 6px !important;
     background: #000 !important;
   }
-  .pv-dialog:not(.a4) .pv-head {
-    text-align: center !important;
-  }
+  .pv-dialog:not(.a4) .pv-head { text-align: center !important; }
   .pv-dialog:not(.a4) .pv-head-brand {
     flex-direction: column !important;
     align-items: center !important;
@@ -740,184 +763,182 @@ const css = `
     color: #fff !important;
   }
   .pv-dialog:not(.a4) .pv-shopkh {
-    font-size: 12.5px !important;
-    line-height: 1.25 !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.35 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-shopen {
-    font-size: 9px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-shopmeta {
     justify-content: center !important;
-    font-size: 9.5px !important;
-    margin-top: 1px !important;
-    line-height: 1.2 !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    margin-top: 2px !important;
     color: #000 !important;
   }
-  .pv-dialog:not(.a4) .pv-shopmeta svg {
-    color: #000 !important;
-  }
-  .pv-dialog:not(.a4) .pv-title {
-    margin: 6px 0 !important;
-  }
+  .pv-dialog:not(.a4) .pv-shopmeta svg { color: #000 !important; }
+  .pv-dialog:not(.a4) .pv-title { margin: 6px 0 !important; }
+  .pv-dialog:not(.a4) .pv-title i { border-top: 1px solid #000 !important; }
   .pv-dialog:not(.a4) .pv-title span {
-    padding: 1.5px 8px !important;
-    font-size: 9.5px !important;
-    background: #e2e8f0 !important;
-    border-color: #000 !important;
+    padding: 2px 10px !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    background: #fff !important;
+    border: 1px solid #000 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-meta {
-    padding: 5px 7px !important;
+    padding: 6px 8px !important;
     margin-bottom: 6px !important;
-    gap: 2px !important;
-    border-radius: 6px !important;
+    gap: 3px !important;
+    border-radius: 4px !important;
     background: #fff !important;
     border: 1px solid #000 !important;
   }
   .pv-dialog:not(.a4) .pv-m small {
-    font-size: 9.5px !important;
-    font-weight: 700 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-m b {
-    font-size: 10px !important;
-    font-weight: 800 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
     color: #000 !important;
   }
-  .pv-dialog:not(.a4) .pv-m b svg {
-    color: #000 !important;
-  }
+  .pv-dialog:not(.a4) .pv-m b svg { color: #000 !important; }
   .pv-dialog:not(.a4) .pv-th,
   .pv-dialog:not(.a4) .pv-tr {
-    grid-template-columns: minmax(0, 1fr) 24px 42px 46px !important;
+    grid-template-columns: minmax(0, 1fr) 28px 46px 50px !important;
     gap: 3px !important;
   }
   .pv-dialog:not(.a4) .pv-th {
-    padding: 4px 6px !important;
-    font-size: 9.5px !important;
-    border-radius: 5px !important;
-    background: #111827 !important;
-    color: #ffffff !important;
+    padding: 5px 2px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    border-top: 1.5px solid #000 !important;
+    border-bottom: 1.5px solid #000 !important;
+    color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-th span,
   .pv-dialog:not(.a4) .pv-th .pv-c,
   .pv-dialog:not(.a4) .pv-th .pv-r {
-    color: #ffffff !important;
-  }
-  .pv-dialog:not(.a4) .pv-tr {
-    padding: 3.5px 4px !important;
-    font-size: 10.5px !important;
-    border-bottom-color: #94a3b8 !important;
-  }
-  .pv-dialog:not(.a4) .pv-name {
-    line-height: 1.22 !important;
     color: #000 !important;
   }
+  /* បន្ថយគម្លាតបន្ទាត់ទំនិញ */
+  .pv-dialog:not(.a4) .pv-tr {
+    padding: 1.5px 2px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    font-weight: 600 !important;
+    border-bottom: 0 !important;
+  }
+  .pv-dialog:not(.a4) .pv-name,
   .pv-dialog:not(.a4) .pv-name .idx,
   .pv-dialog:not(.a4) .pv-c,
   .pv-dialog:not(.a4) .pv-r,
   .pv-dialog:not(.a4) .pv-tr .sum {
     color: #000 !important;
+    font-weight: 600 !important;
   }
+  /* បន្ថយគម្លាតផ្នែកសរុប (Subtotal) */
   .pv-dialog:not(.a4) .pv-totwrap {
-    margin-top: 5px !important;
-    padding-top: 5px !important;
-    border-top-color: #000 !important;
+    margin-top: 2px !important;
+    padding-top: 3px !important;
+    border-top: 1px solid #000 !important;
   }
   .pv-dialog:not(.a4) .pv-totbox {
-    gap: 2px !important;
+    gap: 1px !important;
     font-size: 10.5px !important;
   }
   .pv-dialog:not(.a4) .pv-line,
-  .pv-dialog:not(.a4) .pv-line b {
-    color: #000 !important;
-  }
+  .pv-dialog:not(.a4) .pv-line b { color: #000 !important; }
+  /* បន្ថយគម្លាតប្រអប់ Total USD / KHR */
   .pv-dialog:not(.a4) .pv-grand {
-    margin-top: 4px !important;
-    padding: 6px 9px !important;
-    border-radius: 7px !important;
+    margin-top: 3px !important;
+    padding: 4px 7px !important;
+    border-radius: 4px !important;
     box-shadow: none !important;
-    background: #e2e8f0 !important;
-    border: 1px solid #000 !important;
+    background: #fff !important;
+    border: 1.5px solid #000 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-grand-row {
-    font-size: 11px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-grand-row b {
-    font-size: 15px !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-khr {
-    margin-top: 3px !important;
-    padding-top: 3px !important;
-    border-top-color: #475569 !important;
-    font-size: 10px !important;
+    margin-top: 2px !important;
+    padding-top: 2px !important;
+    border-top: 1px solid #000 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-khr b {
-    font-size: 11px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
     color: #000 !important;
   }
+  /* បន្ថយគម្លាតប្រអប់ Payment / Paid / Change */
   .pv-dialog:not(.a4) .pv-pay {
-    margin-top: 5px !important;
-    padding: 5px 8px !important;
-    gap: 2px !important;
-    border-radius: 6px !important;
-    font-size: 10px !important;
+    margin-top: 3px !important;
+    padding: 4px 7px !important;
+    gap: 1px !important;
+    border-radius: 4px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
     background: #fff !important;
     border: 1px solid #000 !important;
   }
   .pv-dialog:not(.a4) .pv-pay div,
-  .pv-dialog:not(.a4) .pv-pay b {
-    color: #000 !important;
-  }
+  .pv-dialog:not(.a4) .pv-pay b { color: #000 !important; }
   .pv-dialog:not(.a4) .pv-checknote {
     background: #fff !important;
-    border-color: #000 !important;
+    border: 1px solid #000 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-deliv {
-    margin-top: 5px !important;
-    padding: 5px 8px !important;
-    gap: 1px !important;
-    border-radius: 6px !important;
-    font-size: 10px !important;
+    margin-top: 6px !important;
+    padding: 6px 8px !important;
+    gap: 2px !important;
+    border-radius: 4px !important;
+    font-size: 11px !important;
     background: #fff !important;
     border: 1px solid #000 !important;
   }
   .pv-dialog:not(.a4) .pv-deliv strong,
   .pv-dialog:not(.a4) .pv-deliv span,
-  .pv-dialog:not(.a4) .pv-deliv b {
-    color: #000 !important;
-  }
+  .pv-dialog:not(.a4) .pv-deliv b { color: #000 !important; }
   .pv-dialog:not(.a4) .pv-note {
-    margin-top: 7px !important;
-    padding-top: 5px !important;
-    border-top-color: #000 !important;
-    font-size: 9.5px !important;
+    margin-top: 8px !important;
+    padding-top: 6px !important;
+    border-top: 1px solid #000 !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
     color: #000 !important;
   }
   .pv-dialog:not(.a4) .pv-note b {
-    font-size: 10.5px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
     color: #000 !important;
   }
 
   /* A4 */
-  .pv-dialog.a4 .pv-sheet {
-    width: 100% !important;
-    max-width: none !important;
-  }
-  .pv-dialog.a4 .pv-paper {
-    padding: 0 8mm 8mm !important;
-    border-radius: 0 !important;
-  }
-  .pv-dialog.a4 .pv-accent {
-    margin: 0 -8mm 8mm !important;
-  }
+  .pv-dialog.a4 .pv-sheet { width: 100% !important; max-width: none !important; }
+  .pv-dialog.a4 .pv-paper { padding: 0 8mm 8mm !important; border-radius: 0 !important; }
+  .pv-dialog.a4 .pv-accent { margin: 0 -8mm 8mm !important; }
 }
 `;
 
@@ -959,6 +980,8 @@ export default function PosInvoiceModal({
       return "80mm";
     }
   });
+  const [apiShop, setApiShop] = useState(null);
+  const [logoFailed, setLogoFailed] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const printedFor = useRef(null);
@@ -981,6 +1004,47 @@ export default function PosInvoiceModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen]);
 
+  // ទាញព័ត៌មានហាងចេញពី API /store
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let active = true;
+
+    listStores()
+      .then((res) => {
+        if (!active) return;
+        const raw = res?.data?.data || res?.data || res;
+        const store = Array.isArray(raw) ? raw[0] : raw;
+
+        if (store && typeof store === "object") {
+          setApiShop({
+            name: store.name || "",
+            khName: store.kh_name || store.description || store.name || "",
+            code: store.code || "",
+            description: store.description || "",
+            email: store.email || "",
+            // website: store.website || "",
+            tagline: store.tagline || store.description || "",
+            address: store.address || "",
+            phone: store.phone || "",
+            logo: resolveStoreImageUrl(
+              store.logo_url || store.logo || store.image || "",
+            ),
+          });
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not load store info:", err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [apiShop?.logo, shopInfo?.logo]);
+
   useEffect(() => {
     if (!isOpen) {
       printedFor.current = null;
@@ -999,7 +1063,21 @@ export default function PosInvoiceModal({
 
   const a4 = printMode === "a4";
   const isCheckBill = Boolean(invoiceData.is_check_bill);
-  const shop = { ...DEFAULT_SHOP, ...shopInfo };
+
+  const cleanApiShop = apiShop
+    ? Object.fromEntries(
+        Object.entries(apiShop).filter(
+          ([, v]) => v !== "" && v !== null && v !== undefined,
+        ),
+      )
+    : {};
+
+  const shop = {
+    ...DEFAULT_SHOP,
+    ...shopInfo,
+    ...cleanApiShop,
+  };
+
   const items = Array.isArray(invoiceData.items)
     ? invoiceData.items
     : Array.isArray(invoiceData.details)
@@ -1013,31 +1091,33 @@ export default function PosInvoiceModal({
   }, 0);
   const subtotal = Number(pick(invoiceData.subtotal) ?? itemsSum);
   const discount = Number(
-    invoiceData.discount_amount ?? invoiceData.discount ?? 0
+    invoiceData.discount_amount ?? invoiceData.discount ?? 0,
   );
   const tax = Number(invoiceData.tax_amount ?? invoiceData.tax ?? 0);
   const deliveryFee = Number(
-    invoiceData.delivery_fee ?? invoiceData.delivery?.delivery_fee ?? 0
+    invoiceData.delivery_fee ?? invoiceData.delivery?.delivery_fee ?? 0,
   );
   const totalUsd = Number(
-    invoiceData.total_amount ?? invoiceData.grand_total ?? invoiceData.total ?? 0
+    invoiceData.total_amount ??
+      invoiceData.grand_total ??
+      invoiceData.total ??
+      0,
   );
   const rate = Number(invoiceData.exchange_rate) || EXCHANGE_RATE;
   const totalRiel =
-    Number(invoiceData.total_riel) ||
-    Math.round((totalUsd * rate) / 100) * 100;
+    Number(invoiceData.total_riel) || Math.round((totalUsd * rate) / 100) * 100;
 
   const amountPaid = Number(
-    invoiceData.amount_paid ?? invoiceData.payment?.amount ?? totalUsd
+    invoiceData.amount_paid ?? invoiceData.payment?.amount ?? totalUsd,
   );
   const changeAmount = pick(
     invoiceData.change_amount,
-    invoiceData.payment?.change_amount
+    invoiceData.payment?.change_amount,
   );
   const debtAmount = Math.max(totalUsd - amountPaid, 0);
   const paymentMethod = pick(
     invoiceData.payment_method,
-    invoiceData.payment?.payment_method
+    invoiceData.payment?.payment_method,
   );
 
   const orderNo =
@@ -1056,19 +1136,19 @@ export default function PosInvoiceModal({
     pick(
       invoiceData.customer_name,
       invoiceData.customer?.name,
-      invoiceData.delivery?.receiver_name
+      invoiceData.delivery?.receiver_name,
     ) || "អតិថិជនទូទៅ";
   const customerPhone =
     pick(
       invoiceData.customer_phone,
       invoiceData.customer?.phone,
-      invoiceData.delivery?.receiver_phone
+      invoiceData.delivery?.receiver_phone,
     ) || "";
   const cashier = pick(invoiceData.user?.name, invoiceData.cashier_name);
   const tableNo = pick(
     invoiceData.table_no,
     invoiceData.table?.name,
-    invoiceData.table_name
+    invoiceData.table_name,
   );
 
   const type = orderTypeInfo(invoiceData.order_type);
@@ -1158,11 +1238,24 @@ export default function PosInvoiceModal({
                 <header className="pv-head">
                   <div className="pv-head-brand">
                     <div className="pv-logo">
-                      {shop.logo ? <img src={shop.logo} alt="" /> : shopInitial}
+                      {shop.logo && !logoFailed ? (
+                        <img
+                          src={shop.logo}
+                          alt={shop.name || "Store Logo"}
+                          onError={() => setLogoFailed(true)}
+                        />
+                      ) : (
+                        shopInitial
+                      )}
                     </div>
                     <div>
                       <div className="pv-shopkh">{shop.khName}</div>
-                      <div className="pv-shopen">{shop.name}</div>
+                      {shop.name && shop.name !== shop.khName && (
+                        <div className="pv-shopen">{shop.name}</div>
+                      )}
+                      {shop.code && (
+                        <div className="pv-shopmeta">Code: {shop.code}</div>
+                      )}
                       {shop.address && (
                         <div className="pv-shopmeta">
                           <MapPin size={11} /> {shop.address}
@@ -1173,6 +1266,16 @@ export default function PosInvoiceModal({
                           <Phone size={11} /> {shop.phone}
                         </div>
                       )}
+                      {shop.email && (
+                        <div className="pv-shopmeta">
+                          <Mail size={11} /> {shop.email}
+                        </div>
+                      )}
+                      {/* {shop.website && (
+                        <div className="pv-shopmeta">
+                          <Globe size={11} /> {shop.website}
+                        </div>
+                      )} */}
                     </div>
                   </div>
                 </header>
@@ -1182,7 +1285,8 @@ export default function PosInvoiceModal({
                   <span>
                     {isCheckBill ? (
                       <>
-                        <Clock size={11} /> បង្កាន់ដៃត្រួតពិនិត្យតម្លៃ · Bill Check
+                        <Clock size={11} /> បង្កាន់ដៃត្រួតពិនិត្យតម្លៃ · Bill
+                        Check
                       </>
                     ) : (
                       <>
@@ -1299,7 +1403,8 @@ export default function PosInvoiceModal({
 
                     {isCheckBill ? (
                       <div className="pv-checknote">
-                        *** សម្រាប់ត្រួតពិនិត្យតម្លៃប៉ុណ្ណោះ (មិនទាន់ទូទាត់ប្រាក់) ***
+                        *** សម្រាប់ត្រួតពិនិត្យតម្លៃប៉ុណ្ណោះ
+                        (មិនទាន់ទូទាត់ប្រាក់) ***
                       </div>
                     ) : (
                       <div className="pv-pay">

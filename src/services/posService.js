@@ -2,11 +2,20 @@
 import api from "./api";
 
 
-export const getPosProducts = async () => {
-  const response = await api.get("/products");
-  return response.data;
-};
+// export const getPosProducts = async () => {
+//   const response = await api.get("/products/pos");
+//   return response.data;
+// };
 
+export const getPosProducts = async () => {
+  try {
+    const response = await api.get("/products/pos");
+    return response.data;
+  } catch (error) {
+    console.error("Failed to fetch POS products:", error);
+    throw error;
+  }
+};
 
 export const getPosCategories = async () => {
   const response = await api.get("/categories");

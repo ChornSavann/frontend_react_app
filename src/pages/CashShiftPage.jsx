@@ -500,9 +500,8 @@ export default function CashShiftPage() {
   const cashSalesVal = isShiftOpen
     ? Number(currentShift.cash_sales ?? currentShift.total_sales ?? 0)
     : 0;
-  const totalSalesVal = isShiftOpen
-    ? Number(currentShift.total_sales || 0)
-    : 0;
+  const totalSalesVal = isShiftOpen ? Number(currentShift.total_sales || 0) : 0;
+  const nonCashSalesVal = Math.max(0, totalSalesVal - cashSalesVal);
   const expectedVal = isShiftOpen ? expectedCash : 0;
   const cashInTotal = isShiftOpen
     ? Number(currentShift?.cash_in_total ?? currentShift?.cash_in ?? 0)
@@ -513,8 +512,10 @@ export default function CashShiftPage() {
 
   const denomBase = Math.max(expectedVal, totalSalesVal, openingVal, 1);
   const openingPct = (openingVal / denomBase) * 100;
-  const cashSalesPct = totalSalesVal > 0 ? (cashSalesVal / totalSalesVal) * 100 : 0;
-  const totalSalesPct = expectedVal > 0 ? (totalSalesVal / expectedVal) * 100 : 0;
+  const cashSalesPct =
+    totalSalesVal > 0 ? (cashSalesVal / totalSalesVal) * 100 : 0;
+  const totalSalesPct =
+    expectedVal > 0 ? (totalSalesVal / expectedVal) * 100 : 0;
   const expectedPct = expectedVal > 0 ? 100 : 0;
   const cashInPct = (cashInTotal / denomBase) * 100;
   const cashOutPct = (cashOutTotal / denomBase) * 100;
@@ -662,6 +663,17 @@ export default function CashShiftPage() {
             <div className="cs-mbody-info">
               <div className="cs-mtitle">{tx.totalShiftSales}</div>
               <div className="cs-mval">${money(totalSalesVal)}</div>
+              {nonCashSalesVal > 0 && (
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: "var(--muted)",
+                    fontWeight: 600,
+                  }}
+                >
+                  QR / Non-Cash: ${money(nonCashSalesVal)}
+                </div>
+              )}
             </div>
             <div className="cs-mright-ico">
               <ReceiptText size={18} />
@@ -696,7 +708,9 @@ export default function CashShiftPage() {
           <div className="cs-mcard g-amber">
             <GaugeMeter pct={cashOutPct} color="#d97706" />
             <div className="cs-mbody-info">
-              <div className="cs-mtitle">{tx.cashOutLabel || "Cash Out (-)"}</div>
+              <div className="cs-mtitle">
+                {tx.cashOutLabel || "Cash Out (-)"}
+              </div>
               <div className="cs-mval">-${money(cashOutTotal)}</div>
             </div>
             <div className="cs-mright-ico">
@@ -727,7 +741,9 @@ export default function CashShiftPage() {
                     <th>{tx.labelNote}</th>
                     <th>{tx.colCashier}</th>
                     <th>{lang === "km" ? "ម៉ោង" : "Time"}</th>
-                    <th className="r">{lang === "km" ? "ទឹកប្រាក់" : "Amount"}</th>
+                    <th className="r">
+                      {lang === "km" ? "ទឹកប្រាក់" : "Amount"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -745,7 +761,9 @@ export default function CashShiftPage() {
                         <td>
                           <strong>{m.reason || "-"}</strong>
                         </td>
-                        <td style={{ color: "var(--muted)" }}>{m.note || "-"}</td>
+                        <td style={{ color: "var(--muted)" }}>
+                          {m.note || "-"}
+                        </td>
                         <td>{m.user?.name || tx.defaultStaff}</td>
                         <td>{fmtDt(m.created_at)}</td>
                         <td

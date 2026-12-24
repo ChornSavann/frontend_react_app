@@ -177,7 +177,7 @@ export default function POSPage() {
 
   const [posSettings, setPosSettings] = useState(() => readPosSettings());
   const isTableEnabled = posSettings.enable_table_management !== false;
-
+  const [autoPrintNext, setAutoPrintNext] = useState(false);
   const exchangeRate = useMemo(() => {
     const r = Number(posSettings.exchange_rate);
     return r > 0 ? r : DEFAULT_EXCHANGE_RATE;
@@ -1244,7 +1244,9 @@ export default function POSPage() {
 
   const handleCheckout = async (bakongData = null) => {
     const isBakongAutoPaid = Boolean(bakongData);
-
+    setAutoPrintNext(
+      isBakongAutoPaid || Boolean(posSettings.auto_print_receipt),
+    );
     if (!paymentMethod) {
       toastr.error(tr("pos_msg_notice"), tr("pos_msg_select_pay_warn"));
       return;
@@ -2209,12 +2211,22 @@ export default function POSPage() {
           }}
         />
 
-        <PosInvoiceModal
+        {/* <PosInvoiceModal
           isOpen={isInvoiceOpen}
           onClose={() => setIsInvoiceOpen(false)}
           invoiceData={lastReceipt}
           shopInfo={effectiveShopInfo}
           autoPrint={Boolean(posSettings.auto_print_receipt)}
+        /> */}
+        <PosInvoiceModal
+          isOpen={isInvoiceOpen}
+          onClose={() => {
+            setIsInvoiceOpen(false);
+            setAutoPrintNext(false);
+          }}
+          invoiceData={lastReceipt}
+          shopInfo={effectiveShopInfo}
+          autoPrint={autoPrintNext}
         />
       </div>
     </Layout>

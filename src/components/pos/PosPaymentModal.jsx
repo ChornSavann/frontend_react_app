@@ -890,7 +890,8 @@ export default function PosPaymentModal({
 
   const debtUsd = Number(paymentCalc?.debtUsd || 0);
   const isInsufficient = debtUsd > 0 && !allowDebt;
-  const canSubmit = !submitting && !isInsufficient;
+  const isWaitingQrPayment = isBankPayment && bakongStatus !== "paid";
+  const canSubmit = !submitting && !isInsufficient && !isWaitingQrPayment;
 
   if (!isOpen) return null;
 
@@ -1448,7 +1449,7 @@ export default function PosPaymentModal({
         </div>
 
         <div className="pm-foot">
-          {isInsufficient && (
+          {isInsufficient && !isBankPayment && (
             <div className="pm-warn">
               ប្រាក់ទទួលមិនគ្រប់ទេ! ខ្វះ ${debtUsd.toFixed(2)} — សូមបន្ថែមប្រាក់
               ឬធីក "{tr("pos_allow_debt_label")}"
@@ -1463,15 +1464,19 @@ export default function PosPaymentModal({
             }}
             disabled={!canSubmit}
           >
-            {submitting ? (
+            {submitting || (isWaitingQrPayment && bakongStatus === "waiting") ? (
               <Loader2 size={15} className="pos-spin" />
             ) : (
               <CheckCircle2 size={15} />
             )}
             <span>
-              {isInsufficient
-                ? `ប្រាក់មិនគ្រប់ (-$${debtUsd.toFixed(2)})`
-                : tr("pos_confirm_pay_btn")}
+              {isWaitingQrPayment
+                ? bakongStatus === "timeout"
+                  ? "QR ផុតកំណត់ពេល — សូមបង្កើតថ្មី"
+                  : "កំពុងរង់ចាំការទូទាត់តាម QR..."
+                : isInsufficient
+                  ? `ប្រាក់មិនគ្រប់ (-$${debtUsd.toFixed(2)})`
+                  : tr("pos_confirm_pay_btn")}
             </span>
           </button>
         </div>
