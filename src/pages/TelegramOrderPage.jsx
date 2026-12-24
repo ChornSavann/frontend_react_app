@@ -904,7 +904,7 @@ export default function TelegramOrderPage() {
         onChangeQty={changeQty}
       />
 
-      <nav className="tgo-bnav">
+      {/* <nav className="tgo-bnav">
         <button
           type="button"
           className={`tgo-bnav-btn${activeNav === "home" ? " on" : ""}`}
@@ -965,6 +965,87 @@ export default function TelegramOrderPage() {
             } else {
               setActiveNav("table");
               setView("table");
+            }
+          }}
+        >
+          <ShoppingBag size={20} />
+          {totalQty > 0 && (
+            <span className="tgo-bnav-dot" style={{ background: "#16a34a" }} />
+          )}
+          <span>Cart {totalQty > 0 ? `(${qtyText(totalQty)})` : ""}</span>
+        </button>
+      </nav> */}
+      <nav className="tgo-bnav">
+        <button
+          type="button"
+          className={`tgo-bnav-btn${activeNav === "home" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("home");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        >
+          <Home size={20} />
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tgo-bnav-btn${activeNav === "menu" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("menu");
+            productsSectionRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }}
+        >
+          <LayoutGrid size={20} />
+          <span>Menu</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tgo-bnav-btn${activeNav === "search" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("search");
+            setKeyboardOpen(true);
+            searchInputRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+            setTimeout(() => searchInputRef.current?.focus(), 120);
+          }}
+        >
+          <Search size={20} />
+          <span>Search</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tgo-bnav-btn${activeNav === "activity" ? " on" : ""}`}
+          onClick={() => {
+            setActiveNav("activity");
+            setHistoryOpen(true);
+          }}
+        >
+          <History size={20} />
+          {myOrders.length > 0 && <span className="tgo-bnav-dot" />}
+          <span>Activity</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tgo-bnav-btn${activeNav === "cart" ? " on" : ""}`}
+          onClick={() => {
+            if (totalQty > 0) {
+              setActiveNav("cart");
+              setSheetOpen(true);
+            } else {
+              setActiveNav("home");
+              productsSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
             }
           }}
         >

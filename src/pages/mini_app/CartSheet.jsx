@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   ChevronLeft,
   X,
@@ -8,6 +8,7 @@ import {
   FileText,
   Loader2,
   Send,
+  Check,
 } from "lucide-react";
 import { qtyText } from "./miniAppHelpers";
 
@@ -31,17 +32,33 @@ export default function CartSheet({
   onChangeQty,
   onSubmit,
 }) {
+  const [noteFocused, setNoteFocused] = useState(false);
+  const noteInputRef = useRef(null);
+  const blurTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) setNoteFocused(false);
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const sub = Number(subtotal || 0);
+  const totalCount = cart.reduce((sum, it) => sum + Number(it.qty || 0), 0);
 
   return (
     <div className="tgo-cart-ovl" onClick={onClose}>
       <form
-        className="tgo-cart-page"
+        className={`tgo-cart-page${noteFocused ? " is-note-focused" : ""}`}
         onSubmit={onSubmit}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div className="tgo-cart-head">
           <button
             type="button"
@@ -54,7 +71,9 @@ export default function CartSheet({
 
           <div className="tgo-cart-title">
             <span>Cart</span>
-            {tableName ? <small>{tableName}</small> : null}
+            <small>
+              {tableName || "មិនទាន់រើសតុ"} · {qtyText(totalCount)} មុខ
+            </small>
           </div>
 
           <button
@@ -67,12 +86,11 @@ export default function CartSheet({
           </button>
         </div>
 
+        {/* Body */}
         <div className="tgo-cart-body">
           <div className="tgo-cart-list">
             {cart.length === 0 ? (
-              <div className="tgo-cart-empty">
-                មិនទាន់មានទំនិញក្នុងកន្ត្រកទេ
-              </div>
+              <div className="tgo-cart-empty">មិនទាន់មានទំនិញក្នុងកន្ត្រកទេ</div>
             ) : (
               cart.map((it) => {
                 const unitPrice = Number(it.price || 0);
@@ -95,30 +113,20 @@ export default function CartSheet({
                           }}
                         />
                       ) : null}
-                      <span
-                        style={{
-                          display: imgSrc ? "none" : "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          width: "100%",
-                          height: "100%",
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "#6b7280",
-                        }}
-                      >
+                      <span className="tgo-cart-img-fb" style={{ display: imgSrc ? "none" : "inline-flex" }}>
                         {(it.name || "?").slice(0, 2)}
                       </span>
                     </div>
 
                     <div className="tgo-cart-info">
                       <div className="tgo-cart-name">{it.name}</div>
-                      <div className="tgo-cart-price">
-                        ${unitPrice.toFixed(2)}
+                      <div className="tgo-cart-meta">
+                        <span>${unitPrice.toFixed(2)}</span>
+                        <b>${lineTotal.toFixed(2)}</b>
                       </div>
                     </div>
 
-                    <div className="tgo-cart-right">
+                    <div className="tgo-cart-actions">
                       <div className="tgo-cart-stepper">
                         <button
                           type="button"
@@ -135,79 +143,95 @@ export default function CartSheet({
                         >
                           <Plus size={12} strokeWidth={3} />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onChangeQty(it.id, -qty)}
-                          aria-label="Remove item"
-                          title="លុបមុខទំនិញ"
-                          style={{
-                            background: "#fee2e2",
-                            color: "#dc2626",
-                            marginLeft: 2,
-                          }}
-                        >
-                          <Trash2 size={12} strokeWidth={2.5} />
-                        </button>
                       </div>
-                      <div className="tgo-cart-line-total">
-                        ${lineTotal.toFixed(2)}
-                      </div>
+                      <button
+                        type="button"
+                        className="tgo-cart-remove"
+                        onClick={() => onChangeQty(it.id, -qty)}
+                        aria-label="Remove item"
+                        title="លុបមុខទំនិញ"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
                 );
               })
             )}
+          </div>
 
-            <div className="tgo-cart-note">
+          {/* Note + Summary Dock */}
+          <div className="tgo-cart-dock">
+            <div className={`tgo-cart-note${noteFocused ? " is-focused" : ""}`}>
               <FileText size={16} className="tgo-cart-note-ico" />
               <input
+                ref={noteInputRef}
                 type="text"
                 placeholder="កំណត់ចំណាំ (ឧ. មិនយកស្ករ, ថែមទឹកកក...)"
                 value={note}
                 onChange={(e) => onNoteChange(e.target.value)}
-                onFocus={(e) => {
-                  const el = e.currentTarget;
-                  setTimeout(() => {
-                    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-                  }, 120);
+                onFocus={() => {
+                  if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+                  setNoteFocused(true);
+                }}
+                onBlur={() => {
+                  blurTimerRef.current = setTimeout(() => {
+                    setNoteFocused(false);
+                  }, 140);
                 }}
               />
-            </div>
-          </div>
-
-          <div className="tgo-cart-summary">
-            <div className="tgo-cart-row">
-              <span>Subtotal</span>
-              <b>${sub.toFixed(2)}</b>
-            </div>
-            <div className="tgo-cart-row">
-              <span>Table</span>
-              <b>{tableName || "-"}</b>
-            </div>
-            <div className="tgo-cart-divider" />
-            <div className="tgo-cart-row is-total">
-              <span>Total</span>
-              <b>${sub.toFixed(2)}</b>
-            </div>
-
-            <button
-              type="submit"
-              className="tgo-cart-checkout"
-              disabled={submitting || !tableName || cart.length === 0}
-            >
-              {submitting ? (
-                <Loader2 size={18} className="tgo-spin" />
-              ) : (
-                <Send size={17} />
+              {noteFocused && (
+                <button
+                  type="button"
+                  className="tgo-cart-note-done"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    noteInputRef.current?.blur();
+                    setNoteFocused(false);
+                  }}
+                >
+                  <Check size={14} />
+                  <span>រួចរាល់</span>
+                </button>
               )}
-              <span>
-                {submitting
-                  ? "កំពុងផ្ញើ..."
-                  : isOwnedPendingTable
-                    ? `ADD TO ORDER (${tableName})`
-                    : `SEND ORDER (${tableName})`}
-              </span>
-            </button>
+            </div>
+
+            {!noteFocused && (
+              <div className="tgo-cart-summary">
+                <div className="tgo-cart-row">
+                  <span>Subtotal</span>
+                  <b>${sub.toFixed(2)}</b>
+                </div>
+                <div className="tgo-cart-row">
+                  <span>Table</span>
+                  <b>{tableName || "-"}</b>
+                </div>
+                <div className="tgo-cart-divider" />
+                <div className="tgo-cart-row is-total">
+                  <span>Total</span>
+                  <b>${sub.toFixed(2)}</b>
+                </div>
+
+                <button
+                  type="submit"
+                  className="tgo-cart-checkout"
+                  disabled={submitting || !tableName || cart.length === 0}
+                >
+                  {submitting ? (
+                    <Loader2 size={18} className="tgo-spin" />
+                  ) : (
+                    <Send size={17} />
+                  )}
+                  <span>
+                    {submitting
+                      ? "កំពុងផ្ញើ..."
+                      : isOwnedPendingTable
+                        ? `ADD TO ORDER (${tableName})`
+                        : `SEND ORDER (${tableName})`}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </form>
