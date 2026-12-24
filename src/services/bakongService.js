@@ -8,7 +8,7 @@ import api from "./api"; // axios instance (មាន baseURL & Bearer Token)
 export const saveBakongMd5 = async (
     orderId,
     { md5, amount, currency = "USD" }
-) => {
+        ) => {
     const normalizedMd5 = String(md5 || "").trim().toLowerCase();
     const response = await api.post(`/orders/${orderId}/bakong-md5`, {
         md5: normalizedMd5,
@@ -31,12 +31,12 @@ export const checkBakongStatus = async (md5) => {
 };
 
 export const generateAbaQr = async (payload) => {
-  const res = await api.post("/bakong/generate-aba-qr", payload);
-  return res.data;
+    const res = await api.post("/bakong/generate-aba-qr", payload);
+    return res.data;
 };
 export const generateWingQr = async (payload) => {
-  const res = await api.post("/bakong/generate-wing-qr", payload);
-  return res.data;
+    const res = await api.post("/bakong/generate-wing-qr", payload);
+    return res.data;
 };
 /**
  * បង្កើត KHQR តាមធនាគារដែលបានជ្រើស (បើមាន)

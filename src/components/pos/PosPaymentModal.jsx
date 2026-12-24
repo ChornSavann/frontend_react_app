@@ -834,11 +834,17 @@ export default function PosPaymentModal({
 
       stopPollingRef.current = pollBakongPayment(activeQrMd5, {
         intervalMs: 10000,
+        orderId,
         onPaid: (txData) => {
           if (cancelled) return;
           setBakongStatus("paid");
           if (onBakongPaidRef.current) {
-            onBakongPaidRef.current(txData);
+            onBakongPaidRef.current({
+              ...txData,
+              md5: activeQrMd5,
+              currency: qrCurrency,
+              payment_method: bankInfo?.name || "Bakong KHQR",
+            });
           }
         },
         onTimeout: () => {

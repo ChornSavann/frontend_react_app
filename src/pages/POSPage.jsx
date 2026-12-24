@@ -1242,13 +1242,16 @@ export default function POSPage() {
 
   const handleQuickCash = (amt) => setReceivedUsd(String(amt));
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (bakongData = null) => {
+    const isBakongAutoPaid = Boolean(bakongData);
+
     if (!paymentMethod) {
       toastr.error(tr("pos_msg_notice"), tr("pos_msg_select_pay_warn"));
       return;
     }
 
     if (
+      !isBakongAutoPaid &&
       orderType !== "delivery" &&
       !allowDebt &&
       paymentCalc.amountPaidUsd < totals.total
@@ -1304,9 +1307,22 @@ export default function POSPage() {
         total_amount: Number(totals.total.toFixed(2)),
 
         order_type: resolvedOrderType,
-        payment_method: paymentMethod,
-        amount_paid: paymentCalc.amountPaidUsd,
-        change_amount: paymentCalc.changeUsd,
+        payment_method: isBakongAutoPaid
+          ? bakongData.payment_method || paymentMethod
+          : paymentMethod,
+        amount_paid: isBakongAutoPaid
+          ? Number(totals.total.toFixed(2))
+          : paymentCalc.amountPaidUsd,
+        change_amount: isBakongAutoPaid ? 0 : paymentCalc.changeUsd,
+
+        ...(isBakongAutoPaid
+          ? {
+              status: "completed",
+              transaction_id: bakongData.md5 || null,
+              bank_ref:
+                bakongData?.data?.hash || bakongData?.data?.externalRef || null,
+            }
+          : {}),
 
         ...(resolvedOrderType === "delivery"
           ? {
@@ -2168,7 +2184,12 @@ export default function POSPage() {
           expenses={expenses}
           onOpenMap={() => setIsMapOpen(true)}
           onQuickCash={handleQuickCash}
-          onCheckout={handleCheckout}
+          onCheckout={() => handleCheckout(null)}
+          onBakongPaid={(txData) => {
+            if (!submitting) {
+              handleCheckout(txData);
+            }
+          }}
           submitting={submitting}
           tr={tr}
         />
