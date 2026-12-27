@@ -4,6 +4,7 @@ import { LogOut, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { listproduct } from "../services/productService";
 import { useTranslation } from "../utils/translations";
 import { MENUS, getVisibleMenus } from "../config/menuConfig";
+import api from "../services/api";
 
 export const SIDEBAR_WIDTH = 270;
 export const SIDEBAR_WIDTH_COLLAPSED = 80;
@@ -127,7 +128,72 @@ const css = `
   padding: 7px 12px; border-radius: 9px; white-space: nowrap; pointer-events: none; box-shadow: 0 10px 24px rgba(15,55,51,.3); animation: sb-tip .16s ease-out both; }
 .sb-tip::before { content: ''; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; background: var(--ink); transform: translateY(-50%) rotate(45deg); border-radius: 2px; }
 @keyframes sb-tip { from { opacity: 0; margin-left: -4px; } to { opacity: 1; margin-left: 0; } }
+/* ---------- logout confirmation modal ---------- */
+.sb-modal-backdrop {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(11, 43, 39, 0.5);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  display: grid; place-items: center; padding: 16px;
+  animation: sb-fade .18s ease-out both;
+}
+.sb-modal {
+  width: 100%; max-width: 370px;
+  background: #fff; border-radius: 22px;
+  padding: 26px 24px 22px; text-align: center;
+  border: 1px solid rgba(31, 138, 125, 0.12);
+  box-shadow: 0 28px 60px -16px rgba(11, 43, 39, 0.42), 0 0 0 1px rgba(255,255,255,.6) inset;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', -apple-system, sans-serif;
+  animation: sb-pop .24s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes sb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sb-pop { from { opacity: 0; transform: scale(.92) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 
+.sb-modal-icon-wrap {
+  width: 62px; height: 62px; margin: 0 auto 14px;
+  border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(145deg, #fff1f0, #fde2e0);
+  color: #b42318;
+  box-shadow: 0 0 0 7px #fef5f4, 0 8px 18px -6px rgba(180, 35, 24, 0.25);
+}
+.sb-modal-title {
+  margin: 0 0 6px; font-size: 18px; font-weight: 700;
+  color: #0f3733; line-height: 1.35;
+}
+.sb-modal-desc {
+  margin: 0 0 22px; font-size: 14px; color: #52736d; line-height: 1.6;
+}
+.sb-modal-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.sb-modal-btn {
+  height: 42px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  font-family: inherit; cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center; gap: 8px;
+  transition: transform .15s, background .18s, box-shadow .18s, border-color .18s;
+}
+.sb-modal-btn:active:not(:disabled) { transform: scale(.97); }
+.sb-modal-btn:disabled { opacity: .7; cursor: not-allowed; }
+.sb-modal-btn-cancel {
+  background: #f4f9f7; color: #26514b; border: 1px solid #d3e6e0;
+}
+.sb-modal-btn-cancel:hover:not(:disabled) {
+  background: #e6f2ee; border-color: #b8dad0;
+}
+.sb-modal-btn-confirm {
+  background: linear-gradient(135deg, #d92d20 0%, #b42318 100%);
+  color: #fff; border: none;
+  box-shadow: 0 8px 18px -6px rgba(180, 35, 24, 0.45);
+}
+.sb-modal-btn-confirm:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e03a2d 0%, #9f1e14 100%);
+  box-shadow: 0 10px 22px -6px rgba(180, 35, 24, 0.55);
+}
+.sb-spin {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+  animation: sb-rot .7s linear infinite;
+}
+@keyframes sb-rot { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .sb, .sb *, .sb *::before, .sb *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; }
 }
@@ -200,6 +266,8 @@ export default function Sidebar({ onCollapseChange }) {
   const [productCount, setProductCount] = useState(cachedProductCount);
   const [tip, setTip] = useState(null);
   const [imgError, setImgError] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // ការពារ Infinite Loop ពេល Layout បញ្ជូន inline callback function
   const onCollapseRef = useRef(onCollapseChange);
@@ -216,7 +284,6 @@ export default function Sidebar({ onCollapseChange }) {
     return false;
   });
 
- 
   useEffect(() => {
     const handleSyncUser = () => setUser(getUser());
     window.addEventListener("permissions-updated", handleSyncUser);
@@ -227,7 +294,6 @@ export default function Sidebar({ onCollapseChange }) {
     };
   }, []);
 
-  
   const visibleMenus = useMemo(() => getVisibleMenus(user), [user]);
 
   const [openKey, setOpenKey] = useState(() =>
@@ -307,22 +373,50 @@ export default function Sidebar({ onCollapseChange }) {
     setOpenKey((k) => (k === m.key ? null : m.key));
   };
 
-  const handleLogout = () => {
-    let remembered = null;
-    const currentTheme = localStorage.getItem("theme");
-    const currentLang = localStorage.getItem("app_lang");
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
     try {
-      remembered = localStorage.getItem(REMEMBER_KEY);
-    } catch {}
-    cachedProductCount = null;
-    hasSidebarAnimated = false;
-    localStorage.clear();
-    try {
-      if (remembered) localStorage.setItem(REMEMBER_KEY, remembered);
-      if (currentTheme) localStorage.setItem("theme", currentTheme);
-      if (currentLang) localStorage.setItem("app_lang", currentLang);
-    } catch {}
-    navigate("/login");
+      const token =
+        localStorage.getItem("auth_token") ||
+        localStorage.getItem("token") ||
+        localStorage.getItem("access_token");
+
+      if (token) {
+        await api.post(
+          "/logout",
+          {},
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+      }
+    } catch (error) {
+      console.warn(
+        "Logout API error:",
+        error?.response?.data || error?.message || error,
+      );
+    } finally {
+      let remembered = null;
+      const currentTheme = localStorage.getItem("theme");
+      const currentLang = localStorage.getItem("app_lang");
+      try {
+        remembered = localStorage.getItem(REMEMBER_KEY);
+      } catch {}
+
+      cachedProductCount = null;
+      hasSidebarAnimated = false;
+      localStorage.clear();
+
+      try {
+        if (remembered) localStorage.setItem(REMEMBER_KEY, remembered);
+        if (currentTheme) localStorage.setItem("theme", currentTheme);
+        if (currentLang) localStorage.setItem("app_lang", currentLang);
+      } catch {}
+
+      setLoggingOut(false);
+      setConfirmLogoutOpen(false);
+      navigate("/login", { replace: true });
+    }
   };
 
   const showTip = (e, text) => {
@@ -473,7 +567,7 @@ export default function Sidebar({ onCollapseChange }) {
             <button
               type="button"
               className="sb-btn sb-logout"
-              onClick={handleLogout}
+              onClick={() => setConfirmLogoutOpen(true)}
               aria-label={logoutText}
               {...tipProps(logoutText)}
             >
@@ -492,6 +586,58 @@ export default function Sidebar({ onCollapseChange }) {
           </div>
         )}
       </nav>
+
+      {confirmLogoutOpen && (
+        <div
+          className="sb-modal-backdrop"
+          onClick={() => !loggingOut && setConfirmLogoutOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sb-logout-title"
+        >
+          <div className="sb-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sb-modal-icon-wrap">
+              <LogOut size={26} strokeWidth={2.1} />
+            </div>
+
+            <h3 id="sb-logout-title" className="sb-modal-title">
+              បញ្ជាក់ការចាកចេញ
+            </h3>
+            <p className="sb-modal-desc">
+              តើអ្នកពិតជាចង់ចាកចេញពីប្រព័ន្ធ POS &amp; Inventory មែនទេ?
+            </p>
+
+            <div className="sb-modal-actions">
+              <button
+                type="button"
+                className="sb-modal-btn sb-modal-btn-cancel"
+                disabled={loggingOut}
+                onClick={() => setConfirmLogoutOpen(false)}
+              >
+                បោះបង់
+              </button>
+              <button
+                type="button"
+                className="sb-modal-btn sb-modal-btn-confirm"
+                disabled={loggingOut}
+                onClick={handleLogout}
+              >
+                {loggingOut ? (
+                  <>
+                    <span className="sb-spin" />
+                    កំពុងចាកចេញ...
+                  </>
+                ) : (
+                  <>
+                    <LogOut size={16} strokeWidth={2.1} />
+                    ចាកចេញ
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

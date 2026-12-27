@@ -101,16 +101,109 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// api.interceptors.response.use(
+//   (response) => response,
+//   async (error) => {
+//     const originalRequest = error.config;
+//     const status = error.response?.status;
+//     const url = originalRequest?.url || '';
+
+//     const isLoginEndpoint = url.includes('/login-user') || url.includes('/login');
+//     const isRefreshOrLogoutEndpoint =
+//       url.includes('/refresh-token') || url.includes('/logout');
+//     if (status === 401 && url.includes('/refresh-token')) {
+//       processQueue(error, null);
+//       isRefreshing = false;
+//       redirectToLogin('expired');
+//       return Promise.reject(error);
+//     }
+
+//     if (
+//       status === 401 &&
+//       originalRequest &&
+//       !originalRequest._retry &&
+//       !isLoginEndpoint &&
+//       !isRefreshOrLogoutEndpoint
+//     ) {
+//       if (isRefreshing) {
+//         return new Promise((resolve, reject) => {
+//           failedQueue.push({ resolve, reject });
+//         })
+//           .then((newToken) => {
+//             originalRequest.headers.Authorization = `Bearer ${newToken}`;
+//             return api(originalRequest);
+//           })
+//           .catch((err) => Promise.reject(err));
+//       }
+
+//       originalRequest._retry = true;
+//       isRefreshing = true;
+
+//       try {
+//         const currentToken = getStoredToken();
+//         if (!currentToken) {
+//           throw new Error('No token found');
+//         }
+
+//         const res = await axios.post(
+//           `${BASE_API_URL}/refresh-token`,
+//           {},
+//           {
+//             headers: {
+//               Accept: 'application/json',
+//               'Content-Type': 'application/json',
+//               Authorization: `Bearer ${currentToken}`,
+//             },
+//           }
+//         );
+
+//         const newToken = res.data?.token || res.data?.data?.token;
+//         if (!newToken) {
+//           throw new Error('Invalid refresh token response');
+//         }
+
+//         saveRefreshedToken(newToken);
+//         api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
+//         processQueue(null, newToken);
+
+//         originalRequest.headers.Authorization = `Bearer ${newToken}`;
+//         return api(originalRequest);
+//       } catch (refreshError) {
+//         processQueue(refreshError, null);
+//         redirectToLogin('expired');
+//         return Promise.reject(refreshError);
+//       } finally {
+//         isRefreshing = false;
+//       }
+//     }
+
+//     return Promise.reject(error);
+//   }
+// );
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
+    const code = error.response?.data?.code;
     const url = originalRequest?.url || '';
 
     const isLoginEndpoint = url.includes('/login-user') || url.includes('/login');
     const isRefreshOrLogoutEndpoint =
       url.includes('/refresh-token') || url.includes('/logout');
+
+    // ✅ បើ Admin បង្ខំ Logout ឬ Token ត្រូវ Blacklist => Logout ភ្លាម មិនបាច់ Refresh ទេ
+    if (
+      status === 401 &&
+      (code === 'FORCE_LOGOUT' || code === 'TOKEN_BLACKLISTED' || code === 'USER_NOT_FOUND')
+    ) {
+      processQueue(error, null);
+      isRefreshing = false;
+      redirectToLogin(code === 'FORCE_LOGOUT' ? 'force_logout' : 'expired');
+      return Promise.reject(error);
+    }
+
     if (status === 401 && url.includes('/refresh-token')) {
       processQueue(error, null);
       isRefreshing = false;
