@@ -25,3 +25,8 @@ dist-ssr
 .env
 .env.*
 .vercel
+
+ {
+      "source": "/api/:path*",
+      "destination": "https://134.209.101.7.nip.io/api/:path*"
+    },

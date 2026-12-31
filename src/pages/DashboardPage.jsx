@@ -702,7 +702,7 @@ const css = `
   --t-fast: .2s;
   --t-med: .38s;
   min-height: calc(100vh - 72px);
-  padding: 28px 32px 44px;
+ padding: 20px 18px 40px;
   font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif;
   color: var(--ink);
   background: var(--bg-page);
@@ -773,7 +773,7 @@ html.dark .db-err, body.dark .db-err, [data-theme="dark"] .db-err, .dark .db-err
 .db-err button { all: unset; cursor: pointer; font-weight: 700; padding: 5px 12px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 
 /* ---------- grid + cards ---------- */
-.db-grid { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+.db-grid { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 15px; }
 .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c12 { grid-column: span 12; }
 
 .db-card {
