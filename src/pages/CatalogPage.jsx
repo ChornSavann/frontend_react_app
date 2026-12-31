@@ -14,6 +14,8 @@ import {
   PackageX,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   Loader2,
 } from "lucide-react";
 import { resolveProductImage } from "../services/api";
@@ -60,7 +62,7 @@ const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
 
 .ct { --ink:#0f3733; --text:#26514b; --muted:#5b7873; --teal:#1f8a7d; --teal-d:#176f65; --mint:#e4f3ee; --line:#e1ece8;
-  padding: 28px 32px 44px; font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; font-size: 14px; line-height: 1.6; color-scheme: light; }
+  padding: 20px 18px 40px; font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; font-size: 14px; line-height: 1.6; color-scheme: light; }
 .ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
 .ct h2, .ct h3 { margin: 0; font-family: inherit; }
 
@@ -71,16 +73,150 @@ const css = `
   background: linear-gradient(145deg, #2aa595, #176f65); box-shadow: 0 14px 24px -12px rgba(23,111,101,.65), inset 0 1px 0 rgba(255,255,255,.35); }
 .ct .ct-title { font-size: 23px; line-height: 1.5; font-weight: 700; letter-spacing: 0; color: var(--ink); }
 .ct .ct-sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+.ct .ss-search input:focus,
+.ct .ss-search input:focus-visible,
+.ct .ss-trigger:focus,
+.ct .ss-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* ---------- Dark Mode Fix for Compact Modal & SearchableSelect ---------- */
+.dark .ct-modal,
+[data-theme="dark"] .ct-modal {
+  background: #0f1f1d;
+  border-color: rgba(255, 255, 255, 0.1);
+}
 
-.ct-btn { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; height: 44px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 13px; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--text); background: #fff; box-shadow: inset 0 0 0 1.5px #cfe0db;
+.dark .ct-mbody,
+[data-theme="dark"] .ct-mbody {
+  background: #0b1715;
+}
+
+.dark .ct-mbody::-webkit-scrollbar-thumb,
+[data-theme="dark"] .ct-mbody::-webkit-scrollbar-thumb {
+  background: #23423d;
+}
+
+.dark .ct-fg label,
+[data-theme="dark"] .ct-fg label {
+  color: #c2dbd5;
+}
+
+.dark .ct-input,
+[data-theme="dark"] .ct-input {
+  background: #132623;
+  border-color: #24453f;
+  color: #e6f2ef;
+  color-scheme: dark;
+}
+
+.dark .ct-input::placeholder,
+[data-theme="dark"] .ct-input::placeholder {
+  color: #6d8c85;
+}
+
+.dark .ct-input:hover,
+[data-theme="dark"] .ct-input:hover {
+  border-color: #315e56;
+}
+
+/* SearchableSelect Dropdown */
+.dark .ss-menu,
+[data-theme="dark"] .ss-menu {
+  background: #132623;
+  border-color: #24453f;
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.65);
+}
+
+.dark .ss-search,
+[data-theme="dark"] .ss-search {
+  background: #0f1f1d;
+  border-bottom-color: #1f3b36;
+}
+
+.dark .ss-search input,
+[data-theme="dark"] .ss-search input {
+  color: #e6f2ef;
+}
+
+.dark .ss-opt,
+[data-theme="dark"] .ss-opt {
+  color: #cde3de;
+}
+
+.dark .ss-opt:hover,
+[data-theme="dark"] .ss-opt:hover {
+  background: #1a3531;
+  color: #ffffff;
+}
+
+.dark .ss-opt.selected,
+[data-theme="dark"] .ss-opt.selected {
+  background: #1b423c;
+  color: #5eead4;
+}
+
+.dark .ss-empty,
+[data-theme="dark"] .ss-empty {
+  color: #7ea098;
+}
+
+/* Auto Button & Image Upload Box */
+.dark .ct-gen,
+[data-theme="dark"] .ct-gen {
+  background: #17342f;
+  border-color: #244f48;
+  color: #5eead4;
+}
+
+.dark .ct-gen:hover,
+[data-theme="dark"] .ct-gen:hover {
+  background: #1f453e;
+}
+
+.dark .ct-upload,
+[data-theme="dark"] .ct-upload {
+  background: #132623;
+  border-color: #24453f;
+}
+
+.dark .ct-preview,
+[data-theme="dark"] .ct-preview {
+  background: #0f1f1d;
+  border-color: #24453f;
+}
+
+/* Modal Footer */
+.dark .ct-mfoot,
+[data-theme="dark"] .ct-mfoot {
+  background: #0f1f1d;
+  border-top-color: #1f3b36;
+}
+
+.dark .ct-mfoot .ct-btn:not(.primary),
+[data-theme="dark"] .ct-mfoot .ct-btn:not(.primary) {
+  background: #162c29;
+  color: #d6ebe6;
+  box-shadow: inset 0 0 0 1.5px #264842;
+}
+
+.dark .ct-mfoot .ct-btn:not(.primary):hover,
+[data-theme="dark"] .ct-mfoot .ct-btn:not(.primary):hover {
+  background: #1e3b37;
+}
+.ct .ss-trigger[aria-expanded="true"] {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2.5px rgba(31, 138, 125, 0.14);
+}
+.ct-btn { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: 11px; font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--text); background: #fff; box-shadow: inset 0 0 0 1.5px #cfe0db;
   transition: transform .15s, box-shadow .25s, background .2s, color .2s; }
 .ct-btn:hover:not(:disabled) { background: var(--mint); box-shadow: inset 0 0 0 1.5px #a9cfc5; color: var(--teal-d); }
-.ct-btn.primary { color: #fff; background: linear-gradient(135deg, #25998b, #176f65); box-shadow: 0 10px 20px -8px rgba(23,111,101,.55); }
+.ct-btn.primary { color: #fff; background: linear-gradient(135deg, #25998b, #176f65); box-shadow: 0 8px 16px -6px rgba(23,111,101,.5); }
 .ct-btn.primary::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg);
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transition: left .7s ease; }
 .ct-btn.primary:hover:not(:disabled)::after { left: 130%; }
-.ct-btn.primary:hover:not(:disabled) { color: #fff; background: linear-gradient(135deg, #25998b, #176f65); transform: translateY(-1px); box-shadow: 0 14px 26px -10px rgba(23,111,101,.6); }
+.ct-btn.primary:hover:not(:disabled) { color: #fff; background: linear-gradient(135deg, #25998b, #176f65); transform: translateY(-1px); box-shadow: 0 12px 22px -8px rgba(23,111,101,.6); }
 .ct-btn:active:not(:disabled) { transform: scale(.98); }
 .ct-btn:disabled { opacity: .6; cursor: not-allowed; }
 .ct button:focus-visible, .ct input:focus-visible, .ct select:focus-visible, .ct textarea:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -178,41 +314,140 @@ const css = `
 .ct-pg:disabled { opacity: .4; cursor: not-allowed; }
 .ct-pager span { min-width: 52px; text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); }
 
-/* ---------- product form modal ---------- */
-.ct-ovl { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
-  background: rgba(15,55,51,.45); backdrop-filter: blur(4px); animation: ct-fade .2s ease both; }
+/* ---------- Compact Modern Product Form Modal ---------- */
+.ct-ovl {
+  position: fixed; inset: 0; z-index: 1500;
+  display: grid; place-items: center; padding: 12px;
+  background: rgba(11, 38, 34, 0.52);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  animation: ct-fade .16s ease-out both;
+}
 @keyframes ct-fade { from { opacity: 0; } to { opacity: 1; } }
-.ct-modal { width: 100%; max-width: 700px; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 30px 70px -20px rgba(15,55,51,.5); animation: ct-popm .32s cubic-bezier(.2,1.2,.4,1) both; }
-@keyframes ct-popm { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-.ct-mhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 26px 6px; }
-.ct .ct-mhead h3 { font-size: 19px; font-weight: 700; color: var(--ink); }
-.ct-close { all: unset; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #eef5f2; color: var(--muted); transition: background .2s, color .2s, transform .2s; }
-.ct-close:hover { background: #fde8e6; color: #b42318; transform: rotate(90deg); }
-.ct-mbody { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 14px 26px 8px; max-height: 70vh; overflow-y: auto; }
-.ct-fg { min-width: 0; }
-.ct-fg.full { grid-column: span 2; }
-.ct-fg label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.ct-input { width: 100%; height: 46px; padding: 0 14px; font: inherit; font-size: 14px; color: var(--ink); background-color: #f6faf8; border: 1.5px solid #d3e4df; border-radius: 13px; outline: none;
-  transition: border-color .2s, box-shadow .2s, background-color .2s; color-scheme: light; }
-textarea.ct-input { height: auto; min-height: 84px; padding: 11px 14px; resize: vertical; line-height: 1.6; }
-.ct-input:hover { border-color: #b9d3cc; }
-.ct-input:focus { background-color: #fff; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(31,138,125,.13); }
-.ct-input::placeholder { color: #86a39d; }
-select.ct-input { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; background-repeat: no-repeat; background-position: right 13px center;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f8a82' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.ct-withbtn { display: flex; gap: 8px; }
-.ct-gen { all: unset; cursor: pointer; flex-shrink: 0; height: 46px; padding: 0 13px; display: inline-flex; align-items: center; gap: 6px; border-radius: 13px; background: var(--mint); color: var(--teal-d);
-  font-size: 13px; font-weight: 700; transition: background .2s, transform .15s; }
-.ct-gen:hover { background: #cfeadf; transform: translateY(-1px); }
-.ct-upload { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1.5px dashed #b9d3cc; border-radius: 16px; background: #f9fcfb; }
-.ct-preview { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: var(--mint); color: var(--muted); border: 1px solid #d3e4df; }
+.ct-modal {
+  width: 100%; max-width: 620px; max-height: 90vh;
+  background: #fff; border-radius: 18px;
+  display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid rgba(23, 111, 101, 0.14);
+  box-shadow: 0 24px 60px -18px rgba(9, 43, 39, 0.45);
+  animation: ct-popm .22s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes ct-popm { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+
+.ct-mhead {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 18px;
+  background: linear-gradient(135deg, #167a6c 0%, #0d4f47 100%);
+  color: #fff;
+}
+.ct .ct-mhead h3 { font-size: 15.5px; font-weight: 700; color: #fff; }
+.ct-close {
+  all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 8px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+  transition: background .16s, transform .15s;
+}
+.ct-close:hover { background: rgba(255, 255, 255, 0.26); transform: rotate(90deg); }
+
+.ct-mbody {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding: 14px 16px; max-height: calc(90vh - 118px); overflow-y: auto;
+  background: #f6faf8;
+}
+.ct-mbody::-webkit-scrollbar { width: 5px; }
+.ct-mbody::-webkit-scrollbar-track { background: transparent; }
+.ct-mbody::-webkit-scrollbar-thumb { background: #c3dbd4; border-radius: 99px; }
+.ct-mbody::-webkit-scrollbar-thumb:hover { background: #98bdb3; }
+
+.ct-fg { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ct-fg.full { grid-column: 1 / -1; }
+.ct-fg label { font-size: 12px; font-weight: 600; color: #2b504a; }
+
+.ct-input {
+  width: 100%; height: 35px; padding: 0 10px;
+  font: inherit; font-size: 13px; color: var(--ink);
+  background: #fff; border: 1px solid #d0e2dc; border-radius: 9px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  color-scheme: light;
+}
+textarea.ct-input { height: auto; min-height: 52px; padding: 7px 10px; resize: vertical; line-height: 1.5; }
+.ct-input:hover { border-color: #b2d1c7; }
+.ct-input:focus, .ss-trigger[aria-expanded="true"] {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2.5px rgba(31, 138, 125, 0.14);
+}
+.ct-input::placeholder { color: #8aa39e; }
+
+.ct-withbtn { display: flex; gap: 6px; }
+.ct-gen {
+  all: unset; cursor: pointer; flex-shrink: 0; height: 35px; padding: 0 10px;
+  display: inline-flex; align-items: center; gap: 4px; border-radius: 9px;
+  background: #e8f5f1; border: 1px solid #cce2dc; color: var(--teal-d);
+  font-size: 12px; font-weight: 700; transition: background .15s;
+}
+.ct-gen:hover { background: #d4ebe4; }
+
+/* SearchableSelect */
+.ss-wrap { position: relative; width: 100%; }
+.ss-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  cursor: pointer; text-align: left; user-select: none;
+}
+.ss-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.ss-ph { color: #8aa39e; }
+.ss-chev { flex-shrink: 0; color: #5f7d77; transition: transform .16s ease; }
+.ss-chev.open { transform: rotate(180deg); }
+.ss-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60;
+  background: #fff; border: 1px solid #cce0da; border-radius: 10px;
+  box-shadow: 0 14px 28px -10px rgba(15, 55, 51, 0.25);
+  overflow: hidden; animation: ct-popm .14s ease-out both;
+}
+.ss-search {
+  display: flex; align-items: center; gap: 6px; padding: 6px 9px;
+  border-bottom: 1px solid #e6f0ed; background: #f6faf8;
+}
+.ss-search input {
+  border: none; outline: none; background: transparent; width: 100%;
+  font-size: 12.5px; color: #0f3733; font-family: inherit;
+}
+.ss-list { max-height: 170px; overflow-y: auto; padding: 3px; }
+.ss-list::-webkit-scrollbar { width: 4px; }
+.ss-list::-webkit-scrollbar-thumb { background: #cfe2dc; border-radius: 99px; }
+.ss-opt {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 9px; border: none; background: transparent; border-radius: 7px;
+  font-size: 12.5px; color: #26514b; text-align: left; cursor: pointer;
+  font-family: inherit; transition: background .12s ease;
+}
+.ss-opt:hover { background: #eef6f3; color: #0f3733; }
+.ss-opt.selected { background: #dff1ea; color: #176f65; font-weight: 600; }
+.ss-empty { padding: 10px; text-align: center; font-size: 12px; color: #6c8782; }
+
+.ct-upload {
+  display: flex; align-items: center; gap: 12px; padding: 9px 11px;
+  border: 1.5px dashed #c4ddd6; border-radius: 11px; background: #fff;
+}
+.ct-preview {
+  width: 52px; height: 52px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+  display: grid; place-items: center; background: #e9f3f0; color: var(--muted);
+  border: 1px solid #d3e4df;
+}
 .ct-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ct-upinfo { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.ct-upinfo small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-.ct-upinfo input[type="file"] { font: inherit; font-size: 13px; color: var(--muted); max-width: 100%; }
-.ct-upinfo input[type="file"]::file-selector-button { margin-right: 12px; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--mint); color: var(--teal-d); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s; }
+.ct-upinfo { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ct-upinfo small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.ct-upinfo input[type="file"] { font: inherit; font-size: 12px; color: var(--muted); max-width: 100%; }
+.ct-upinfo input[type="file"]::file-selector-button {
+  margin-right: 10px; height: 28px; padding: 0 11px; border: 0; border-radius: 7px;
+  background: var(--mint); color: var(--teal-d); font: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: background .2s;
+}
 .ct-upinfo input[type="file"]::file-selector-button:hover { background: #cfeadf; }
-.ct-mfoot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 26px 22px; }
+
+.ct-mfoot {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 11px 18px; background: #fff; border-top: 1px solid #e2eeea;
+}
+.ct-mfoot .ct-btn { height: 35px; padding: 0 15px; border-radius: 9px; font-size: 12.5px; }
 
 @keyframes ct-up { from { opacity: 0; transform: translateY(14px); } }
 @keyframes ct-slide { from { opacity: 0; transform: translateY(6px); } }
@@ -228,6 +463,135 @@ select.ct-input { appearance: none; -webkit-appearance: none; padding-right: 38p
   .ct *, .ct *::before, .ct *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 `;
+
+function SearchableSelect({
+  id,
+  options = [],
+  value,
+  onChange,
+  placeholder = "-- ជ្រើសរើស --",
+  searchPlaceholder = "ស្វែងរក...",
+  required = false,
+  getLabel = (o) => o.name,
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const wrapRef = useRef(null);
+  const searchRef = useRef(null);
+
+  const selected = useMemo(
+    () => options.find((o) => String(o.id) === String(value)),
+    [options, value],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((o) =>
+      String(getLabel(o) || "")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [options, query, getLabel]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = setTimeout(() => searchRef.current?.focus(), 20);
+    const onOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onEsc, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onEsc, true);
+    };
+  }, [open]);
+
+  const selectValue = (val) => {
+    onChange(String(val));
+    setOpen(false);
+    setQuery("");
+  };
+
+  return (
+    <div className="ss-wrap" ref={wrapRef}>
+      {required && (
+        <input
+          tabIndex={-1}
+          value={value || ""}
+          onChange={() => {}}
+          required
+          style={{
+            position: "absolute",
+            opacity: 0,
+            pointerEvents: "none",
+            width: 0,
+            height: 0,
+          }}
+        />
+      )}
+      <button
+        id={id}
+        type="button"
+        className="ct-input ss-trigger"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
+        <span className={`ss-text${selected ? "" : " ss-ph"}`}>
+          {selected ? getLabel(selected) : placeholder}
+        </span>
+        <ChevronDown size={15} className={`ss-chev${open ? " open" : ""}`} />
+      </button>
+
+      {open && (
+        <div className="ss-menu">
+          <div className="ss-search">
+            <Search size={13} color="#5f7d77" style={{ flexShrink: 0 }} />
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={searchPlaceholder}
+            />
+          </div>
+          <div className="ss-list">
+            {filtered.length === 0 ? (
+              <div className="ss-empty">រកមិនឃើញទិន្នន័យ</div>
+            ) : (
+              filtered.map((item) => {
+                const isSel = String(item.id) === String(value);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`ss-opt${isSel ? " selected" : ""}`}
+                    onClick={() => selectValue(item.id)}
+                  >
+                    <span>{getLabel(item)}</span>
+                    {isSel && <Check size={13} />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function useCountUp(target, duration = 900) {
   const [v, setV] = useState(0);
@@ -851,7 +1215,7 @@ export default function CatalogPage() {
               <div className="ct-mhead">
                 <h3 id="ct-modal-title">{isEditing ? tc.modalEditTitle : tc.modalAddTitle}</h3>
                 <button type="button" className="ct-close" onClick={closeModal} aria-label="Close">
-                  <X size={17} />
+                  <X size={16} />
                 </button>
               </div>
               <form onSubmit={handleSave}>
@@ -891,7 +1255,7 @@ export default function CatalogPage() {
                         onClick={() => setFormData((f) => ({ ...f, sku: genSku() }))}
                         title={tc.genSkuTitle}
                       >
-                        <Wand2 size={15} /> Auto
+                        <Wand2 size={14} /> Auto
                       </button>
                     </div>
                   </div>
@@ -906,53 +1270,63 @@ export default function CatalogPage() {
                         onClick={() => setFormData((f) => ({ ...f, barcode: genBarcode() }))}
                         title={tc.genBarcodeTitle}
                       >
-                        <Wand2 size={15} /> Auto
+                        <Wand2 size={14} /> Auto
                       </button>
                     </div>
                   </div>
 
                   <div className="ct-fg">
                     <label htmlFor="ct-cat">{tc.labelCategory}</label>
-                    <select id="ct-cat" className="ct-input" required value={formData.category_id} onChange={setField("category_id")}>
-                      <option value="">{tc.selectCategory}</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={String(c.id)}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableSelect
+                      id="ct-cat"
+                      options={categories}
+                      value={formData.category_id}
+                      onChange={(val) => setFormData((f) => ({ ...f, category_id: val }))}
+                      placeholder={tc.selectCategory}
+                      searchPlaceholder="ស្វែងរក..."
+                      required
+                    />
                   </div>
 
                   <div className="ct-fg">
                     <label htmlFor="ct-brand">{tc.labelBrand}</label>
-                    <select id="ct-brand" className="ct-input" required value={formData.brand_id} onChange={setField("brand_id")}>
-                      <option value="">{tc.selectBrand}</option>
-                      {brands.map((b) => (
-                        <option key={b.id} value={String(b.id)}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableSelect
+                      id="ct-brand"
+                      options={brands}
+                      value={formData.brand_id}
+                      onChange={(val) => setFormData((f) => ({ ...f, brand_id: val }))}
+                      placeholder={tc.selectBrand}
+                      searchPlaceholder="ស្វែងរក..."
+                      required
+                    />
                   </div>
 
                   <div className="ct-fg">
                     <label htmlFor="ct-unit">{tc.labelUnit}</label>
-                    <select id="ct-unit" className="ct-input" required value={formData.unit_id} onChange={setField("unit_id")}>
-                      <option value="">{tc.selectUnit}</option>
-                      {units.map((u) => (
-                        <option key={u.id} value={String(u.id)}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableSelect
+                      id="ct-unit"
+                      options={units}
+                      value={formData.unit_id}
+                      onChange={(val) => setFormData((f) => ({ ...f, unit_id: val }))}
+                      placeholder={tc.selectUnit}
+                      searchPlaceholder="ស្វែងរក..."
+                      required
+                    />
                   </div>
 
                   <div className="ct-fg">
                     <label htmlFor="ct-status">{tc.labelStatus}</label>
-                    <select id="ct-status" className="ct-input" value={formData.is_active} onChange={setField("is_active")}>
-                      <option value="1">{tc.optionActive}</option>
-                      <option value="0">{tc.optionInactive}</option>
-                    </select>
+                    <SearchableSelect
+                      id="ct-status"
+                      options={[
+                        { id: "1", name: tc.optionActive },
+                        { id: "0", name: tc.optionInactive },
+                      ]}
+                      value={String(formData.is_active)}
+                      onChange={(val) => setFormData((f) => ({ ...f, is_active: val }))}
+                      placeholder={tc.labelStatus}
+                      searchPlaceholder="ស្វែងរក..."
+                    />
                   </div>
 
                   <div className="ct-fg">
@@ -1024,7 +1398,7 @@ export default function CatalogPage() {
                             }}
                           />
                         ) : (
-                          <ImageIcon size={26} />
+                          <ImageIcon size={22} />
                         )}
                       </div>
                       <div className="ct-upinfo">
@@ -1046,7 +1420,7 @@ export default function CatalogPage() {
                     {tc.cancel}
                   </button>
                   <button type="submit" className="ct-btn primary" disabled={saving}>
-                    {saving ? <Loader2 size={17} className="ct-spin" /> : null}
+                    {saving ? <Loader2 size={15} className="ct-spin" /> : null}
                     {tc.save}
                   </button>
                 </div>
