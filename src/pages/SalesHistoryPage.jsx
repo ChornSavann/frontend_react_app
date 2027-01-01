@@ -52,6 +52,23 @@ const css = `
   --teal-d: #0b5e58;
   --teal-soft: #e0f4f1;
 }
+  html.dark, html.dark body,
+body.dark,
+[data-theme="dark"], [data-theme="dark"] body,
+.dark, .dark body {
+  background-color: #0b1514 !important;
+}
+
+.sh {
+  min-height: calc(100vh - 64px);
+  padding: 20px 24px;
+  font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif;
+  color: var(--ink);
+  background: var(--bg-page);
+  text-align: left;
+  font-size: 13px;
+  transition: background .25s ease, color .25s ease;
+}
 
 /* --- GLOBAL DARK MODE SUPPORT --- */
 html.dark .sh, html.dark .sh-portal,
@@ -70,6 +87,11 @@ body.dark .sh, body.dark .sh-portal,
   --teal-d: #34d399;
   --teal-soft: rgba(45, 212, 191, 0.16);
   color-scheme: dark;
+}
+  html.dark, html.dark body,
+body.dark,
+[data-theme="dark"], [data-theme="dark"] body {
+  background-color: #0b1514 !important;
 }
 
 .sh {
@@ -259,6 +281,10 @@ html.dark .sh-gauge-track, body.dark .sh-gauge-track, [data-theme="dark"] .sh-ga
   border-color: var(--line-hover);
   background-color: var(--surface-2);
 }
+.sh-select option {
+  background: var(--surface);
+  color: var(--ink);
+}
 
 .sh-sort-btn {
   all: unset;
@@ -278,14 +304,23 @@ html.dark .sh-gauge-track, body.dark .sh-gauge-track, [data-theme="dark"] .sh-ga
 .sh-sort-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
 
 /* --- TABLE SHOWING ALL FIELDS --- */
-.sh-tablewrap { overflow-x: auto; }
-.sh-gridwrap { min-width: 1060px; }
+.sh-tablewrap {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hover) transparent;
+}
+.sh-tablewrap::-webkit-scrollbar { height: 7px; }
+.sh-tablewrap::-webkit-scrollbar-track { background: transparent; }
+.sh-tablewrap::-webkit-scrollbar-thumb { background: var(--line-hover); border-radius: 99px; }
+.sh-tablewrap::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+.sh-gridwrap { min-width: 980px; }
 .sh-head, .sh-row {
   display: grid;
-  grid-template-columns: minmax(175px, 1.35fr) minmax(135px, 1.05fr) 112px 84px 80px 76px 105px 150px 138px 108px;
-  gap: 10px;
+  grid-template-columns: minmax(150px, 1.25fr) minmax(120px, 1fr) 100px 76px 76px 70px 92px 136px 130px 90px;
+  gap: 8px;
   align-items: center;
-  padding: 0 22px 0 18px;
+  padding: 0 16px;
 }
 .sh-head { height: 40px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .2px; }
 .sh-row { min-height: 60px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); transition: background .12s; animation: sh-slide .35s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 24ms) backwards; }
