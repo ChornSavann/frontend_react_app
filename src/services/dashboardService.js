@@ -10,8 +10,11 @@ const getAuthHeaders = () => {
 
 export const getDashboardAnalytics = async (params = {}) => {
   try {
+    const queryParams =
+      typeof params === "object" && params !== null ? params : { year: params };
+
     const response = await api.get("/reportsfinance/dashboard", {
-      params,
+      params: queryParams,
       headers: getAuthHeaders(),
     });
     return response.data;

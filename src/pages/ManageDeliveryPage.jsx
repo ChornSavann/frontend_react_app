@@ -26,6 +26,9 @@ import {
   Store,
   Star,
   Check,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from "lucide-react";
 import Layout from "../components/Layout";
 import {
@@ -136,8 +139,39 @@ html.dark .t-blue, body.dark .t-blue, [data-theme="dark"] .t-blue, .dark .t-blue
 .dl-sb { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); transition: background .15s, color .15s; }
 .dl-sb:hover { color: var(--ink); }
 .dl-sb.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(12,37,38,.12); }
-.dl-select { height: 38px; max-width: 190px; padding: 0 30px 0 12px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--surface-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236a8280' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1.5px solid transparent; border-radius: 11px; appearance: none; cursor: pointer; }
-.dl-select:hover { border-color: var(--line-hover); }
+
+.dl-select {
+  height: 40px;
+  max-width: 190px;
+  padding: 0 32px 0 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236a8280' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  appearance: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(12,37,38,.04);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.dl-select:hover { border-color: var(--line-hover); background-color: var(--surface-2); }
+
+.dl-sort-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  font: inherit;
+  transition: color .15s;
+}
+.dl-sort-btn:hover { color: var(--ink); }
+.dl-sort-btn.active { color: var(--teal); }
+.dl-sort-btn.r { justify-content: flex-end; width: 100%; }
+.dl-sort-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
 
 /* list */
 .dl-head, .dl-row { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,1.9fr) minmax(0,1fr) minmax(0,.8fr) 148px 44px; gap: 14px; align-items: center; padding: 0 18px; }
@@ -219,7 +253,6 @@ html.dark .dl-status.completed, body.dark .dl-status.completed, [data-theme="dar
 html.dark .dl-status.cancelled, body.dark .dl-status.cancelled, [data-theme="dark"] .dl-status.cancelled, .dark .dl-status.cancelled { background-color: rgba(239,68,68,.2); color: #fca5a5; }
 .dl-status option { background: var(--surface); color: var(--ink); }
 
-/* ✅ ស្លាកស្ថានភាពថេរ (សម្រាប់តែ Completed ដែលមានសញ្ញាគ្រីស និង Cancelled ដែលមិនអាចកែវិញបាន) */
 .dl-status-static {
   width: 100%;
   height: 32px;
@@ -236,34 +269,18 @@ html.dark .dl-status.cancelled, body.dark .dl-status.cancelled, [data-theme="dar
   user-select: none;
   cursor: not-allowed;
 }
-.dl-status-static.completed {
-  background-color: #e7f8ee;
-  color: #15803d;
-  border: 1.5px solid #bbf7d0;
-}
-.dl-status-static.cancelled {
-  background-color: #fdecea;
-  color: #c0392b;
-  border: 1.5px solid #f6cfca;
-}
+.dl-status-static.completed { background-color: #e7f8ee; color: #15803d; border: 1.5px solid #bbf7d0; }
+.dl-status-static.cancelled { background-color: #fdecea; color: #c0392b; border: 1.5px solid #f6cfca; }
 
 html.dark .dl-status-static.completed,
 body.dark .dl-status-static.completed,
 [data-theme="dark"] .dl-status-static.completed,
-.dark .dl-status-static.completed {
-  background-color: rgba(34, 197, 94, 0.2);
-  color: #4ade80;
-  border-color: rgba(34, 197, 94, 0.35);
-}
+.dark .dl-status-static.completed { background-color: rgba(34, 197, 94, 0.2); color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
 
 html.dark .dl-status-static.cancelled,
 body.dark .dl-status-static.cancelled,
 [data-theme="dark"] .dl-status-static.cancelled,
-.dark .dl-status-static.cancelled {
-  background-color: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.35);
-}
+.dark .dl-status-static.cancelled { background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
 
 .dl-stspin { position: absolute; right: 30px; color: var(--teal); }
 @media (max-width: 720px) {
@@ -428,6 +445,11 @@ const normalizeRecord = (raw) => {
     },
   };
 };
+
+function SortIcon({ active, dir }) {
+  if (!active) return <ArrowUpDown size={11} style={{ opacity: 0.45 }} />;
+  return dir === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />;
+}
 
 function DeliveryRoutePreviewMap({
   storeLat,
@@ -615,12 +637,17 @@ export default function ManageDeliveryPage() {
 
   const tr = (key, kmText, enText) => td[key] || (isKm ? kmText : enText);
 
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
+
   const [rawList, setRawList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [sort, setSort] = useState("newest");
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortDir, setSortDir] = useState("desc");
   const [page, setPage] = useState(1);
   const [viewItem, setViewItem] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
@@ -681,7 +708,8 @@ export default function ManageDeliveryPage() {
 
   useEffect(() => {
     fetchDeliveryOrders();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year]);
 
   useEffect(() => {
     if (!viewItem) return undefined;
@@ -700,9 +728,11 @@ export default function ManageDeliveryPage() {
     try {
       setLoading(true);
       setErrorMsg("");
-      const res = await getDeliveryOrders();
+      const params = year && year !== "all" ? { year } : {};
+      const res = await getDeliveryOrders(params);
       const list = res?.data?.data || res?.data || res || [];
       setRawList(Array.isArray(list) ? list : []);
+      setPage(1);
     } catch (err) {
       console.error("Error fetching delivery orders:", err);
       const msg =
@@ -725,7 +755,42 @@ export default function ManageDeliveryPage() {
     [rawList],
   );
 
-  // ✅ មុខងារបោះបង់ការដឹកជញ្ជូន (មាន fallback ករណី POST /orders/cancel-order/{id} បោះ 404)
+  const handleSort = (key) => {
+    if (sortBy === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir(
+        ["receiver_name", "delivery_partner", "status"].includes(key)
+          ? "asc"
+          : "desc",
+      );
+    }
+    setPage(1);
+  };
+
+  const sortSelectValue = `${sortBy}:${sortDir}`;
+  const handleSortSelect = (val) => {
+    const [k, d] = val.split(":");
+    setSortBy(k);
+    setSortDir(d);
+    setPage(1);
+  };
+
+  const renderSortHead = (key, label, right = false, extraClass = "") => {
+    const active = sortBy === key;
+    return (
+      <button
+        type="button"
+        className={`dl-sort-btn${active ? " active" : ""}${right ? " r" : ""} ${extraClass}`.trim()}
+        onClick={() => handleSort(key)}
+      >
+        <span>{label}</span>
+        <SortIcon active={active} dir={sortDir} />
+      </button>
+    );
+  };
+
   const handleCancelDelivery = async (item) => {
     if (item.status === "cancelled" || item.status === "completed") {
       return;
@@ -748,7 +813,6 @@ export default function ManageDeliveryPage() {
         cancelledViaOrderEndpoint = true;
       } catch (cancelErr) {
         if (cancelErr?.response?.status === 404) {
-          // Fallback: ប្រសិនបើ Order ID រកមិនឃើញ ឬ route 404 ឱ្យ cancel តាម delivery status API
           await updateDeliveryStatus(targetDeliveryId, "cancelled");
         } else {
           throw cancelErr;
@@ -828,7 +892,6 @@ export default function ManageDeliveryPage() {
     }
   };
 
-  // ✅ កែប្រែស្ថានភាពដឹកជញ្ជូន (អនុញ្ញាតឱ្យ 'delivered' ប្ដូរទៅ 'completed' បានធម្មតា)
   const handleUpdateStatus = async (item, newStatus) => {
     if (item.status === "cancelled") {
       toastr.error(
@@ -981,13 +1044,33 @@ export default function ManageDeliveryPage() {
         );
       return matchStatus && matchSearch;
     });
-    const by = {
-      newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
-      oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
-      total: (a, b) => b.order_data.total_amount - a.order_data.total_amount,
-    }[sort];
-    return [...list].sort(by);
-  }, [deliveries, search, statusFilter, sort]);
+
+    const getVal = (d, key) => {
+      switch (key) {
+        case "created_at":
+          return new Date(d.created_at || 0).getTime() || 0;
+        case "receiver_name":
+          return String(d.receiver_name || "").toLowerCase();
+        case "delivery_partner":
+          return String(d.delivery_partner || "").toLowerCase();
+        case "total":
+          return Number(d.order_data?.total_amount || 0);
+        case "status":
+          return String(d.status || "").toLowerCase();
+        default:
+          return 0;
+      }
+    };
+
+    const mul = sortDir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const va = getVal(a, sortBy);
+      const vb = getVal(b, sortBy);
+      if (typeof va === "number" && typeof vb === "number")
+        return (va - vb) * mul;
+      return String(va).localeCompare(String(vb)) * mul;
+    });
+  }, [deliveries, search, statusFilter, sortBy, sortDir]);
 
   const pages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
   const current = Math.min(page, pages);
@@ -1079,7 +1162,7 @@ export default function ManageDeliveryPage() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "deliveries-all-fields.csv";
+    a.download = `deliveries-${year}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1520,6 +1603,23 @@ export default function ManageDeliveryPage() {
             </p>
           </div>
           <div className="dl-actions">
+            <select
+              className="dl-select"
+              value={year}
+              onChange={(e) =>
+                setYear(
+                  e.target.value === "all" ? "all" : Number(e.target.value),
+                )
+              }
+              aria-label="Filter by year"
+            >
+              <option value="all">{isKm ? "គ្រប់ឆ្នាំ" : "All Years"}</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
             <button
               className="dl-btn"
               onClick={exportCsv}
@@ -1638,40 +1738,50 @@ export default function ManageDeliveryPage() {
             <div className="dl-right">
               <select
                 className="dl-select"
-                value={sort}
-                onChange={(e) => reset(setSort)(e.target.value)}
+                value={sortSelectValue}
+                onChange={(e) => handleSortSelect(e.target.value)}
                 aria-label="Sort deliveries"
               >
-                <option value="newest">
+                <option value="created_at:desc">
                   {tr("sortNewest", "ថ្មីបំផុតមុន", "Newest first")}
                 </option>
-                <option value="oldest">
+                <option value="created_at:asc">
                   {tr("sortOldest", "ចាស់បំផុតមុន", "Oldest first")}
                 </option>
-                <option value="total">
+                <option value="total:desc">
                   {tr(
                     "sortTotal",
                     "តម្លៃសរុប៖ ខ្ពស់ទៅទាប",
                     "Total: high to low",
                   )}
                 </option>
+                <option value="total:asc">
+                  {isKm ? "តម្លៃសរុប៖ ទាបទៅខ្ពស់" : "Total: low to high"}
+                </option>
+                <option value="receiver_name:asc">
+                  {isKm ? "អ្នកទទួល៖ A–Z" : "Customer: A–Z"}
+                </option>
               </select>
             </div>
           </div>
 
           <div className="dl-head">
-            <span>{tr("colOrder", "លេខកម្មង់", "Order")}</span>
-            <span>{tr("colCustomer", "អ្នកទទួល", "Customer")}</span>
+            {renderSortHead("created_at", tr("colOrder", "លេខកម្មង់", "Order"))}
+            {renderSortHead(
+              "receiver_name",
+              tr("colCustomer", "អ្នកទទួល", "Customer"),
+            )}
             <span className="dl-hide-m">
               {tr("colRoute", "ផ្លូវដឹកជញ្ជូន", "Route")}
             </span>
-            <span className="dl-hide-m dl-hide-md">
-              {tr("colCourier", "ដៃគូដឹក", "Courier")}
-            </span>
-            <span style={{ textAlign: "right" }}>
-              {tr("colTotal", "សរុប", "Total")}
-            </span>
-            <span>{tr("colStatus", "ស្ថានភាព", "Status")}</span>
+            {renderSortHead(
+              "delivery_partner",
+              tr("colCourier", "ដៃគូដឹក", "Courier"),
+              false,
+              "dl-hide-m dl-hide-md",
+            )}
+            {renderSortHead("total", tr("colTotal", "សរុប", "Total"), true)}
+            {renderSortHead("status", tr("colStatus", "ស្ថានភាព", "Status"))}
             <span />
           </div>
 
@@ -1704,11 +1814,10 @@ export default function ManageDeliveryPage() {
               )}
             </div>
           ) : (
-            <div key={`${statusFilter}-${sort}-${current}`}>
+            <div key={`${statusFilter}-${sortBy}-${sortDir}-${current}`}>
               {rows.map((d, i) => {
                 const st = d.status;
                 const isUpdating = updatingId === d.id;
-                // ✅ ចាក់សោមានសញ្ញាគ្រីស លុះត្រាតែទាំង delivery status និង order status ស្មើនឹង 'completed'
                 const isOrderCompleted =
                   st === "completed" && d.order_data?.status === "completed";
 
@@ -1761,7 +1870,6 @@ export default function ManageDeliveryPage() {
                       {money(d.order_data.total_amount)}
                     </div>
 
-                    {/* ✅ Status Column: បើ 'delivered' (ដឹកដល់ទីតាំង) នៅអាចចុចប្ដូរទៅជា 'completed' (បានបញ្ចប់) បាន */}
                     <div className="dl-stwrap">
                       {st === "cancelled" ? (
                         <span

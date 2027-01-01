@@ -751,6 +751,23 @@ body.dark .db,
 .db .db-sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
 .db-top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+.db-year-select {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .2s ease, background-color .2s ease, color .2s ease;
+}
+.db-year-select:hover { border-color: var(--teal); color: var(--teal-d); }
+.db-year-select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
 .db-btn-sec, .db-cta { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px;
   border-radius: 13px; font-family: inherit; font-size: 14px; font-weight: 700; transition: transform var(--t-fast) var(--ease), box-shadow var(--t-med) var(--ease), background-color .25s ease, color .25s ease; }
 .db-btn-sec { color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -1128,6 +1145,10 @@ export default function DashboardPage() {
   const greeting =
     hour < 12 ? td.morning : hour < 18 ? td.afternoon : td.evening;
 
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [availableYears, setAvailableYears] = useState([currentYear]);
+
   const [range, setRange] = useState(12);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -1136,12 +1157,12 @@ export default function DashboardPage() {
   const [lowStockFallback, setLowStockFallback] = useState([]);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = async (yearParam = selectedYear) => {
     try {
       setLoading(true);
       setErrorMsg("");
       const [dashRes, prodRes, lowRes, paySumRes] = await Promise.allSettled([
-        getDashboardAnalytics(),
+        getDashboardAnalytics(yearParam),
         listproduct(),
         getLowStockReports(),
         getTodayPaymentSummary(),
@@ -1153,6 +1174,13 @@ export default function DashboardPage() {
           paySumRes.status === "fulfilled"
             ? paySumRes.value?.data?.data || paySumRes.value?.data || null
             : null;
+
+        if (
+          Array.isArray(baseDash.available_years) &&
+          baseDash.available_years.length > 0
+        ) {
+          setAvailableYears(baseDash.available_years);
+        }
 
         setDashboard({
           ...baseDash,
@@ -1189,9 +1217,9 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    fetchDashboard();
+    fetchDashboard(selectedYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [selectedYear]);
 
   const kpiData = dashboard?.kpis || {};
   const kpiList = [
@@ -1464,9 +1492,21 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="db-top-actions">
+            <select
+              className="db-year-select"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              aria-label={isKm ? "ជ្រើសរើសឆ្នាំ" : "Select year"}
+            >
+              {availableYears.map((y) => (
+                <option key={y} value={y}>
+                  {isKm ? `ឆ្នាំ ${y}` : y}
+                </option>
+              ))}
+            </select>
             <button
               className="db-btn-sec"
-              onClick={fetchDashboard}
+              onClick={() => fetchDashboard(selectedYear)}
               disabled={loading}
             >
               <RefreshCw size={16} className={loading ? "db-spin" : ""} />{" "}
@@ -1484,7 +1524,9 @@ export default function DashboardPage() {
         {errorMsg && (
           <div className="db-err" role="alert">
             <span>{errorMsg}</span>
-            <button onClick={fetchDashboard}>{td.tryAgain}</button>
+            <button onClick={() => fetchDashboard(selectedYear)}>
+              {td.tryAgain}
+            </button>
           </div>
         )}
 

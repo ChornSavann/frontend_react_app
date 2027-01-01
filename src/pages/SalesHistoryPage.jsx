@@ -1,6 +1,6 @@
 // src/pages/SalesHistoryPage.jsx
-import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useState, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   Receipt,
   CheckCircle2,
@@ -18,20 +18,23 @@ import {
   Utensils,
   ShoppingBag,
   User,
-} from 'lucide-react';
-import { getSalesHistory, getInvoiceDetails } from '../services/saleService';
-import Layout from '../components/Layout';
-import ToastrContainer, { toastr } from '../components/Toastr';
-import { useTranslation } from '../utils/translations';
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+} from "lucide-react";
+import { getSalesHistory, getInvoiceDetails } from "../services/saleService";
+import Layout from "../components/Layout";
+import ToastrContainer, { toastr } from "../components/Toastr";
+import { useTranslation } from "../utils/translations";
 
 const PAGE_SIZE = 10;
 const MAX_API_PAGES = 50;
 
 const SHOP = {
-  name: 'RESTAURANT SHOP',
-  tagline: 'សូមស្វាគមន៍ · Welcome',
-  address: 'Phnom Penh, Cambodia',
-  phone: '',
+  name: "RESTAURANT SHOP",
+  tagline: "សូមស្វាគមន៍ · Welcome",
+  address: "Phnom Penh, Cambodia",
+  phone: "",
 };
 const EXCHANGE_RATE = 4100;
 
@@ -85,7 +88,7 @@ body.dark .sh, body.dark .sh-portal,
 .sh-top h2 { font-size: 20px; font-weight: 800; letter-spacing: -.4px; }
 .sh-top h2 small { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-left: 8px; }
 .sh-top p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
-.sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sh-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sh-btn { all: unset; box-sizing: border-box; cursor: pointer; height: 37px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border-radius: 10px;
   font-size: 12.5px; font-weight: 700; color: var(--ink); background: var(--surface); border: 1px solid var(--line); transition: transform .15s, box-shadow .15s, border-color .15s, background .15s; }
 .sh-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(12,37,38,.07); border-color: var(--line-hover); background: var(--surface-2); }
@@ -199,9 +202,7 @@ html.dark .t-blue, body.dark .t-blue, [data-theme="dark"] .t-blue, .dark .t-blue
   transform: rotate(-90deg);
   overflow: visible;
 }
-.sh-gauge-track {
-  stroke: var(--surface-3);
-}
+.sh-gauge-track { stroke: var(--surface-3); }
 html.dark .sh-gauge-track, body.dark .sh-gauge-track, [data-theme="dark"] .sh-gauge-track, .dark .sh-gauge-track {
   stroke: rgba(255, 255, 255, 0.1);
 }
@@ -218,32 +219,10 @@ html.dark .sh-gauge-track, body.dark .sh-gauge-track, [data-theme="dark"] .sh-ga
 }
 
 /* Mini Status Ring inside Table Row */
-.sh-status-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.sh-mini-ring {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-}
-.sh-mini-ring svg {
-  width: 28px;
-  height: 28px;
-  transform: rotate(-90deg);
-}
-.sh-mini-ring i {
-  position: absolute;
-  font-style: normal;
-  font-size: 8.5px;
-  font-weight: 800;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
+.sh-status-cell { display: inline-flex; align-items: center; gap: 8px; }
+.sh-mini-ring { position: relative; width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; }
+.sh-mini-ring svg { width: 28px; height: 28px; transform: rotate(-90deg); }
+.sh-mini-ring i { position: absolute; font-style: normal; font-size: 8.5px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .sh-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(12,37,38,.03); animation: sh-up .5s cubic-bezier(.2,.7,.2,1) 250ms backwards; }
 .sh-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 13px 18px; border-bottom: 1px solid var(--line); }
@@ -259,10 +238,46 @@ html.dark .sh-gauge-track, body.dark .sh-gauge-track, [data-theme="dark"] .sh-ga
 .sh-sb { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); transition: background .15s, color .15s; }
 .sh-sb:hover { color: var(--ink); }
 .sh-sb.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(12,37,38,.12); }
-.sh-select { height: 36px; max-width: 175px; padding: 0 28px 0 11px; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: var(--surface-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236a8280' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center; border: 1.5px solid transparent; border-radius: 10px; appearance: none; cursor: pointer; }
-.sh-select:hover { border-color: var(--line-hover); }
 
-/* --- TABLE SHOWING ALL FIELDS (Spacious View & Print Actions) --- */
+.sh-select {
+  height: 37px;
+  max-width: 185px;
+  padding: 0 30px 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236a8280' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  appearance: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(12,37,38,.04);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.sh-select:hover {
+  border-color: var(--line-hover);
+  background-color: var(--surface-2);
+}
+
+.sh-sort-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  transition: color .15s;
+}
+.sh-sort-btn:hover { color: var(--ink); }
+.sh-sort-btn.active { color: var(--teal); }
+.sh-sort-btn.r { justify-content: flex-end; width: 100%; }
+.sh-sort-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+
+/* --- TABLE SHOWING ALL FIELDS --- */
 .sh-tablewrap { overflow-x: auto; }
 .sh-gridwrap { min-width: 1060px; }
 .sh-head, .sh-row {
@@ -273,7 +288,7 @@ html.dark .sh-gauge-track, body.dark .sh-gauge-track, [data-theme="dark"] .sh-ga
   padding: 0 22px 0 18px;
 }
 .sh-head { height: 40px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .2px; }
-.sh-row { min-height: 64px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); transition: background .12s; animation: sh-slide .35s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 24ms) backwards; }
+.sh-row { min-height: 60px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); transition: background .12s; animation: sh-slide .35s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 24ms) backwards; }
 .sh-row:last-child { border-bottom: 0; }
 .sh-row:hover { background: var(--surface-2); }
 
@@ -317,13 +332,7 @@ html.dark .sh-badge.cancelled, body.dark .sh-badge.cancelled, [data-theme="dark"
 .sh-date { line-height: 1.35; font-size: 11px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sh-date small { display: block; font-size: 10px; color: var(--muted); margin-top: 1px; }
 
-.sh-acts {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-right: 4px;
-}
+.sh-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 4px; }
 .sh-ib {
   all: unset;
   box-sizing: border-box;
@@ -348,7 +357,7 @@ html.dark .sh-badge.cancelled, body.dark .sh-badge.cancelled, [data-theme="dark"
 
 .sh-empty { padding: 48px 20px; text-align: center; color: var(--muted); }
 .sh-empty b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
-.sh-skel { height: 62px; margin: 0 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+.sh-skel { height: 60px; margin: 0 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
 .sh-skel i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg,var(--surface-3),var(--surface-2),var(--surface-3)); background-size: 200% 100%; animation: sh-shine 1.3s linear infinite; }
 
 .sh-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 18px; border-top: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 12px; }
@@ -432,38 +441,63 @@ const invCss = `
 `;
 
 const normStatus = (s) => {
-  const v = String(s || '').toLowerCase();
-  return v === 'canceled' ? 'cancelled' : v;
+  const v = String(s || "").toLowerCase();
+  return v === "canceled" ? "cancelled" : v;
 };
 const num = (v) => Number(v) || 0;
-const fmt = (n) => num(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n) =>
+  num(n).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 const money = (n) => `$${fmt(n)}`;
 const qtyText = (q) => String(Number(Number(q || 0).toFixed(3)));
 
 const parts = (value) => {
-  if (!value) return { date: '-', time: '' };
+  if (!value) return { date: "-", time: "" };
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return { date: value || '-', time: '' };
+  if (Number.isNaN(d.getTime())) return { date: value || "-", time: "" };
   return {
-    date: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-    time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    date: d.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    time: d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
   };
 };
 
-const orderTypeMeta = (raw, lang = 'km') => {
-  const t = String(raw || 'dine_in').toLowerCase().replace(/[-\s]+/g, '_');
-  const isKm = lang === 'km' || lang === 'kh';
-  if (t === 'delivery') {
-    return { key: 'delivery', label: isKm ? 'ដឹកជញ្ជូន (Delivery)' : 'Delivery', short: isKm ? 'ដឹកជញ្ជូន' : 'Delivery', Icon: Truck };
+const orderTypeMeta = (raw, lang = "km") => {
+  const t = String(raw || "dine_in")
+    .toLowerCase()
+    .replace(/[-\s]+/g, "_");
+  const isKm = lang === "km" || lang === "kh";
+  if (t === "delivery") {
+    return {
+      key: "delivery",
+      label: isKm ? "ដឹកជញ្ជូន (Delivery)" : "Delivery",
+      short: isKm ? "ដឹកជញ្ជូន" : "Delivery",
+      Icon: Truck,
+    };
   }
-  if (t === 'dine_in') {
-    return { key: 'dine_in', label: isKm ? 'ញ៉ាំនៅហាង (Dine-In)' : 'Dine-In', short: isKm ? 'នៅហាង' : 'Dine-In', Icon: Utensils };
+  if (t === "dine_in") {
+    return {
+      key: "dine_in",
+      label: isKm ? "ញ៉ាំនៅហាង (Dine-In)" : "Dine-In",
+      short: isKm ? "នៅហាង" : "Dine-In",
+      Icon: Utensils,
+    };
   }
-  return { key: t, label: raw || 'Takeaway', short: raw || 'Takeaway', Icon: ShoppingBag };
+  return {
+    key: t,
+    label: raw || "Takeaway",
+    short: raw || "Takeaway",
+    Icon: ShoppingBag,
+  };
 };
 
 const csvCell = (x) => {
-  let v = String(x ?? '');
+  let v = String(x ?? "");
   if (/^[=+\-@\t\r]/.test(v) && Number.isNaN(Number(v))) v = `'${v}`;
   return `"${v.replace(/"/g, '""')}"`;
 };
@@ -471,8 +505,15 @@ const csvCell = (x) => {
 function useCountUp(target, decimals = 0, duration = 900) {
   const [v, setV] = useState(0);
   useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return undefined; }
-    let raf, start;
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setV(target);
+      return undefined;
+    }
+    let raf;
+    let start;
     const tick = (t) => {
       if (start === undefined) start = t;
       const p = Math.min((t - start) / duration, 1);
@@ -482,18 +523,39 @@ function useCountUp(target, decimals = 0, duration = 900) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target, duration]);
-  return v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return v.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
-function Tile({ label, target, prefix = '', decimals = 0, icon: Icon, tone, hero, delay, subText }) {
+function Tile({
+  label,
+  target,
+  prefix = "",
+  decimals = 0,
+  icon: Icon,
+  tone,
+  hero,
+  delay,
+  subText,
+}) {
   const shown = useCountUp(target, decimals);
   return (
-    <div className={`sh-tile${hero ? ' hero' : ''}`} style={{ '--d': `${delay}ms` }}>
-      <div className={`sh-chip-i ${tone}`}><Icon size={18} strokeWidth={2.1} /></div>
+    <div
+      className={`sh-tile${hero ? " hero" : ""}`}
+      style={{ "--d": `${delay}ms` }}
+    >
+      <div className={`sh-chip-i ${tone}`}>
+        <Icon size={18} strokeWidth={2.1} />
+      </div>
       <div className="sh-tile-body">
         <span>{label}</span>
         <div className="sh-tile-valrow">
-          <b>{prefix}{shown}</b>
+          <b>
+            {prefix}
+            {shown}
+          </b>
           {subText && <small>{subText}</small>}
         </div>
       </div>
@@ -501,8 +563,14 @@ function Tile({ label, target, prefix = '', decimals = 0, icon: Icon, tone, hero
   );
 }
 
-// ✅ Compact Dual-Ring Circular Progress Card (ទំហំតូចល្មម ស៊ីគ្នាជាមួយកាតដទៃ)
-function CircularGaugeTile({ label, percent = 0, countText = '', subText = '', color = 'teal', delay = 0 }) {
+function CircularGaugeTile({
+  label,
+  percent = 0,
+  countText = "",
+  subText = "",
+  color = "teal",
+  delay = 0,
+}) {
   const safePct = Math.max(0, Math.min(100, Number(percent) || 0));
   const shownPct = useCountUp(safePct, 0, 900);
 
@@ -513,17 +581,31 @@ function CircularGaugeTile({ label, percent = 0, countText = '', subText = '', c
   const offsetOuter = cOuter - (safePct / 100) * cOuter;
   const offsetInner = cInner - (safePct / 100) * cInner;
 
-  const isAmber = color === 'amber';
-  const strokeMain = isAmber ? '#f59e0b' : '#14b8a6';
-  const strokeSub = isAmber ? '#fbbf24' : '#0d9488';
+  const isAmber = color === "amber";
+  const strokeMain = isAmber ? "#f59e0b" : "#14b8a6";
+  const strokeSub = isAmber ? "#fbbf24" : "#0d9488";
 
   return (
-    <div className="sh-tile" style={{ '--d': `${delay}ms` }}>
+    <div className="sh-tile" style={{ "--d": `${delay}ms` }}>
       <div className="sh-gauge-wrap">
         <svg className="sh-gauge-svg" viewBox="0 0 50 50">
-          <circle className="sh-gauge-track" cx="25" cy="25" r={rOuter} fill="none" strokeWidth="3.5" />
-          <circle className="sh-gauge-track" cx="25" cy="25" r={rInner} fill="none" strokeWidth="2.5" opacity="0.7" />
-
+          <circle
+            className="sh-gauge-track"
+            cx="25"
+            cy="25"
+            r={rOuter}
+            fill="none"
+            strokeWidth="3.5"
+          />
+          <circle
+            className="sh-gauge-track"
+            cx="25"
+            cy="25"
+            r={rInner}
+            fill="none"
+            strokeWidth="2.5"
+            opacity="0.7"
+          />
           <circle
             cx="25"
             cy="25"
@@ -534,7 +616,9 @@ function CircularGaugeTile({ label, percent = 0, countText = '', subText = '', c
             strokeLinecap="round"
             strokeDasharray={cOuter}
             strokeDashoffset={offsetOuter}
-            style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(.2,.8,.2,1)' }}
+            style={{
+              transition: "stroke-dashoffset 0.9s cubic-bezier(.2,.8,.2,1)",
+            }}
           />
           <circle
             cx="25"
@@ -546,7 +630,10 @@ function CircularGaugeTile({ label, percent = 0, countText = '', subText = '', c
             strokeLinecap="round"
             strokeDasharray={cInner}
             strokeDashoffset={offsetInner}
-            style={{ transition: 'stroke-dashoffset 1.05s cubic-bezier(.2,.8,.2,1)', opacity: 0.85 }}
+            style={{
+              transition: "stroke-dashoffset 1.05s cubic-bezier(.2,.8,.2,1)",
+              opacity: 0.85,
+            }}
           />
         </svg>
         <div className="sh-gauge-pct">{shownPct}%</div>
@@ -563,11 +650,11 @@ function CircularGaugeTile({ label, percent = 0, countText = '', subText = '', c
   );
 }
 
-// Mini Circular Ring សម្រាប់បង្ហាញក្នុងជួរតារាងត្រង់ Status
 function MiniStatusRing({ status }) {
   const st = normStatus(status);
-  const pct = st === 'completed' ? 100 : st === 'pending' ? 50 : 0;
-  const color = st === 'completed' ? '#16a34a' : st === 'pending' ? '#f59e0b' : '#ef4444';
+  const pct = st === "completed" ? 100 : st === "pending" ? 50 : 0;
+  const color =
+    st === "completed" ? "#16a34a" : st === "pending" ? "#f59e0b" : "#ef4444";
   const r = 11;
   const c = 2 * Math.PI * r;
   const offset = c - (pct / 100) * c;
@@ -575,7 +662,14 @@ function MiniStatusRing({ status }) {
   return (
     <span className="sh-mini-ring" title={`${pct}%`}>
       <svg viewBox="0 0 28 28">
-        <circle cx="14" cy="14" r={r} fill="none" stroke="var(--line)" strokeWidth="3" />
+        <circle
+          cx="14"
+          cy="14"
+          r={r}
+          fill="none"
+          stroke="var(--line)"
+          strokeWidth="3"
+        />
         <circle
           cx="14"
           cy="14"
@@ -593,25 +687,49 @@ function MiniStatusRing({ status }) {
   );
 }
 
+function SortIcon({ active, dir }) {
+  if (!active) return <ArrowUpDown size={11} style={{ opacity: 0.45 }} />;
+  return dir === "asc" ? <ArrowUp size={11} /> : <ArrowDown size={11} />;
+}
+
 function ReceiptView({ inv, paper, tsh, lang }) {
   const d = parts(inv.created_at);
   const u = parts(inv.updated_at);
-  const items = Array.isArray(inv.details) ? inv.details : Array.isArray(inv.items) ? inv.items : [];
-  const subtotal = num(inv.subtotal) || items.reduce((s, i) => s + num(i.total_price), 0);
+  const items = Array.isArray(inv.details)
+    ? inv.details
+    : Array.isArray(inv.items)
+      ? inv.items
+      : [];
+  const subtotal =
+    num(inv.subtotal) || items.reduce((s, i) => s + num(i.total_price), 0);
   const discount = num(inv.discount_amount ?? inv.discount);
   const tax = num(inv.tax_amount ?? inv.tax);
   const total = num(inv.total_amount);
-  const inferredDelivFee = Math.max(Number((total - (subtotal - discount + tax)).toFixed(2)), 0);
-  const deliveryFee = num(inv.delivery_fee ?? inv.delivery?.delivery_fee ?? inferredDelivFee);
+  const inferredDelivFee = Math.max(
+    Number((total - (subtotal - discount + tax)).toFixed(2)),
+    0,
+  );
+  const deliveryFee = num(
+    inv.delivery_fee ?? inv.delivery?.delivery_fee ?? inferredDelivFee,
+  );
   const rate = num(inv.exchange_rate) || EXCHANGE_RATE;
   const riel = Math.round((total * rate) / 100) * 100;
-  const received = inv.received_amount ?? inv.amount_received ?? inv.paid_amount ?? inv.amount_paid;
-  const receivedNum = received !== undefined && received !== null && received !== '' ? num(received) : total;
+  const received =
+    inv.received_amount ??
+    inv.amount_received ??
+    inv.paid_amount ??
+    inv.amount_paid;
+  const receivedNum =
+    received !== undefined && received !== null && received !== ""
+      ? num(received)
+      : total;
   const change = Math.max(receivedNum - total, 0);
   const st = normStatus(inv.status);
   const table = inv.table_no || inv.table?.name;
   const typeInfo = orderTypeMeta(inv.order_type, lang);
-  const custName = inv.customer?.name || (inv.customer_id ? `Customer #${inv.customer_id}` : 'Walk-In');
+  const custName =
+    inv.customer?.name ||
+    (inv.customer_id ? `Customer #${inv.customer_id}` : "Walk-In");
 
   return (
     <article className={`rc ${paper}`}>
@@ -620,26 +738,63 @@ function ReceiptView({ inv, paper, tsh, lang }) {
         <h3 className="rc-shop">{SHOP.name}</h3>
         {SHOP.tagline && <p className="rc-tag">{SHOP.tagline}</p>}
         {SHOP.address && <p className="rc-addr">{SHOP.address}</p>}
-        {SHOP.phone && <p className="rc-addr">{tsh.phonePrefix} {SHOP.phone}</p>}
+        {SHOP.phone && (
+          <p className="rc-addr">
+            {tsh.phonePrefix} {SHOP.phone}
+          </p>
+        )}
       </header>
 
       <div className="rc-div" />
       <div className="rc-title">{tsh.invoiceHeader}</div>
       <div className="rc-no">#{inv.order_number}</div>
-      {st && st !== 'completed' && <div className="rc-void">{st}</div>}
+      {st && st !== "completed" && <div className="rc-void">{st}</div>}
 
       <div className="rc-meta">
-        <div><span>Order ID</span><b>#{inv.id ?? '-'}</b></div>
-        <div><span>{tsh.dateLabel}</span><b>{d.date} {d.time}</b></div>
-        {inv.updated_at && <div><span>Updated</span><b>{u.date} {u.time}</b></div>}
-        <div><span>{tsh.customerLabel}</span><b>{custName}</b></div>
-        <div><span>Order Type</span><b>{typeInfo.label}</b></div>
-        {table && <div><span>{tsh.tableLabel}</span><b>{table}</b></div>}
+        <div>
+          <span>Order ID</span>
+          <b>#{inv.id ?? "-"}</b>
+        </div>
+        <div>
+          <span>{tsh.dateLabel}</span>
+          <b>
+            {d.date} {d.time}
+          </b>
+        </div>
+        {inv.updated_at && (
+          <div>
+            <span>Updated</span>
+            <b>
+              {u.date} {u.time}
+            </b>
+          </div>
+        )}
+        <div>
+          <span>{tsh.customerLabel}</span>
+          <b>{custName}</b>
+        </div>
+        <div>
+          <span>Order Type</span>
+          <b>{typeInfo.label}</b>
+        </div>
+        {table && (
+          <div>
+            <span>{tsh.tableLabel}</span>
+            <b>{table}</b>
+          </div>
+        )}
       </div>
 
       <div className="rc-div" />
-      <div className="rc-cols"><span>{tsh.itemsHeader}</span><span>{tsh.totalHeader}</span></div>
-      {items.length === 0 && <div style={{ textAlign: 'center', padding: 8, color: '#555' }}>(គ្មានទំនិញលម្អិត)</div>}
+      <div className="rc-cols">
+        <span>{tsh.itemsHeader}</span>
+        <span>{tsh.totalHeader}</span>
+      </div>
+      {items.length === 0 && (
+        <div style={{ textAlign: "center", padding: 8, color: "#555" }}>
+          (គ្មានទំនិញលម្អិត)
+        </div>
+      )}
       {items.map((it, idx) => {
         const unit = num(it.unit_price ?? it.price);
         const qty = num(it.quantity);
@@ -647,9 +802,17 @@ function ReceiptView({ inv, paper, tsh, lang }) {
         const disc = num(it.discount ?? it.discount_amount);
         return (
           <div className="rc-item" key={it.id ?? idx}>
-            <div className="rc-i-top"><i>{idx + 1}.</i><span className="rc-name">{it.product_name || it.product?.name || 'Item'}</span></div>
+            <div className="rc-i-top">
+              <i>{idx + 1}.</i>
+              <span className="rc-name">
+                {it.product_name || it.product?.name || "Item"}
+              </span>
+            </div>
             <div className="rc-i-bot">
-              <span>{qtyText(qty)} × {money(unit)}{disc > 0 && <em>(−{money(disc)})</em>}</span>
+              <span>
+                {qtyText(qty)} × {money(unit)}
+                {disc > 0 && <em>(−{money(disc)})</em>}
+              </span>
               <b>{money(line)}</b>
             </div>
           </div>
@@ -658,23 +821,55 @@ function ReceiptView({ inv, paper, tsh, lang }) {
 
       <div className="rc-div" />
       <div className="rc-sum">
-        <div><span>{tsh.subtotalLabel}</span><span>{money(subtotal)}</span></div>
-        <div><span>{tsh.discountLabel}</span><span>−{money(discount)}</span></div>
-        <div><span>{tsh.taxLabel}</span><span>+{money(tax)}</span></div>
-        {deliveryFee > 0 && <div><span>Delivery Fee</span><span>+{money(deliveryFee)}</span></div>}
+        <div>
+          <span>{tsh.subtotalLabel}</span>
+          <span>{money(subtotal)}</span>
+        </div>
+        <div>
+          <span>{tsh.discountLabel}</span>
+          <span>−{money(discount)}</span>
+        </div>
+        <div>
+          <span>{tsh.taxLabel}</span>
+          <span>+{money(tax)}</span>
+        </div>
+        {deliveryFee > 0 && (
+          <div>
+            <span>Delivery Fee</span>
+            <span>+{money(deliveryFee)}</span>
+          </div>
+        )}
       </div>
-      <div className="rc-total"><span>{tsh.grandTotalLabel}</span><b>{money(total)}</b></div>
-      <div className="rc-riel"><span>{tsh.rielLabel}</span><span>៛{riel.toLocaleString('en-US')}</span></div>
+      <div className="rc-total">
+        <span>{tsh.grandTotalLabel}</span>
+        <b>{money(total)}</b>
+      </div>
+      <div className="rc-riel">
+        <span>{tsh.rielLabel}</span>
+        <span>៛{riel.toLocaleString("en-US")}</span>
+      </div>
 
       <div className="rc-div" />
       <div className="rc-pay">
-        <div><span>{tsh.paymentMethodLabel}</span><b>{String(inv.payment_method || 'cash').toUpperCase()}</b></div>
-        <div><span>{tsh.amountReceivedLabel}</span><b>{money(receivedNum)}</b></div>
-        <div><span>{tsh.changeLabel}</span><b>{money(change)}</b></div>
+        <div>
+          <span>{tsh.paymentMethodLabel}</span>
+          <b>{String(inv.payment_method || "cash").toUpperCase()}</b>
+        </div>
+        <div>
+          <span>{tsh.amountReceivedLabel}</span>
+          <b>{money(receivedNum)}</b>
+        </div>
+        <div>
+          <span>{tsh.changeLabel}</span>
+          <b>{money(change)}</b>
+        </div>
       </div>
 
       <div className="rc-div" />
-      <div className="rc-thanks"><b>{tsh.thankYou}</b><span>{tsh.thankYouSub}</span></div>
+      <div className="rc-thanks">
+        <b>{tsh.thankYou}</b>
+        <span>{tsh.thankYouSub}</span>
+      </div>
       <div className="rc-note">— {inv.order_number} —</div>
     </article>
   );
@@ -682,52 +877,72 @@ function ReceiptView({ inv, paper, tsh, lang }) {
 
 export default function SalesHistoryPage() {
   const { lang, t } = useTranslation();
-  const isKm = lang === 'km' || lang === 'kh';
+  const isKm = lang === "km" || lang === "kh";
   const tsh = t.salesHistory || {};
 
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
+
   const STATUS_KM = {
-    completed: tsh.statusCompleted || (isKm ? 'បានបញ្ចប់' : 'Completed'),
-    pending: tsh.statusPending || (isKm ? 'រង់ចាំ' : 'Pending'),
-    cancelled: tsh.statusCancelled || (isKm ? 'បានបោះបង់' : 'Cancelled'),
+    completed: tsh.statusCompleted || (isKm ? "បានបញ្ចប់" : "Completed"),
+    pending: tsh.statusPending || (isKm ? "រង់ចាំ" : "Pending"),
+    cancelled: tsh.statusCancelled || (isKm ? "បានបោះបង់" : "Cancelled"),
   };
-  const statusLabel = (s = '') => {
+  const statusLabel = (s = "") => {
     const k = normStatus(s);
-    return STATUS_KM[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : '-');
+    return STATUS_KM[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : "-");
   };
 
   const FILTER_KEYS = [
-    { key: 'all', label: tsh.filterAll || (isKm ? 'ទាំងអស់' : 'All') },
-    { key: 'completed', label: tsh.filterCompleted || (isKm ? 'បានបញ្ចប់' : 'Completed') },
-    { key: 'pending', label: tsh.filterPending || (isKm ? 'រង់ចាំ' : 'Pending') },
-    { key: 'cancelled', label: tsh.filterCancelled || (isKm ? 'បានបោះបង់' : 'Cancelled') },
+    { key: "all", label: tsh.filterAll || (isKm ? "ទាំងអស់" : "All") },
+    {
+      key: "completed",
+      label: tsh.filterCompleted || (isKm ? "បានបញ្ចប់" : "Completed"),
+    },
+    {
+      key: "pending",
+      label: tsh.filterPending || (isKm ? "រង់ចាំ" : "Pending"),
+    },
+    {
+      key: "cancelled",
+      label: tsh.filterCancelled || (isKm ? "បានបោះបង់" : "Cancelled"),
+    },
   ];
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('newest');
+  const [errorMsg, setErrorMsg] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortDir, setSortDir] = useState("desc");
   const [page, setPage] = useState(1);
   const [invoice, setInvoice] = useState(null);
   const [autoPrint, setAutoPrint] = useState(false);
   const [busyKey, setBusyKey] = useState(null);
   const [paper, setPaper] = useState(() => {
-    try { return localStorage.getItem('invoice_paper') === 'a5' ? 'a5' : 'thermal'; } catch { return 'thermal'; }
+    try {
+      return localStorage.getItem("invoice_paper") === "a5" ? "a5" : "thermal";
+    } catch {
+      return "thermal";
+    }
   });
   const reqId = useRef(0);
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year]);
 
   const fetchOrders = async () => {
     const id = ++reqId.current;
     try {
       setLoading(true);
-      setErrorMsg('');
-      const res = await getSalesHistory(1);
+      setErrorMsg("");
+      const params = year && year !== "all" ? { year } : {};
+      const res = await getSalesHistory(1, params);
       if (id !== reqId.current) return;
       if (res && res.success) {
         const first = res.data;
@@ -735,19 +950,20 @@ export default function SalesHistoryPage() {
         if (!Array.isArray(list)) list = [];
         const last = Number(first?.last_page) || 1;
         for (let p = 2; p <= Math.min(last, MAX_API_PAGES); p += 1) {
-          const r = await getSalesHistory(p);
+          const r = await getSalesHistory(p, params);
           if (id !== reqId.current) return;
           if (!r || !r.success) break;
           const more = r.data?.data || r.data || [];
           if (Array.isArray(more)) list = list.concat(more);
         }
         setOrders(list);
+        setPage(1);
       } else {
         setOrders([]);
       }
     } catch (error) {
       if (id !== reqId.current) return;
-      console.error('Error fetching sales history:', error);
+      console.error("Error fetching sales history:", error);
       const msg = error?.message || tsh.fetchError;
       setErrorMsg(msg);
       toastr.error(tsh.toastErrorTitle, msg);
@@ -755,12 +971,38 @@ export default function SalesHistoryPage() {
       if (id === reqId.current) setLoading(false);
     }
   };
+  const handleSort = (key) => {
+    if (sortBy === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir(
+        ["order_number", "customer", "order_type", "status"].includes(key)
+          ? "asc"
+          : "desc",
+      );
+    }
+    setPage(1);
+  };
+
+  const sortSelectValue = `${sortBy}:${sortDir}`;
+  const handleSortSelect = (val) => {
+    const [k, d] = val.split(":");
+    setSortBy(k);
+    setSortDir(d);
+    setPage(1);
+  };
 
   const stats = useMemo(() => {
     const totalCount = orders.length;
-    const completed = orders.filter((o) => normStatus(o.status) === 'completed');
-    const deliveryCount = orders.filter((o) => String(o.order_type || '').toLowerCase() === 'delivery').length;
-    const completionPct = totalCount > 0 ? (completed.length / totalCount) * 100 : 0;
+    const completed = orders.filter(
+      (o) => normStatus(o.status) === "completed",
+    );
+    const deliveryCount = orders.filter(
+      (o) => String(o.order_type || "").toLowerCase() === "delivery",
+    ).length;
+    const completionPct =
+      totalCount > 0 ? (completed.length / totalCount) * 100 : 0;
     const deliveryPct = totalCount > 0 ? (deliveryCount / totalCount) * 100 : 0;
 
     return {
@@ -773,8 +1015,10 @@ export default function SalesHistoryPage() {
       counts: {
         all: totalCount,
         completed: completed.length,
-        pending: orders.filter((o) => normStatus(o.status) === 'pending').length,
-        cancelled: orders.filter((o) => normStatus(o.status) === 'cancelled').length,
+        pending: orders.filter((o) => normStatus(o.status) === "pending")
+          .length,
+        cancelled: orders.filter((o) => normStatus(o.status) === "cancelled")
+          .length,
       },
     };
   }, [orders]);
@@ -782,9 +1026,9 @@ export default function SalesHistoryPage() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = orders.filter((o) => {
-      const matchStatus = filter === 'all' || normStatus(o.status) === filter;
-      const oType = String(o.order_type || 'dine_in').toLowerCase();
-      const matchType = typeFilter === 'all' || oType === typeFilter;
+      const matchStatus = filter === "all" || normStatus(o.status) === filter;
+      const oType = String(o.order_type || "dine_in").toLowerCase();
+      const matchType = typeFilter === "all" || oType === typeFilter;
       const matchQuery =
         !q ||
         [
@@ -797,59 +1041,98 @@ export default function SalesHistoryPage() {
           o.status,
           o.subtotal,
           o.total_amount,
-        ].some((val) => String(val ?? '').toLowerCase().includes(q));
+        ].some((val) =>
+          String(val ?? "")
+            .toLowerCase()
+            .includes(q),
+        );
       return matchStatus && matchType && matchQuery;
     });
-    const by = {
-      newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
-      oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
-      total: (a, b) => num(b.total_amount) - num(a.total_amount),
-    }[sort];
-    return [...list].sort(by);
-  }, [orders, filter, typeFilter, query, sort]);
+
+    const getVal = (o, key) => {
+      switch (key) {
+        case "order_number":
+          return String(o.order_number || "").toLowerCase();
+        case "customer":
+          return String(o.customer?.name || "").toLowerCase();
+        case "order_type":
+          return String(o.order_type || "").toLowerCase();
+        case "subtotal":
+          return num(o.subtotal);
+        case "discount":
+          return num(o.discount_amount ?? o.discount);
+        case "tax":
+          return num(o.tax_amount ?? o.tax);
+        case "total":
+          return num(o.total_amount);
+        case "status":
+          return normStatus(o.status);
+        case "created_at":
+          return new Date(o.created_at || 0).getTime() || 0;
+        default:
+          return 0;
+      }
+    };
+
+    const mul = sortDir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const va = getVal(a, sortBy);
+      const vb = getVal(b, sortBy);
+      if (typeof va === "number" && typeof vb === "number")
+        return (va - vb) * mul;
+      return String(va).localeCompare(String(vb)) * mul;
+    });
+  }, [orders, filter, typeFilter, query, sortBy, sortDir]);
 
   const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const start = (current - 1) * PAGE_SIZE;
   const rows = visible.slice(start, start + PAGE_SIZE);
-  const reset = (fn) => (v) => { fn(v); setPage(1); };
+  const reset = (fn) => (v) => {
+    fn(v);
+    setPage(1);
+  };
 
   const exportCsv = () => {
     const lines = [
       [
-        'ID',
-        'Order Number',
-        'Customer ID',
-        'Customer Name',
-        'Order Type',
-        'Subtotal ($)',
-        'Discount Amount ($)',
-        'Tax Amount ($)',
-        'Total Amount ($)',
-        'Status',
-        'Created At',
-        'Updated At',
+        "ID",
+        "Order Number",
+        "Customer ID",
+        "Customer Name",
+        "Order Type",
+        "Subtotal ($)",
+        "Discount Amount ($)",
+        "Tax Amount ($)",
+        "Total Amount ($)",
+        "Status",
+        "Created At",
+        "Updated At",
       ],
       ...visible.map((o) => [
         o.id,
         o.order_number,
-        o.customer_id ?? '',
-        o.customer?.name || (o.customer_id ? `Customer #${o.customer_id}` : 'Walk-In'),
-        o.order_type || '',
+        o.customer_id ?? "",
+        o.customer?.name ||
+          (o.customer_id ? `Customer #${o.customer_id}` : "Walk-In"),
+        o.order_type || "",
         num(o.subtotal),
         num(o.discount_amount ?? o.discount),
         num(o.tax_amount ?? o.tax),
         num(o.total_amount),
         o.status,
-        o.created_at || '',
-        o.updated_at || '',
+        o.created_at || "",
+        o.updated_at || "",
       ]),
     ];
-    const csv = '\uFEFF' + lines.map((r) => r.map(csvCell).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
+    const csv =
+      "\uFEFF" + lines.map((r) => r.map(csvCell).join(",")).join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+    );
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'sales-history.csv';
+    a.download = `sales-history-${year}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -857,8 +1140,8 @@ export default function SalesHistoryPage() {
   const openInvoice = async (orderRow, print) => {
     const orderId = orderRow.id;
     try {
-      setBusyKey(`${orderId}:${print ? 'print' : 'view'}`);
-      setErrorMsg('');
+      setBusyKey(`${orderId}:${print ? "print" : "view"}`);
+      setErrorMsg("");
       const res = await getInvoiceDetails(orderId);
       if (res && res.success) {
         setInvoice({ ...orderRow, ...res.data });
@@ -868,7 +1151,7 @@ export default function SalesHistoryPage() {
         setAutoPrint(Boolean(print));
       }
     } catch (error) {
-      console.error('Error fetching invoice details, showing row data:', error);
+      console.error("Error fetching invoice details, showing row data:", error);
       setInvoice(orderRow);
       setAutoPrint(Boolean(print));
     } finally {
@@ -883,46 +1166,106 @@ export default function SalesHistoryPage() {
 
   const choosePaper = (p) => {
     setPaper(p);
-    try { localStorage.setItem('invoice_paper', p); } catch { /* ignore */ }
+    try {
+      localStorage.setItem("invoice_paper", p);
+    } catch {
+      /* ignore */
+    }
   };
 
   useEffect(() => {
     if (!invoice) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') closeInvoice(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (e) => {
+      if (e.key === "Escape") closeInvoice();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [invoice]);
 
   useEffect(() => {
     if (!invoice || !autoPrint) return undefined;
     const t = setTimeout(async () => {
-      try { if (document.fonts?.ready) await document.fonts.ready; } catch { /* ignore */ }
+      try {
+        if (document.fonts?.ready) await document.fonts.ready;
+      } catch {
+        /* ignore */
+      }
       setAutoPrint(false);
       window.print();
     }, 450);
     return () => clearTimeout(t);
   }, [invoice, autoPrint]);
 
+  const renderSortHead = (key, label, right = false) => {
+    const active = sortBy === key;
+    return (
+      <button
+        type="button"
+        className={`sh-sort-btn${active ? " active" : ""}${right ? " r" : ""}`}
+        onClick={() => handleSort(key)}
+      >
+        <span>{label}</span>
+        <SortIcon active={active} dir={sortDir} />
+      </button>
+    );
+  };
+
   const invoiceModal = invoice && (
     <div className="sh-portal">
       <style>{invCss}</style>
-      <style>{`@media print { @page { size: ${paper === 'a5' ? 'A5' : '80mm auto'}; margin: ${paper === 'a5' ? '8mm' : '0'}; } }`}</style>
+      <style>{`@media print { @page { size: ${paper === "a5" ? "A5" : "80mm auto"}; margin: ${paper === "a5" ? "8mm" : "0"}; } }`}</style>
       <div className="sh-ovl" onClick={closeInvoice}>
-        <div className={`sh-modal ${paper}`} role="dialog" aria-modal="true" aria-label={tsh.receiptTitle} onClick={(e) => e.stopPropagation()}>
+        <div
+          className={`sh-modal ${paper}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={tsh.receiptTitle}
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="sh-bar sh-noprint">
-            <b>{tsh.receiptTitle} · #{invoice.order_number}</b>
+            <b>
+              {tsh.receiptTitle} · #{invoice.order_number}
+            </b>
             <div className="sh-paper" role="group" aria-label="Paper size">
-              <button type="button" className={paper === 'thermal' ? 'on' : ''} aria-pressed={paper === 'thermal'} onClick={() => choosePaper('thermal')}>80mm</button>
-              <button type="button" className={paper === 'a5' ? 'on' : ''} aria-pressed={paper === 'a5'} onClick={() => choosePaper('a5')}>A5</button>
+              <button
+                type="button"
+                className={paper === "thermal" ? "on" : ""}
+                aria-pressed={paper === "thermal"}
+                onClick={() => choosePaper("thermal")}
+              >
+                80mm
+              </button>
+              <button
+                type="button"
+                className={paper === "a5" ? "on" : ""}
+                aria-pressed={paper === "a5"}
+                onClick={() => choosePaper("a5")}
+              >
+                A5
+              </button>
             </div>
-            <button className="sh-xbtn" onClick={closeInvoice} aria-label={tsh.closeBtn}><X size={18} /></button>
+            <button
+              className="sh-xbtn"
+              onClick={closeInvoice}
+              aria-label={tsh.closeBtn}
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          <div className="sh-stage"><div className="rc-wrap"><ReceiptView inv={invoice} paper={paper} tsh={tsh} lang={lang} /></div></div>
+          <div className="sh-stage">
+            <div className="rc-wrap">
+              <ReceiptView inv={invoice} paper={paper} tsh={tsh} lang={lang} />
+            </div>
+          </div>
 
           <div className="sh-foot2 sh-noprint">
-            <button className="shp-btn" onClick={closeInvoice}>{tsh.closeBtn}</button>
-            <button className="shp-btn primary" onClick={() => window.print()}><Printer size={16} /> {tsh.printBtn}</button>
+            <button className="shp-btn" onClick={closeInvoice}>
+              {tsh.closeBtn}
+            </button>
+            <button className="shp-btn primary" onClick={() => window.print()}>
+              <Printer size={16} /> {tsh.printBtn}
+            </button>
           </div>
         </div>
       </div>
@@ -938,19 +1281,53 @@ export default function SalesHistoryPage() {
           <div>
             <h2>
               {tsh.heading}
-              {lang === 'km' && <small>Sales History</small>}
+              {lang === "km" && <small>Sales History</small>}
             </h2>
             <p>{tsh.subHeading}</p>
           </div>
           <div className="sh-actions">
-            <button className="sh-btn" onClick={exportCsv} disabled={visible.length === 0}><Download size={15} /> {tsh.exportCsv}</button>
-            <button className="sh-btn primary" onClick={fetchOrders} disabled={loading}><RefreshCw size={15} className={loading ? 'sh-spin' : ''} /> {tsh.refresh}</button>
+            <select
+              className="sh-select"
+              value={year}
+              onChange={(e) =>
+                setYear(
+                  e.target.value === "all" ? "all" : Number(e.target.value),
+                )
+              }
+              aria-label="Filter by year"
+            >
+              <option value="all">{isKm ? "គ្រប់ឆ្នាំ" : "All Years"}</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <button
+              className="sh-btn"
+              onClick={exportCsv}
+              disabled={visible.length === 0}
+            >
+              <Download size={15} /> {tsh.exportCsv}
+            </button>
+            <button
+              className="sh-btn primary"
+              onClick={fetchOrders}
+              disabled={loading}
+            >
+              <RefreshCw size={15} className={loading ? "sh-spin" : ""} />{" "}
+              {tsh.refresh}
+            </button>
           </div>
         </div>
 
-        {errorMsg && <div className="sh-err" role="alert"><span>{errorMsg}</span><button onClick={fetchOrders}>{tsh.tryAgain}</button></div>}
+        {errorMsg && (
+          <div className="sh-err" role="alert">
+            <span>{errorMsg}</span>
+            <button onClick={fetchOrders}>{tsh.tryAgain}</button>
+          </div>
+        )}
 
-        {/* ✅ COMPACT & CLEAN TOP CARDS WITH DUAL-RING PROGRESS */}
         <div className="sh-tiles">
           <Tile
             label={tsh.statTotalInvoices}
@@ -959,23 +1336,26 @@ export default function SalesHistoryPage() {
             tone="t-dark"
             hero
             delay={0}
-            subText={isKm ? 'វិក្កយបត្រសរុប' : 'Invoices'}
+            subText={isKm ? "វិក្កយបត្រសរុប" : "Invoices"}
           />
 
           <CircularGaugeTile
-            label={tsh.statCompleted || (isKm ? 'បានបញ្ចប់ (Completed)' : 'Completed')}
+            label={
+              tsh.statCompleted ||
+              (isKm ? "បានបញ្ចប់ (Completed)" : "Completed")
+            }
             percent={stats.completionPct}
             countText={`${stats.completed} / ${stats.count}`}
-            subText={isKm ? 'ជោគជ័យ' : 'Orders'}
+            subText={isKm ? "ជោគជ័យ" : "Orders"}
             color="teal"
             delay={60}
           />
 
           <CircularGaugeTile
-            label={isKm ? 'ការកម្មង់ដឹកជញ្ជូន' : 'Delivery Share'}
+            label={isKm ? "ការកម្មង់ដឹកជញ្ជូន" : "Delivery Share"}
             percent={stats.deliveryPct}
             countText={`${stats.deliveryCount} / ${stats.count}`}
-            subText={isKm ? 'ដឹកជញ្ជូន' : 'Deliveries'}
+            subText={isKm ? "ដឹកជញ្ជូន" : "Deliveries"}
             color="amber"
             delay={110}
           />
@@ -988,7 +1368,7 @@ export default function SalesHistoryPage() {
             icon={DollarSign}
             tone="t-blue"
             delay={160}
-            subText={`≈ ${(Math.round((stats.revenue * EXCHANGE_RATE) / 100) * 100).toLocaleString('en-US')} ៛`}
+            subText={`≈ ${(Math.round((stats.revenue * EXCHANGE_RATE) / 100) * 100).toLocaleString("en-US")} ៛`}
           />
         </div>
 
@@ -997,24 +1377,73 @@ export default function SalesHistoryPage() {
             <div className="sh-left">
               <div className="sh-search">
                 <Search size={15} />
-                <input value={query} onChange={(e) => reset(setQuery)(e.target.value)} placeholder={tsh.searchPlaceholder} aria-label={tsh.searchPlaceholder} />
-                {query && <button className="sh-x" onClick={() => reset(setQuery)('')} aria-label={tsh.clearSearch}><X size={14} /></button>}
+                <input
+                  value={query}
+                  onChange={(e) => reset(setQuery)(e.target.value)}
+                  placeholder={tsh.searchPlaceholder}
+                  aria-label={tsh.searchPlaceholder}
+                />
+                {query && (
+                  <button
+                    className="sh-x"
+                    onClick={() => reset(setQuery)("")}
+                    aria-label={tsh.clearSearch}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
               </div>
-              <div className="sh-seg" role="group" aria-label="Filter by status">
-                {FILTER_KEYS.map((f) => <button key={f.key} className={`sh-sb${filter === f.key ? ' on' : ''}`} aria-pressed={filter === f.key} onClick={() => reset(setFilter)(f.key)}>{f.label} <span style={{ opacity: .6 }}>{stats.counts[f.key]}</span></button>)}
+              <div
+                className="sh-seg"
+                role="group"
+                aria-label="Filter by status"
+              >
+                {FILTER_KEYS.map((f) => (
+                  <button
+                    key={f.key}
+                    className={`sh-sb${filter === f.key ? " on" : ""}`}
+                    aria-pressed={filter === f.key}
+                    onClick={() => reset(setFilter)(f.key)}
+                  >
+                    {f.label}{" "}
+                    <span style={{ opacity: 0.6 }}>{stats.counts[f.key]}</span>
+                  </button>
+                ))}
               </div>
             </div>
             <div className="sh-right">
-              <select className="sh-select" value={typeFilter} onChange={(e) => reset(setTypeFilter)(e.target.value)} aria-label="Filter by order type">
-                <option value="all">{isKm ? 'គ្រប់ប្រភេទកម្មង់' : 'All Order Types'}</option>
-                <option value="dine_in">{isKm ? '🍽️ នៅហាង (Dine-In)' : '🍽️ Dine-In'}</option>
-                <option value="delivery">{isKm ? '🚚 ដឹកជញ្ជូន (Delivery)' : '🚚 Delivery'}</option>
+              <select
+                className="sh-select"
+                value={typeFilter}
+                onChange={(e) => reset(setTypeFilter)(e.target.value)}
+                aria-label="Filter by order type"
+              >
+                <option value="all">
+                  {isKm ? "គ្រប់ប្រភេទកម្មង់" : "All Order Types"}
+                </option>
+                <option value="dine_in">
+                  {isKm ? "🍽️ នៅហាង (Dine-In)" : "🍽️ Dine-In"}
+                </option>
+                <option value="delivery">
+                  {isKm ? "🚚 ដឹកជញ្ជូន (Delivery)" : "🚚 Delivery"}
+                </option>
               </select>
 
-              <select className="sh-select" value={sort} onChange={(e) => reset(setSort)(e.target.value)} aria-label="Sort">
-                <option value="newest">{tsh.sortNewest}</option>
-                <option value="oldest">{tsh.sortOldest}</option>
-                <option value="total">{tsh.sortTotal}</option>
+              <select
+                className="sh-select"
+                value={sortSelectValue}
+                onChange={(e) => handleSortSelect(e.target.value)}
+                aria-label="Sort"
+              >
+                <option value="created_at:desc">{tsh.sortNewest}</option>
+                <option value="created_at:asc">{tsh.sortOldest}</option>
+                <option value="total:desc">{tsh.sortTotal}</option>
+                <option value="total:asc">
+                  {isKm ? "សរុប៖ តិចទៅច្រើន" : "Total: low to high"}
+                </option>
+                <option value="customer:asc">
+                  {isKm ? "អតិថិជន៖ A–Z" : "Customer: A–Z"}
+                </option>
               </select>
             </div>
           </div>
@@ -1022,27 +1451,59 @@ export default function SalesHistoryPage() {
           <div className="sh-tablewrap">
             <div className="sh-gridwrap">
               <div className="sh-head">
-                <span>{tsh.colInvoice || (isKm ? 'លេខវិក្កយបត្រ & ID' : 'Order # & ID')}</span>
-                <span>{isKm ? 'អតិថិជន' : 'Customer'}</span>
-                <span>{isKm ? 'ប្រភេទកម្មង់' : 'Order Type'}</span>
-                <span style={{ textAlign: 'right' }}>{isKm ? 'សរុបរង' : 'Subtotal'}</span>
-                <span style={{ textAlign: 'right' }}>{isKm ? 'បញ្ចុះតម្លៃ' : 'Discount'}</span>
-                <span style={{ textAlign: 'right' }}>{isKm ? 'ពន្ធអាករ' : 'Tax'}</span>
-                <span style={{ textAlign: 'right' }}>{tsh.colTotal || (isKm ? 'សរុបរួម' : 'Total')}</span>
-                <span>{tsh.colStatus || (isKm ? 'ស្ថានភាព' : 'Status')}</span>
-                <span>{tsh.colDate || (isKm ? 'កាលបរិច្ឆេទ' : 'Created / Updated')}</span>
-                <span style={{ textAlign: 'right', paddingRight: 6 }}>{isKm ? 'សកម្មភាព' : 'Actions'}</span>
+                {renderSortHead(
+                  "order_number",
+                  tsh.colInvoice ||
+                    (isKm ? "លេខវិក្កយបត្រ & ID" : "Order # & ID"),
+                )}
+                {renderSortHead("customer", isKm ? "អតិថិជន" : "Customer")}
+                {renderSortHead(
+                  "order_type",
+                  isKm ? "ប្រភេទកម្មង់" : "Order Type",
+                )}
+                {renderSortHead("subtotal", isKm ? "សរុបរង" : "Subtotal", true)}
+                {renderSortHead(
+                  "discount",
+                  isKm ? "បញ្ចុះតម្លៃ" : "Discount",
+                  true,
+                )}
+                {renderSortHead("tax", isKm ? "ពន្ធអាករ" : "Tax", true)}
+                {renderSortHead(
+                  "total",
+                  tsh.colTotal || (isKm ? "សរុបរួម" : "Total"),
+                  true,
+                )}
+                {renderSortHead(
+                  "status",
+                  tsh.colStatus || (isKm ? "ស្ថានភាព" : "Status"),
+                )}
+                {renderSortHead(
+                  "created_at",
+                  tsh.colDate || (isKm ? "កាលបរិច្ឆេទ" : "Created / Updated"),
+                )}
+                <span style={{ textAlign: "right", paddingRight: 6 }}>
+                  {isKm ? "សកម្មភាព" : "Actions"}
+                </span>
               </div>
 
               {loading ? (
-                [0, 1, 2, 3, 4].map((i) => <div className="sh-skel" key={i}><i style={{ width: 36, height: 36, borderRadius: 10 }} /><i style={{ width: '30%' }} /></div>)
+                [0, 1, 2, 3, 4].map((i) => (
+                  <div className="sh-skel" key={i}>
+                    <i style={{ width: 36, height: 36, borderRadius: 10 }} />
+                    <i style={{ width: "30%" }} />
+                  </div>
+                ))
               ) : rows.length === 0 ? (
                 <div className="sh-empty">
-                  <b>{orders.length === 0 ? tsh.emptyNoData : tsh.emptyNoResult}</b>
+                  <b>
+                    {orders.length === 0 ? tsh.emptyNoData : tsh.emptyNoResult}
+                  </b>
                   {orders.length > 0 && tsh.emptyHint}
                 </div>
               ) : (
-                <div key={`${filter}-${typeFilter}-${sort}-${current}`}>
+                <div
+                  key={`${filter}-${typeFilter}-${sortBy}-${sortDir}-${current}`}
+                >
                   {rows.map((o, i) => {
                     const created = parts(o.created_at);
                     const updated = parts(o.updated_at);
@@ -1051,36 +1512,59 @@ export default function SalesHistoryPage() {
                     const discount = num(o.discount_amount ?? o.discount);
                     const tax = num(o.tax_amount ?? o.tax);
                     const total = num(o.total_amount);
-                    const extraFee = Math.max(Number((total - (subtotal - discount + tax)).toFixed(2)), 0);
+                    const extraFee = Math.max(
+                      Number((total - (subtotal - discount + tax)).toFixed(2)),
+                      0,
+                    );
                     const typeInfo = orderTypeMeta(o.order_type, lang);
                     const TypeIcon = typeInfo.Icon;
-                    const custName = o.customer?.name || (o.customer_id ? (isKm ? `អតិថិជន #${o.customer_id}` : `Customer #${o.customer_id}`) : (isKm ? 'អតិថិជនទូទៅ' : 'Walk-In'));
+                    const custName =
+                      o.customer?.name ||
+                      (o.customer_id
+                        ? isKm
+                          ? `អតិថិជន #${o.customer_id}`
+                          : `Customer #${o.customer_id}`
+                        : isKm
+                          ? "អតិថិជនទូទៅ"
+                          : "Walk-In");
 
                     return (
-                      <div className="sh-row" key={o.id ?? i} style={{ '--i': i }}>
-                        {/* 1. Order Number + id */}
-                        <div className="sh-who" onClick={() => openInvoice(o, false)}>
-                          <span className="sh-ico"><Receipt size={16} /></span>
+                      <div
+                        className="sh-row"
+                        key={o.id ?? i}
+                        style={{ "--i": i }}
+                      >
+                        <div
+                          className="sh-who"
+                          onClick={() => openInvoice(o, false)}
+                        >
+                          <span className="sh-ico">
+                            <Receipt size={16} />
+                          </span>
                           <div style={{ minWidth: 0 }}>
                             <b title={o.order_number}>{o.order_number}</b>
                             <span className="sh-sub">ID: #{o.id}</span>
                           </div>
                         </div>
 
-                        {/* 2. Customer Only */}
                         <div className="sh-cust-box">
                           <span className="sh-cust-ava">
-                            {o.customer?.name ? o.customer.name.trim().charAt(0).toUpperCase() : <User size={13} />}
+                            {o.customer?.name ? (
+                              o.customer.name.trim().charAt(0).toUpperCase()
+                            ) : (
+                              <User size={13} />
+                            )}
                           </span>
                           <div className="sh-cust-meta">
                             <b title={custName}>{custName}</b>
                             <small>
-                              {o.customer?.phone ? `📞 ${o.customer.phone}` : `ID: #${o.customer_id ?? '-'}`}
+                              {o.customer?.phone
+                                ? `📞 ${o.customer.phone}`
+                                : `ID: #${o.customer_id ?? "-"}`}
                             </small>
                           </div>
                         </div>
 
-                        {/* 3. order_type */}
                         <div>
                           <span className={`sh-type-badge ${typeInfo.key}`}>
                             <TypeIcon size={12} />
@@ -1088,20 +1572,16 @@ export default function SalesHistoryPage() {
                           </span>
                         </div>
 
-                        {/* 4. subtotal */}
                         <div className="sh-num-col">{money(subtotal)}</div>
 
-                        {/* 5. discount_amount */}
                         <div className="sh-num-col disc">
                           {discount > 0 ? `-${money(discount)}` : money(0)}
                         </div>
 
-                        {/* 6. tax_amount */}
                         <div className="sh-num-col tax">
                           {tax > 0 ? `+${money(tax)}` : money(0)}
                         </div>
 
-                        {/* 7. total_amount (+ extra delivery fee if any) */}
                         <div className="sh-amt">
                           {money(total)}
                           {extraFee > 0 && (
@@ -1111,13 +1591,13 @@ export default function SalesHistoryPage() {
                           )}
                         </div>
 
-                        {/* 8. status + Mini Progress Ring */}
                         <div className="sh-status-cell">
                           <MiniStatusRing status={o.status} />
-                          <span className={`sh-badge ${st}`}>{statusLabel(o.status)}</span>
+                          <span className={`sh-badge ${st}`}>
+                            {statusLabel(o.status)}
+                          </span>
                         </div>
 
-                        {/* 9. created_at & updated_at */}
                         <div className="sh-date">
                           <div title={`Created: ${o.created_at}`}>
                             🕒 {created.date} {created.time}
@@ -1129,13 +1609,32 @@ export default function SalesHistoryPage() {
                           )}
                         </div>
 
-                        {/* 10. Well-spaced View & Print Actions */}
                         <div className="sh-acts">
-                          <button className="sh-ib v" title={tsh.viewTitle} aria-label={tsh.viewTitle} disabled={busyKey !== null} onClick={() => openInvoice(o, false)}>
-                            {busyKey === `${o.id}:view` ? <Loader2 size={15} className="sh-spin" /> : <Eye size={15} />}
+                          <button
+                            className="sh-ib v"
+                            title={tsh.viewTitle}
+                            aria-label={tsh.viewTitle}
+                            disabled={busyKey !== null}
+                            onClick={() => openInvoice(o, false)}
+                          >
+                            {busyKey === `${o.id}:view` ? (
+                              <Loader2 size={15} className="sh-spin" />
+                            ) : (
+                              <Eye size={15} />
+                            )}
                           </button>
-                          <button className="sh-ib p" title={tsh.printTitle} aria-label={tsh.printTitle} disabled={busyKey !== null} onClick={() => openInvoice(o, true)}>
-                            {busyKey === `${o.id}:print` ? <Loader2 size={15} className="sh-spin" /> : <Printer size={15} />}
+                          <button
+                            className="sh-ib p"
+                            title={tsh.printTitle}
+                            aria-label={tsh.printTitle}
+                            disabled={busyKey !== null}
+                            onClick={() => openInvoice(o, true)}
+                          >
+                            {busyKey === `${o.id}:print` ? (
+                              <Loader2 size={15} className="sh-spin" />
+                            ) : (
+                              <Printer size={15} />
+                            )}
                           </button>
                         </div>
                       </div>
@@ -1148,11 +1647,33 @@ export default function SalesHistoryPage() {
 
           {!loading && visible.length > 0 && (
             <div className="sh-foot">
-              <span>{tsh.showing} <b>{start + 1}–{Math.min(start + PAGE_SIZE, visible.length)}</b> {tsh.of} <b>{visible.length}</b></span>
+              <span>
+                {tsh.showing}{" "}
+                <b>
+                  {start + 1}–{Math.min(start + PAGE_SIZE, visible.length)}
+                </b>{" "}
+                {tsh.of} <b>{visible.length}</b>
+              </span>
               <div className="sh-pager">
-                <button className="sh-pg" onClick={() => setPage(current - 1)} disabled={current === 1} aria-label="Previous page"><ChevronLeft size={15} /></button>
-                <span>{current} / {pages}</span>
-                <button className="sh-pg" onClick={() => setPage(current + 1)} disabled={current === pages} aria-label="Next page"><ChevronRight size={15} /></button>
+                <button
+                  className="sh-pg"
+                  onClick={() => setPage(current - 1)}
+                  disabled={current === 1}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <span>
+                  {current} / {pages}
+                </span>
+                <button
+                  className="sh-pg"
+                  onClick={() => setPage(current + 1)}
+                  disabled={current === pages}
+                  aria-label="Next page"
+                >
+                  <ChevronRight size={15} />
+                </button>
               </div>
             </div>
           )}

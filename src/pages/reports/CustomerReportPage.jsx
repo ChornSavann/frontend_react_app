@@ -67,6 +67,7 @@ const css = `
 
 /* Header */
 .cr-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.cr-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cr-titlewrap { display: flex; align-items: center; gap: 13px; }
 .cr-titleico {
   width: 48px; height: 48px; border-radius: 15px; flex-shrink: 0;
@@ -77,6 +78,14 @@ const css = `
 .cr .cr-title { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .cr .cr-title small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 8px; }
 .cr .cr-sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+
+.cr-year-select {
+  height: 40px; padding: 0 13px; border-radius: 12px;
+  border: 1.35px solid var(--line-2); background: var(--surface); color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; outline: none;
+  box-shadow: var(--shadow); transition: border-color .18s, color .18s;
+}
+.cr-year-select:hover, .cr-year-select:focus-visible { border-color: var(--teal); color: var(--teal-d); }
 
 .cr-btn {
   all: unset; box-sizing: border-box; cursor: pointer;
@@ -295,7 +304,11 @@ function makeTopRoundedBarPath(x, y, width, height, radius) {
   ].join(" ");
 }
 
-function TopCustomersBarChart({ customers = [], metric = "spent", onSelectCustomer }) {
+function TopCustomersBarChart({
+  customers = [],
+  metric = "spent",
+  onSelectCustomer,
+}) {
   const [hoverIdx, setHoverIdx] = useState(null);
 
   const topItems = useMemo(() => {
@@ -307,7 +320,9 @@ function TopCustomersBarChart({ customers = [], metric = "spent", onSelectCustom
         spent: Number(c.total_spent || 0),
         orders: Number(c.orders_count ?? c.orders?.length ?? 0),
       }))
-      .sort((a, b) => (metric === "orders" ? b.orders - a.orders : b.spent - a.spent))
+      .sort((a, b) =>
+        metric === "orders" ? b.orders - a.orders : b.spent - a.spent,
+      )
       .slice(0, 5);
   }, [customers, metric]);
 
@@ -321,7 +336,10 @@ function TopCustomersBarChart({ customers = [], metric = "spent", onSelectCustom
   const baseY = T + plotH;
 
   const isOrders = metric === "orders";
-  const maxVal = Math.max(0, ...topItems.map((d) => (isOrders ? d.orders : d.spent)));
+  const maxVal = Math.max(
+    0,
+    ...topItems.map((d) => (isOrders ? d.orders : d.spent)),
+  );
   const yMax = niceMax(maxVal, isOrders);
   const ticks = [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax];
   const yOf = (v) => T + plotH * (1 - v / (yMax || 1));
@@ -372,8 +390,11 @@ function TopCustomersBarChart({ customers = [], metric = "spent", onSelectCustom
         const bx = L + slot * i + (slot - barW) / 2;
         const by = baseY - bh;
         const active = hoverIdx === i;
-        const shortLabel = item.name.length > 11 ? `${item.name.slice(0, 10)}…` : item.name;
-        const valLabel = isOrders ? `${val.toLocaleString("en-US")}` : `$${money(val)}`;
+        const shortLabel =
+          item.name.length > 11 ? `${item.name.slice(0, 10)}…` : item.name;
+        const valLabel = isOrders
+          ? `${val.toLocaleString("en-US")}`
+          : `$${money(val)}`;
 
         return (
           <g
@@ -403,7 +424,9 @@ function TopCustomersBarChart({ customers = [], metric = "spent", onSelectCustom
                 className="cr-bar-rect"
                 style={{
                   animationDelay: `${i * 55}ms`,
-                  filter: active ? "brightness(1.08) drop-shadow(0 6px 12px rgba(20,108,97,.26))" : "none",
+                  filter: active
+                    ? "brightness(1.08) drop-shadow(0 6px 12px rgba(20,108,97,.26))"
+                    : "none",
                 }}
               />
             ) : (
@@ -430,7 +453,10 @@ function TopCustomersBarChart({ customers = [], metric = "spent", onSelectCustom
               y={H - 8}
               textAnchor="middle"
               className="cr-axis"
-              style={{ fontWeight: active ? 800 : 500, fill: active ? "var(--ink)" : "var(--axis)" }}
+              style={{
+                fontWeight: active ? 800 : 500,
+                fill: active ? "var(--ink)" : "var(--axis)",
+              }}
             >
               {shortLabel}
             </text>
@@ -446,10 +472,34 @@ function CustomerTierDonut({ customers = [], isKm }) {
 
   const segments = useMemo(() => {
     const groups = {
-      vip: { label: isKm ? "VIP (≥ $500)" : "VIP (≥ $500)", short: "VIP", value: 0, spent: 0, color: DONUT_COLORS[0] },
-      gold: { label: isKm ? "Gold ($200–$499)" : "Gold ($200–$499)", short: "Gold", value: 0, spent: 0, color: DONUT_COLORS[1] },
-      silver: { label: isKm ? "Silver ($50–$199)" : "Silver ($50–$199)", short: "Silver", value: 0, spent: 0, color: DONUT_COLORS[2] },
-      standard: { label: isKm ? "Standard (< $50)" : "Standard (< $50)", short: "Standard", value: 0, spent: 0, color: DONUT_COLORS[3] },
+      vip: {
+        label: isKm ? "VIP (≥ $500)" : "VIP (≥ $500)",
+        short: "VIP",
+        value: 0,
+        spent: 0,
+        color: DONUT_COLORS[0],
+      },
+      gold: {
+        label: isKm ? "Gold ($200–$499)" : "Gold ($200–$499)",
+        short: "Gold",
+        value: 0,
+        spent: 0,
+        color: DONUT_COLORS[1],
+      },
+      silver: {
+        label: isKm ? "Silver ($50–$199)" : "Silver ($50–$199)",
+        short: "Silver",
+        value: 0,
+        spent: 0,
+        color: DONUT_COLORS[2],
+      },
+      standard: {
+        label: isKm ? "Standard (< $50)" : "Standard (< $50)",
+        short: "Standard",
+        value: 0,
+        spent: 0,
+        color: DONUT_COLORS[3],
+      },
     };
 
     customers.forEach((c) => {
@@ -509,7 +559,14 @@ function CustomerTierDonut({ customers = [], isKm }) {
     const midDeg = startDeg + spanDeg / 2;
     const labelPos = polarToCartesian(midDeg, midR);
     curAngle = endDeg;
-    return { ...seg, idx, pct, spanDeg, path: createSlicePath(startDeg, endDeg), labelPos };
+    return {
+      ...seg,
+      idx,
+      pct,
+      spanDeg,
+      path: createSlicePath(startDeg, endDeg),
+      labelPos,
+    };
   });
 
   const act = active !== null ? slices[active] : null;
@@ -562,7 +619,9 @@ function CustomerTierDonut({ customers = [], isKm }) {
 
       <ul className="cr-dleg">
         {segments.length === 0 ? (
-          <li style={{ color: "var(--muted)" }}>{isKm ? "គ្មានទិន្នន័យ" : "No data"}</li>
+          <li style={{ color: "var(--muted)" }}>
+            {isKm ? "គ្មានទិន្នន័យ" : "No data"}
+          </li>
         ) : (
           slices.map((s) => {
             const isOn = active === s.idx;
@@ -575,7 +634,13 @@ function CustomerTierDonut({ customers = [], isKm }) {
                 onMouseLeave={() => setActive(null)}
               >
                 <i style={{ background: s.color }} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   {s.label}
                 </span>
                 <b>{s.value}</b>
@@ -594,6 +659,10 @@ export default function CustomerReportPage() {
   const tcr = t.customerReports || {};
   const isKm = lang === "km" || lang === "kh";
 
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [availableYears, setAvailableYears] = useState([currentYear]);
+
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -605,24 +674,35 @@ export default function CustomerReportPage() {
   const [printPending, setPrintPending] = useState(false);
 
   useEffect(() => {
-    fetchCustomers();
+    fetchCustomers(selectedYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [selectedYear]);
 
   useEffect(() => {
     setPage(1);
-  }, [search]);
+  }, [search, selectedYear]);
 
-  const fetchCustomers = async () => {
+  const fetchCustomers = async (targetYear = selectedYear) => {
     try {
       setLoading(true);
       setErrorMsg("");
-      const res = await CustomerReports();
-      const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      const res = await CustomerReports({ year: targetYear });
+      const list = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res)
+          ? res
+          : [];
+      if (
+        Array.isArray(res?.available_years) &&
+        res.available_years.length > 0
+      ) {
+        setAvailableYears(res.available_years);
+      }
       setCustomers(list);
     } catch (err) {
       console.error("Error fetching customer reports:", err);
-      const msg = err?.message || tcr.fetchError || "Failed to load customer reports";
+      const msg =
+        err?.message || tcr.fetchError || "Failed to load customer reports";
       setErrorMsg(msg);
       toastr.error(tcr.toastErrorTitle || "Error", msg);
     } finally {
@@ -658,21 +738,49 @@ export default function CustomerReportPage() {
 
   const stats = useMemo(() => {
     const totalCustomers = customers.length;
-    const grandTotalSpent = customers.reduce((sum, c) => sum + Number(c.total_spent || 0), 0);
-    const maxSpent = customers.reduce((m, c) => Math.max(m, Number(c.total_spent || 0)), 0);
+    const grandTotalSpent = customers.reduce(
+      (sum, c) => sum + Number(c.total_spent || 0),
+      0,
+    );
+    const maxSpent = customers.reduce(
+      (m, c) => Math.max(m, Number(c.total_spent || 0)),
+      0,
+    );
     const average = totalCustomers ? grandTotalSpent / totalCustomers : 0;
     return { totalCustomers, grandTotalSpent, maxSpent, average };
   }, [customers]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / PAGE_SIZE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredCustomers.length / PAGE_SIZE),
+  );
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
   const pageItems = filteredCustomers.slice(start, start + PAGE_SIZE);
 
   const statCards = [
-    { label: tcr.statTotalCustomers || "Total Customers", value: stats.totalCustomers, unit: tcr.personSuffix || "", icon: Users, tone: "t1", hero: false },
-    { label: tcr.statTotalRevenue || "Total Revenue", value: `$${money(stats.grandTotalSpent)}`, icon: DollarSign, tone: "t2", hero: true },
-    { label: tcr.statAverage || "Average Spend", value: `$${money(stats.average)}`, icon: TrendingUp, tone: "t3", hero: false },
+    {
+      label: tcr.statTotalCustomers || "Total Customers",
+      value: stats.totalCustomers,
+      unit: tcr.personSuffix || "",
+      icon: Users,
+      tone: "t1",
+      hero: false,
+    },
+    {
+      label: tcr.statTotalRevenue || "Total Revenue",
+      value: `$${money(stats.grandTotalSpent)}`,
+      icon: DollarSign,
+      tone: "t2",
+      hero: true,
+    },
+    {
+      label: tcr.statAverage || "Average Spend",
+      value: `$${money(stats.average)}`,
+      icon: TrendingUp,
+      tone: "t3",
+      hero: false,
+    },
   ];
 
   const hasSearch = search.trim() !== "";
@@ -693,21 +801,46 @@ export default function CustomerReportPage() {
                   {tcr.heading || "Customer Reports"}
                   {isKm && <small>Customer Reports</small>}
                 </h2>
-                <p className="cr-sub">{tcr.subHeading || "Overview of customer orders and spending"}</p>
+                <p className="cr-sub">
+                  {tcr.subHeading || "Overview of customer orders and spending"}
+                </p>
               </div>
             </div>
 
-            <button className="cr-btn ghost" onClick={fetchCustomers} disabled={loading}>
-              <RefreshCw size={15} className={loading ? "cr-spin" : ""} />
-              <span>{tcr.refresh || "Refresh"}</span>
-            </button>
+            <div className="cr-head-actions">
+              <select
+                className="cr-year-select"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                aria-label={isKm ? "ជ្រើសរើសឆ្នាំ" : "Select year"}
+              >
+                {availableYears.map((y) => (
+                  <option key={y} value={y}>
+                    {isKm ? `ឆ្នាំ ${y}` : y}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                className="cr-btn ghost"
+                onClick={() => fetchCustomers(selectedYear)}
+                disabled={loading}
+              >
+                <RefreshCw size={15} className={loading ? "cr-spin" : ""} />
+                <span>{tcr.refresh || "Refresh"}</span>
+              </button>
+            </div>
           </div>
 
           <div className="cr-stats">
             {statCards.map((c, i) => {
               const Icon = c.icon;
               return (
-                <div className={`cr-stat cr-in${c.hero ? " hero" : ""}`} style={{ "--d": i + 1 }} key={c.label}>
+                <div
+                  className={`cr-stat cr-in${c.hero ? " hero" : ""}`}
+                  style={{ "--d": i + 1 }}
+                  key={c.label}
+                >
                   <div className={`cr-statico ${c.tone}`}>
                     <Icon size={22} strokeWidth={1.9} />
                   </div>
@@ -726,7 +859,10 @@ export default function CustomerReportPage() {
           {errorMsg && (
             <div className="cr-error" role="alert">
               <span>{errorMsg}</span>
-              <button type="button" onClick={fetchCustomers}>
+              <button
+                type="button"
+                onClick={() => fetchCustomers(selectedYear)}
+              >
                 {tcr.tryAgain || "Try again"}
               </button>
             </div>
@@ -737,8 +873,12 @@ export default function CustomerReportPage() {
               <section className="cr-chart-card">
                 <div className="cr-chead">
                   <h3 className="cr-ctitle">
-                    <span><PieChart size={16} /></span>
-                    {isKm ? "អតិថិជនតាមកម្រិតចំណាយ" : "Customers by Spending Tier"}
+                    <span>
+                      <PieChart size={16} />
+                    </span>
+                    {isKm
+                      ? "អតិថិជនតាមកម្រិតចំណាយ"
+                      : "Customers by Spending Tier"}
                   </h3>
                 </div>
                 <CustomerTierDonut customers={filteredCustomers} isKm={isKm} />
@@ -747,8 +887,12 @@ export default function CustomerReportPage() {
               <section className="cr-chart-card">
                 <div className="cr-chead">
                   <h3 className="cr-ctitle">
-                    <span><BarChart3 size={16} /></span>
-                    {isKm ? "អតិថិជនចំណាយច្រើនបំផុត (Top 5)" : "Top 5 Customers"}
+                    <span>
+                      <BarChart3 size={16} />
+                    </span>
+                    {isKm
+                      ? "អតិថិជនចំណាយច្រើនបំផុត (Top 5)"
+                      : "Top 5 Customers"}
                   </h3>
                   <select
                     className="cr-select"
@@ -756,8 +900,12 @@ export default function CustomerReportPage() {
                     onChange={(e) => setChartMetric(e.target.value)}
                     aria-label="Chart metric"
                   >
-                    <option value="spent">{isKm ? "ចំណាយសរុប ($)" : "Total Spent ($)"}</option>
-                    <option value="orders">{isKm ? "ចំនួនការកម្ម៉ង់" : "Orders Count"}</option>
+                    <option value="spent">
+                      {isKm ? "ចំណាយសរុប ($)" : "Total Spent ($)"}
+                    </option>
+                    <option value="orders">
+                      {isKm ? "ចំនួនការកម្ម៉ង់" : "Orders Count"}
+                    </option>
                   </select>
                 </div>
                 <TopCustomersBarChart
@@ -781,14 +929,20 @@ export default function CustomerReportPage() {
                   aria-label={tcr.searchPlaceholder || "Search customer"}
                 />
                 {hasSearch && (
-                  <button type="button" className="cr-clear" onClick={() => setSearch("")} aria-label={tcr.clearSearch || "Clear"}>
+                  <button
+                    type="button"
+                    className="cr-clear"
+                    onClick={() => setSearch("")}
+                    aria-label={tcr.clearSearch || "Clear"}
+                  >
                     <X size={15} />
                   </button>
                 )}
               </div>
               {!loading && (
                 <div className="cr-count">
-                  {filteredCustomers.length} / {customers.length} {tcr.personSuffix || ""}
+                  {filteredCustomers.length} / {customers.length}{" "}
+                  {tcr.personSuffix || ""}
                 </div>
               )}
             </div>
@@ -798,10 +952,16 @@ export default function CustomerReportPage() {
                 {[0, 1, 2, 3, 4].map((i) => (
                   <div className="cr-skel-row" key={i}>
                     <div className="cr-skel" style={{ width: 50 }} />
-                    <div className="cr-skel" style={{ width: 35, height: 35, borderRadius: 11 }} />
+                    <div
+                      className="cr-skel"
+                      style={{ width: 35, height: 35, borderRadius: 11 }}
+                    />
                     <div className="cr-skel" style={{ width: "18%" }} />
                     <div className="cr-skel" style={{ width: "12%" }} />
-                    <div className="cr-skel" style={{ width: "12%", marginLeft: "auto" }} />
+                    <div
+                      className="cr-skel"
+                      style={{ width: "12%", marginLeft: "auto" }}
+                    />
                   </div>
                 ))}
               </div>
@@ -811,13 +971,21 @@ export default function CustomerReportPage() {
                   <Users size={30} strokeWidth={1.7} />
                 </div>
                 <h3 className="cr-emptytitle">
-                  {hasSearch ? tcr.emptySearch || "No matching customers" : tcr.emptyNoData || "No customer data"}
+                  {hasSearch
+                    ? tcr.emptySearch || "No matching customers"
+                    : tcr.emptyNoData || "No customer data"}
                 </h3>
                 <p className="cr-emptytext">
-                  {hasSearch ? tcr.emptySubSearch || "Try another keyword" : tcr.emptySubNoData || "Reports will appear once orders exist"}
+                  {hasSearch
+                    ? tcr.emptySubSearch || "Try another keyword"
+                    : tcr.emptySubNoData ||
+                      "Reports will appear once orders exist"}
                 </p>
                 {hasSearch && (
-                  <button className="cr-btn ghost" onClick={() => setSearch("")}>
+                  <button
+                    className="cr-btn ghost"
+                    onClick={() => setSearch("")}
+                  >
                     <X size={15} />
                     <span>{tcr.clearSearch || "Clear search"}</span>
                   </button>
@@ -840,36 +1008,64 @@ export default function CustomerReportPage() {
                         <th>{tcr.colId || "#ID"}</th>
                         <th>{tcr.colCustomerName || "Customer"}</th>
                         <th>{tcr.colPhone || "Phone"}</th>
-                        <th style={{ textAlign: "center" }}>{tcr.colOrdersCount || "Orders"}</th>
-                        <th style={{ textAlign: "right" }}>{tcr.colTotalSpent || "Total Spent"}</th>
-                        <th style={{ textAlign: "center" }}>{tcr.colActions || "Actions"}</th>
+                        <th style={{ textAlign: "center" }}>
+                          {tcr.colOrdersCount || "Orders"}
+                        </th>
+                        <th style={{ textAlign: "right" }}>
+                          {tcr.colTotalSpent || "Total Spent"}
+                        </th>
+                        <th style={{ textAlign: "center" }}>
+                          {tcr.colActions || "Actions"}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {pageItems.map((c, idx) => {
                         const spent = Number(c.total_spent || 0);
-                        const pct = stats.maxSpent > 0 ? Math.max(4, (spent / stats.maxSpent) * 100) : 0;
+                        const pct =
+                          stats.maxSpent > 0
+                            ? Math.max(4, (spent / stats.maxSpent) * 100)
+                            : 0;
                         return (
-                          <tr className="cr-row" style={{ "--i": idx }} key={c.id || start + idx}>
-                            <td><span className="cr-id">#{c.id}</span></td>
+                          <tr
+                            className="cr-row"
+                            style={{ "--i": idx }}
+                            key={c.id || start + idx}
+                          >
+                            <td>
+                              <span className="cr-id">#{c.id}</span>
+                            </td>
                             <td>
                               <div className="cr-cust">
-                                <span className="cr-cav">{(c.name || "?").trim().charAt(0).toUpperCase()}</span>
-                                <button type="button" className="cr-name" onClick={() => openView(c)}>
+                                <span className="cr-cav">
+                                  {(c.name || "?")
+                                    .trim()
+                                    .charAt(0)
+                                    .toUpperCase()}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="cr-name"
+                                  onClick={() => openView(c)}
+                                >
                                   {c.name}
                                 </button>
                               </div>
                             </td>
                             <td>
                               {c.phone ? (
-                                <span className="cr-phone"><Phone size={13} />{c.phone}</span>
+                                <span className="cr-phone">
+                                  <Phone size={13} />
+                                  {c.phone}
+                                </span>
                               ) : (
                                 <span className="cr-dash">-</span>
                               )}
                             </td>
                             <td style={{ textAlign: "center" }}>
                               <span className="cr-orders">
-                                {c.orders_count ?? c.orders?.length ?? 0} {tcr.ordersSuffix || ""}
+                                {c.orders_count ?? c.orders?.length ?? 0}{" "}
+                                {tcr.ordersSuffix || ""}
                               </span>
                             </td>
                             <td className="cr-spent">
@@ -909,7 +1105,11 @@ export default function CustomerReportPage() {
 
                 <div className="cr-pager">
                   <div className="cr-pinfo">
-                    {tcr.showing || "Showing"} <b>{start + 1}–{start + pageItems.length}</b> / <b>{filteredCustomers.length}</b> {tcr.personSuffix || ""}
+                    {tcr.showing || "Showing"}{" "}
+                    <b>
+                      {start + 1}–{start + pageItems.length}
+                    </b>{" "}
+                    / <b>{filteredCustomers.length}</b> {tcr.personSuffix || ""}
                   </div>
                   <div className="cr-pnav">
                     <button

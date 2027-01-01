@@ -21,8 +21,8 @@ import { useTranslation } from "../../utils/translations";
 
 /* ==========================================================================
    Calm / standard POS back-office theme with smooth motion
-   - flat surfaces, 1px borders, square bars (0px radius), gentle motion
-   - one teal accent + semantic colours (income / cogs / expense / profit)
+- flat surfaces, 1px borders, square bars (0px radius), gentle motion
+- one teal accent + semantic colours (income / cogs / expense / profit)
    ========================================================================== */
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap');
@@ -52,6 +52,7 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 }
 .fr *, .fr *::before, .fr *::after { box-sizing:border-box; }
 .fr h2, .fr h3, .fr p { margin:0; font-family:inherit; }
+.fr b { position:static; min-height:0; padding:0; margin:0; }
 
 /* ---------- header ---------- */
 .fr-top { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--line); animation:fr-fade .4s var(--ease) both; }
@@ -121,9 +122,9 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 .fr-tile.hero.loss em { background:var(--bad-bg); color:var(--bad-fg); }
 
 /* ---------- layout ---------- */
-.fr-grid-main { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:12px; margin-bottom:12px; }
-.fr-grid-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
-.fr-grid-three { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+.fr-grid-main { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:12px; margin-bottom:12px; align-items:start; }
+.fr-grid-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:12px; align-items:start; }
+.fr-grid-three { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:12px; align-items:start; }
 .fr-card {
   display:flex; flex-direction:column; min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); padding:15px 17px;
   box-shadow:var(--shadow); transition:border-color .2s;
@@ -150,7 +151,7 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 .fr-range-btn.on { background:var(--surface); color:var(--teal-d); box-shadow:0 1px 2px rgba(0,0,0,.06); }
 
 /* ---------- trend area chart + running motion ---------- */
-.fr-area-svg { display:block; width:100%; max-height:142px; overflow:visible; }
+.fr-area-svg { display:block; width:100%; height:142px; max-height:142px; overflow:visible; flex-shrink:0; }
 .fr-area-grid { stroke:var(--grid); }
 .fr-area-axis { font-size:9.5px; fill:var(--axis); font-family:inherit; font-variant-numeric:tabular-nums; }
 .fr-area-fill {
@@ -189,10 +190,12 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 .fr-area-metrics {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;
   margin-top:8px; padding-top:8px; border-top:1px solid var(--line);
+  align-items:start; flex-shrink:0;
 }
 .fr-area-stat {
   padding:5px 7px; border-radius:var(--r-sm); background:var(--surface-2); border:1px solid var(--line);
-  min-width:0; transition:transform .2s var(--ease), border-color .2s var(--ease);
+  min-width:0; height:auto; align-self:start;
+  transition:transform .2s var(--ease), border-color .2s var(--ease);
   animation:fr-stat-run .35s var(--ease) backwards;
 }
 .fr-area-stat:hover { transform:translateY(-1px); border-color:var(--line-2); }
@@ -201,8 +204,8 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 .fr-area-stat.inc b { color:var(--c-inc); }
 .fr-area-stat.cogs b { color:var(--c-cogs); }
 .fr-area-stat.exp b { color:var(--c-exp); }
-.fr-area-stat.net b.pos { color:var(--ok-fg); }
-.fr-area-stat.net b.neg { color:var(--bad-fg); }
+.fr-area-stat.net b.is-pos { color:var(--ok-fg); }
+.fr-area-stat.net b.is-neg { color:var(--bad-fg); }
 
 /* ---------- monthly chart (square bars + motion) ---------- */
 .fr-chart { display:flex; flex-direction:column; flex:1; min-height:230px; }
@@ -246,17 +249,18 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 .fr-combo-leg i { width:8px; height:8px; border-radius:0; display:inline-block; }
 
 /* ---------- gauge ---------- */
-.fr-gwrap { display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center; margin-bottom:14px; }
+.fr-gwrap { display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center; margin-bottom:14px; flex-shrink:0; }
 .fr-gauge { position:relative; width:124px; height:124px; flex-shrink:0; }
+.fr-gauge svg { display:block; width:124px; height:124px; }
 .fr-g-track { fill:none; stroke:var(--track); }
 .fr-ring { transition:stroke-dashoffset .95s var(--ease); }
 .fr-gauge-t { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .fr-gauge-t b { font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.2; }
 .fr-gauge-t span { font-size:10.5px; color:var(--muted); font-weight:500; margin-top:2px; }
-.fr-notes { list-style:none; margin:0; padding:0; display:grid; gap:10px; flex:1; min-width:140px; }
-.fr-notes li { display:flex; flex-direction:column; padding-left:10px; border-left:2.5px solid var(--line-2); }
+.fr-notes { list-style:none; margin:0; padding:0; display:grid; gap:10px; flex:1; min-width:140px; align-content:start; }
+.fr-notes li { display:flex; flex-direction:column; padding:0 0 0 10px; border-left:2.5px solid var(--line-2); height:auto; min-height:0; position:static; }
 .fr-notes b { font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; }
-.fr-notes b.pos { color:var(--ok-fg); } .fr-notes b.neg { color:var(--bad-fg); }
+.fr-notes b.is-pos { color:var(--ok-fg); } .fr-notes b.is-neg { color:var(--bad-fg); }
 .fr-notes span { font-size:11.5px; color:var(--muted); }
 
 /* square stacked bar + motion */
@@ -279,8 +283,8 @@ html.dark .fr, body.dark .fr, [data-theme="dark"] .fr, .dark .fr {
 .fr-donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 20px; pointer-events:none; }
 .fr-donut-center b { font-size:13px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
 .fr-donut-center span { font-size:10px; color:var(--muted); font-weight:500; }
-
-.fr-cat-list { display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; padding-right:3px; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent; }
+.fr-cat-list { display:flex; flex-direction:column; gap:6px; height:220px; max-height:220px; overflow-y:auto; padding-right:3px; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent; }
+// .fr-cat-list { display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; padding-right:3px; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent; }
 .fr-cat-item { display:flex; flex-direction:column; gap:4px; padding:4px 6px; border-radius:var(--r-sm); transition:background-color .15s ease; animation:fr-fade .35s var(--ease) backwards; }
 .fr-cat-item:hover { background:var(--surface-2); }
 .fr-cat-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; }
@@ -755,7 +759,7 @@ function TrendAreaCard({
         </div>
         <div className="fr-area-stat net" style={{ animationDelay: "105ms" }}>
           <small>Net</small>
-          <b className={num(actRow.net) >= 0 ? "pos" : "neg"}>
+          <b className={num(actRow.net) >= 0 ? "is-pos" : "is-neg"}>
             {num(actRow.net) >= 0 ? "+" : "-"}
             {money(actRow.net)}
           </b>
@@ -1584,14 +1588,14 @@ export default function FinancialReportPage() {
                       />
                       <ul className="fr-notes">
                         <li>
-                          <b className={grossProfit >= 0 ? "pos" : "neg"}>
+                          <b className={grossProfit >= 0 ? "is-pos" : "is-neg"}>
                             {grossProfit >= 0 ? "+" : "-"}
                             {money(grossProfit)} ({grossMargin.toFixed(1)}%)
                           </b>
                           <span>{tfr.grossProfitLabel}</span>
                         </li>
                         <li>
-                          <b className={profitable ? "pos" : "neg"}>
+                          <b className={profitable ? "is-pos" : "is-neg"}>
                             {profitable ? "+" : "-"}
                             {money(netProfit)}
                           </b>

@@ -1283,7 +1283,15 @@ export const translations = {
             emptyHint: "Try a different search, status or payment filter.",
             showing: "Showing",
             of: "of",
-
+            sortTotalLow: "Total: low to high",
+            sortSupplierAZ: "Supplier: A–Z",
+            sortSupplierZA: "Supplier: Z–A",
+            colDate: "Date",
+            colSubtotal: "Subtotal",
+            colDiscount: "Discount",
+            colTax: "Tax",
+            colPayment: "Payment",
+            colActions: "Actions",
             // Toastr
             toastErrorTitle: "Failed",
         },
@@ -1929,7 +1937,7 @@ export const translations = {
             previewTotalKhr: "Total in KHR:",
             previewStorageNote: "Settings are synced with LocalStorage for immediate use in POS.",
         },
-        // ក្នុង object en: { ... }
+
         bank: {
             pageTitle: "Bank Accounts",
             pageSubtitle: "Manage bank accounts and KHQR / transfer methods for POS checkout",
@@ -2048,6 +2056,7 @@ export const translations = {
             operationFailed: "Operation failed",
             statusChanged: "{name} set to {status}",
         },
+
         hr: {
             dashboard: {
                 title: "HR Dashboard",
@@ -3900,7 +3909,15 @@ export const translations = {
             emptyHint: "សូមសាកល្បងស្វែងរក ស្ថានភាព ឬវិធីទូទាត់ផ្សេងទៀត។",
             showing: "បង្ហាញ",
             of: "នៃ",
-
+            sortTotalLow: "សរុប៖ តិចទៅច្រើន",
+            sortSupplierAZ: "អ្នកផ្គត់ផ្គង់៖ A–Z",
+            sortSupplierZA: "អ្នកផ្គត់ផ្គង់៖ Z–A",
+            colDate: "កាលបរិច្ឆេទ",
+            colSubtotal: "តម្លៃសរុបរង",
+            colDiscount: "បញ្ចុះតម្លៃ",
+            colTax: "ពន្ធ",
+            colPayment: "ការទូទាត់",
+            colActions: "សកម្មភាព",
             // Toastr
             toastErrorTitle: "បរាជ័យ",
         },

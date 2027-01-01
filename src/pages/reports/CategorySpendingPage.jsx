@@ -89,7 +89,7 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
 }
 .csp *, .csp *::before, .csp *::after { box-sizing: border-box; }
 .csp h2, .csp h3, .csp p { margin: 0; font-family: inherit; }
-.csp button:focus-visible, .csp input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.csp button:focus-visible, .csp input:focus-visible, .csp select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 @keyframes csp-fade-up {
   from { opacity: 0; transform: translateY(10px); }
@@ -136,6 +136,23 @@ html.dark .csp, body.dark .csp, [data-theme="dark"] .csp, .dark .csp {
 .csp-title { font-size: 21px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .csp-sub { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 .csp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.csp-year-select {
+  height: 40px;
+  padding: 0 13px;
+  border-radius: var(--r-md);
+  border: 1.35px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  box-shadow: var(--shadow);
+  transition: border-color .18s var(--ease), color .18s var(--ease);
+}
+.csp-year-select:hover { border-color: var(--teal); color: var(--teal-d); }
 
 .csp-seg {
   display: inline-flex;
@@ -839,6 +856,10 @@ export default function CategorySpendingPage() {
   const tr = (km, en) => (isKm ? km : en);
   const tc = t.categorySpending || {};
 
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [availableYears, setAvailableYears] = useState([currentYear]);
+
   const [mode, setMode] = useState("daily");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [rows, setRows] = useState([]);
@@ -850,11 +871,17 @@ export default function CategorySpendingPage() {
   const [spinKey, setSpinKey] = useState(0);
   const reqId = useRef(0);
 
-  const fetchSpending = async (targetDate = date) => {
+  const fetchSpending = async (
+    targetDate = date,
+    targetYear = selectedYear,
+  ) => {
     const id = ++reqId.current;
     try {
       setLoading(true);
-      const raw = await categorySpendingReport({ date: targetDate });
+      const raw = await categorySpendingReport({
+        date: targetDate,
+        year: targetYear,
+      });
       if (id !== reqId.current) return;
 
       const payload =
@@ -872,6 +899,13 @@ export default function CategorySpendingPage() {
         (sum, item) => sum + toNum(item.overall_spent ?? item.total_spent),
         0,
       );
+
+      if (
+        Array.isArray(payload.available_years) &&
+        payload.available_years.length > 0
+      ) {
+        setAvailableYears(payload.available_years);
+      }
 
       setRows(list);
       setDailyTotal(
@@ -901,9 +935,9 @@ export default function CategorySpendingPage() {
   };
 
   useEffect(() => {
-    fetchSpending(date);
+    fetchSpending(date, selectedYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date]);
+  }, [date, selectedYear]);
 
   useEffect(() => {
     setPage(1);
@@ -990,14 +1024,14 @@ export default function CategorySpendingPage() {
   const exportCsv = () => {
     const headers = [
       tc.colIndex || "#",
-      mode === "all" ? "Scope" : "Date",
+      mode === "all" ? "Year" : "Date",
       tc.colCategory || "Category",
       tc.colQuantity || "Total Quantity",
       tc.colTotalSpent || "Total Spent",
     ];
     const body = filtered.map((r, i) => [
       i + 1,
-      mode === "all" ? "All Time" : date,
+      mode === "all" ? selectedYear : date,
       r.category_name || "",
       fmtQty(r.display_qty),
       toNum(r.display_spent).toFixed(2),
@@ -1010,7 +1044,7 @@ export default function CategorySpendingPage() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${tc.filePrefix || "category-spending"}-${mode === "all" ? "all" : date}.csv`;
+    a.download = `${tc.filePrefix || "category-spending"}-${mode === "all" ? selectedYear : date}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1047,6 +1081,19 @@ export default function CategorySpendingPage() {
           </div>
 
           <div className="csp-actions">
+            <select
+              className="csp-year-select"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              aria-label={tr("ជ្រើសរើសឆ្នាំ", "Select year")}
+            >
+              {availableYears.map((y) => (
+                <option key={y} value={y}>
+                  {isKm ? `ឆ្នាំ ${y}` : y}
+                </option>
+              ))}
+            </select>
+
             <div className="csp-seg" role="group" aria-label="View mode">
               <button
                 type="button"
@@ -1094,7 +1141,7 @@ export default function CategorySpendingPage() {
             <button
               type="button"
               className="csp-btn"
-              onClick={() => fetchSpending(date)}
+              onClick={() => fetchSpending(date, selectedYear)}
               disabled={loading}
             >
               <RefreshCw size={14} className={loading ? "csp-spin" : ""} />
@@ -1178,13 +1225,17 @@ export default function CategorySpendingPage() {
                   {tc.chartTitle || "Spending Chart by Category"}
                 </span>
                 <span className="csp-csub">
-                  {mode === "all" ? tr("ទាំងអស់", "ALL TIME") : date}
+                  {mode === "all"
+                    ? isKm
+                      ? `ឆ្នាំ ${selectedYear}`
+                      : selectedYear
+                    : date}
                 </span>
               </div>
               <SpendingBarChart
                 items={filtered}
                 unitLabel={tc.unitLabel || "units"}
-                animKey={`${spinKey}-${mode}`}
+                animKey={`${spinKey}-${mode}-${selectedYear}`}
               />
             </section>
 

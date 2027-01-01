@@ -88,12 +88,29 @@ const css = `
 
 /* ---------- header ---------- */
 .sr-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.sr-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sr-titlewrap { display: flex; align-items: center; gap: 12px; }
 .sr-titleico { width: 46px; height: 46px; border-radius: 15px; flex-shrink: 0; display: grid; place-items: center; color: #fff;
   background: linear-gradient(145deg, #2aa595, #176f65); box-shadow: 0 11px 20px -10px rgba(23,111,101,.62), inset 0 1px 0 rgba(255,255,255,.35); }
 .sr .sr-title { margin: 0; font-size: 21px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .sr .sr-title small { font-weight: 600; font-size: 13px; color: var(--muted); margin-left: 7px; }
 .sr .sr-sub { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+.sr-year-select {
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 11.5px;
+  border: 1.35px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .2s, color .2s;
+}
+.sr-year-select:hover, .sr-year-select:focus-visible { border-color: var(--teal); color: var(--teal-d); }
 
 .sr-btn { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 15px;
   border-radius: 11.5px; font-family: inherit; font-weight: 700; font-size: 13px; transition: transform .15s, box-shadow .22s, background .2s, border-color .2s; }
@@ -554,6 +571,9 @@ export default function SaleReportPage() {
   const { lang, t } = useTranslation();
   const tsr = t.saleReports;
 
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -604,7 +624,25 @@ export default function SaleReportPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, selectedYear]);
+
+  const availableYears = useMemo(() => {
+    const years = new Set([currentYear]);
+    for (const item of sales) {
+      if (!item.created_at) continue;
+      const d = new Date(item.created_at);
+      if (!Number.isNaN(d.getTime())) years.add(d.getFullYear());
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [sales, currentYear]);
+
+  const yearSales = useMemo(() => {
+    return sales.filter((item) => {
+      if (!item.created_at) return false;
+      const d = new Date(item.created_at);
+      return !Number.isNaN(d.getTime()) && d.getFullYear() === selectedYear;
+    });
+  }, [sales, selectedYear]);
 
   const closeSheet = () => {
     setPrintPending(false);
@@ -621,22 +659,21 @@ export default function SaleReportPage() {
 
   const filteredSales = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return sales.filter((item) => {
+    return yearSales.filter((item) => {
       if (statusFilter === "cancelled" && !isCancelledStatus(item.status)) return false;
       const customerName = item.customer?.name?.toLowerCase() || "";
       const customerPhone = item.customer?.phone?.toLowerCase() || "";
       const orderNumber = String(item.order_number || "").toLowerCase();
       return !q || customerName.includes(q) || customerPhone.includes(q) || orderNumber.includes(q);
     });
-  }, [sales, search, statusFilter]);
+  }, [yearSales, search, statusFilter]);
 
   const chartData = useMemo(() => {
     if (chartMode === "monthly") {
-      const year = new Date().getFullYear();
       const months = Array.from({ length: 12 }, (_, m) => {
-        const d = new Date(year, m, 1);
+        const d = new Date(selectedYear, m, 1);
         return {
-          key: `${year}-${String(m + 1).padStart(2, "0")}`,
+          key: `${selectedYear}-${String(m + 1).padStart(2, "0")}`,
           label: d.toLocaleDateString(lang === "km" ? "km-KH" : "en-US", { month: "short" }),
           total: 0,
           count: 0,
@@ -645,7 +682,7 @@ export default function SaleReportPage() {
       for (const s of filteredSales) {
         if (!s.created_at || isCancelledStatus(s.status)) continue;
         const d = new Date(s.created_at);
-        if (Number.isNaN(d.getTime()) || d.getFullYear() !== year) continue;
+        if (Number.isNaN(d.getTime()) || d.getFullYear() !== selectedYear) continue;
         const m = d.getMonth();
         months[m].total += Number(s.total_amount || 0);
         months[m].count += 1;
@@ -668,7 +705,7 @@ export default function SaleReportPage() {
     return Array.from(map.values())
       .sort((a, b) => a.key.localeCompare(b.key))
       .slice(-12);
-  }, [filteredSales, chartMode, lang]);
+  }, [filteredSales, chartMode, lang, selectedYear]);
 
   const pieSegments = useMemo(() => {
     const map = new Map();
@@ -688,15 +725,15 @@ export default function SaleReportPage() {
   }, [filteredSales]);
 
   const stats = useMemo(() => {
-    const activeSales = sales.filter((s) => !isCancelledStatus(s.status));
-    const cancelledSales = sales.filter((s) => isCancelledStatus(s.status));
+    const activeSales = yearSales.filter((s) => !isCancelledStatus(s.status));
+    const cancelledSales = yearSales.filter((s) => isCancelledStatus(s.status));
     const totalOrders = activeSales.length;
     const totalRevenue = activeSales.reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
     const average = totalOrders ? totalRevenue / totalOrders : 0;
     const cancelCount = cancelledSales.length;
     const cancelAmount = cancelledSales.reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
     return { totalOrders, totalRevenue, average, cancelCount, cancelAmount };
-  }, [sales]);
+  }, [yearSales]);
 
   const totalPages = Math.max(1, Math.ceil(filteredSales.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -746,10 +783,25 @@ export default function SaleReportPage() {
                 </div>
               </div>
 
-              <button className="sr-btn ghost" onClick={fetchSales} disabled={loading}>
-                <RefreshCw size={15} className={loading ? "sr-spin" : ""} />
-                <span>{tsr.refresh}</span>
-              </button>
+              <div className="sr-head-actions">
+                <select
+                  className="sr-year-select"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  aria-label={lang === "km" ? "ជ្រើសរើសឆ្នាំ" : "Select year"}
+                >
+                  {availableYears.map((y) => (
+                    <option key={y} value={y}>
+                      {lang === "km" ? `ឆ្នាំ ${y}` : y}
+                    </option>
+                  ))}
+                </select>
+
+                <button className="sr-btn ghost" onClick={fetchSales} disabled={loading}>
+                  <RefreshCw size={15} className={loading ? "sr-spin" : ""} />
+                  <span>{tsr.refresh}</span>
+                </button>
+              </div>
             </div>
 
             <div className="sr-stats">
@@ -854,7 +906,7 @@ export default function SaleReportPage() {
                     className={statusFilter === "all" ? "active" : ""}
                     onClick={() => setStatusFilter("all")}
                   >
-                    {lang === "km" ? "ទាំងអស់" : "All"} ({sales.length})
+                    {lang === "km" ? "ទាំងអស់" : "All"} ({yearSales.length})
                   </button>
                   <button
                     type="button"

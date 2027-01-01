@@ -62,11 +62,15 @@ export const getCustomerReports = async () => {
   return res.data;
 };
 
-export const CustomerReports = async () => {
-  const res = await api.get('/reportsfinance/customers-report');
+export const CustomerReports = async (params = {}) => {
+  const queryParams =
+    typeof params === "object" && params !== null ? params : { year: params };
+
+  const res = await api.get("/reportsfinance/customers-report", {
+    params: queryParams,
+  });
   return res.data;
 };
-
 
 export const getFinancialReports = async () => {
   const res = await api.get('/reportsfinance/profit-loss');
@@ -89,6 +93,7 @@ export const categorySpendingReport = async (params = {}) => {
   const res = await api.get('/category-spending', { params: queryParams });
   return res.data;
 };
+
 const toList = (res) => {
   if (Array.isArray(res)) return res;
   if (Array.isArray(res?.data)) return res.data;

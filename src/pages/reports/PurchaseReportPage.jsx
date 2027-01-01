@@ -1,13 +1,30 @@
 // src/pages/reports/PurchaseReportPage.jsx
-import React, { useState, useEffect, useMemo } from 'react';
-import { ShoppingBag, DollarSign, Gauge, BadgePercent, Search, Download, RefreshCw, Printer, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import Layout from '../../components/Layout';
-import PurchaseReportInvoiceModal from '../../components/PurchaseReportInvoiceModal';
-import { getPurchaseReports } from '../../services/reportService';
-import ToastrContainer, { toastr } from '../../components/Toastr';
-import { useTranslation } from '../../utils/translations';
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  ShoppingBag,
+  DollarSign,
+  Gauge,
+  BadgePercent,
+  Search,
+  Download,
+  RefreshCw,
+  Printer,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+} from "lucide-react";
+import Layout from "../../components/Layout";
+import PurchaseReportInvoiceModal from "../../components/PurchaseReportInvoiceModal";
+import { getPurchaseReports } from "../../services/reportService";
+import ToastrContainer, { toastr } from "../../components/Toastr";
+import { useTranslation } from "../../utils/translations";
 
 const PAGE_SIZE = 10;
+
 const css = `
 .pr { --ink:#0f1f1d; --muted:#6a8280; --line:#e6eeec; --teal:#0f766e;
   padding: 24px; font-family: 'Plus Jakarta Sans','Noto Sans Khmer',-apple-system,sans-serif; color: var(--ink); text-align: left; font-size: 13px; }
@@ -17,7 +34,7 @@ const css = `
 .pr-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
 .pr-top h2 { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
 .pr-top p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-.pr-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.pr-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .pr-btn { all: unset; box-sizing: border-box; cursor: pointer; height: 40px; padding: 0 15px; display: inline-flex; align-items: center; gap: 8px; border-radius: 11px;
   font-size: 13px; font-weight: 700; color: var(--ink); background: #fff; border: 1px solid var(--line); transition: transform .15s, box-shadow .15s, border-color .15s; }
 .pr-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(12,37,38,.08); border-color: #cfe0dd; }
@@ -45,7 +62,7 @@ const css = `
 .pr-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(12,37,38,.03); animation: pr-up .5s cubic-bezier(.2,.7,.2,1) 250ms backwards; }
 .pr-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .pr-left, .pr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pr-search { position: relative; display: flex; align-items: center; width: 300px; max-width: 100%; }
+.pr-search { position: relative; display: flex; align-items: center; width: 290px; max-width: 100%; }
 .pr-search > svg { position: absolute; left: 12px; color: #8aa3a0; pointer-events: none; }
 .pr-search input { all: unset; box-sizing: border-box; width: 100%; height: 38px; padding: 0 34px 0 36px; font-size: 13px; color: var(--ink); background: #f1f6f5; border: 1.5px solid transparent; border-radius: 11px; transition: background .15s, border-color .15s, box-shadow .15s; }
 .pr-search input::placeholder { color: #8aa3a0; }
@@ -55,34 +72,93 @@ const css = `
 .pr-seg { display: flex; gap: 2px; padding: 3px; background: #eef4f2; border-radius: 11px; }
 .pr-sb { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); transition: background .15s, color .15s; }
 .pr-sb:hover { color: var(--ink); } .pr-sb.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(12,37,38,.12); }
-.pr-select { height: 38px; max-width: 170px; padding: 0 30px 0 12px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: #f1f6f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236a8280' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1.5px solid transparent; border-radius: 11px; appearance: none; cursor: pointer; }
-.pr-select:hover { background-color: #e9f1ef; }
 
-.pr-logo { position: relative; width: 46px; height: 46px; border-radius: 13px; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; font-size: 17px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
-.pr-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 5px; background: #fff; }
+.pr-select {
+  height: 40px;
+  max-width: 190px;
+  padding: 0 32px 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f1f1d' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  appearance: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(12,37,38,.04);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.pr-select:hover {
+  border-color: #cfe0dd;
+  background-color: #f8fbfa;
+  box-shadow: 0 6px 14px rgba(12,37,38,.06);
+}
 
-.pr-head, .pr-row { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,.9fr) 84px; gap: 14px; align-items: center; padding: 0 18px; }
-.pr-head { height: 38px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: #f7fbfa; border-bottom: 1px solid var(--line); }
-.pr-row { min-height: 66px; border-bottom: 1px solid var(--line); transition: background .12s; animation: pr-slide .4s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 28ms) backwards; }
-.pr-row:last-child { border-bottom: 0; } .pr-row:hover { background: #f6fbf9; }
-.pr-who { display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
-.pr-who b { display: block; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pr-sub { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-.pr-desc { color: #4d6561; font-size: 12.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pr-date { color: var(--muted); font-size: 12.5px; }
-.pr-row:hover .pr-logo { transform: scale(1.06); } .pr-logo { transition: transform .2s; }
+/* ---------- Compact Scrollable Table with separate columns ---------- */
+.pr-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pr-table { width: 100%; min-width: 920px; border-collapse: collapse; }
+.pr-table thead th {
+  height: 36px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: #f7fbfa;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  user-select: none;
+}
+.pr-table thead th.r { text-align: right; }
+.pr-table thead th.c { text-align: center; }
 
-.pr-acts { display: flex; gap: 6px; justify-content: flex-end; }
-.pr-ib { all: unset; box-sizing: border-box; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--muted); transition: background .15s, color .15s, border-color .15s, transform .15s; }
+.pr-sort-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  font: inherit;
+  transition: color .15s;
+}
+.pr-sort-btn:hover { color: var(--ink); }
+.pr-sort-btn.active { color: var(--teal); }
+.pr-sort-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
+
+.pr-table tbody tr {
+  border-bottom: 1px solid var(--line);
+  transition: background .12s;
+  animation: pr-slide .35s cubic-bezier(.2,.7,.2,1) calc(var(--i) * 24ms) backwards;
+}
+.pr-table tbody tr:last-child { border-bottom: 0; }
+.pr-table tbody tr:hover { background: #f6fbf9; }
+.pr-table tbody td {
+  padding: 8px 10px;
+  vertical-align: middle;
+  font-size: 12px;
+}
+.pr-table tbody td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-table tbody td.c { text-align: center; white-space: nowrap; }
+
+.pr-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pr-who b { display: block; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.pr-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
+.pr-date-cell { color: #35504c; font-size: 11.5px; white-space: nowrap; }
+.pr-money { font-weight: 600; color: #35504c; font-size: 12px; }
+.pr-money.neg { color: #c0392b; }
+.pr-money.total { font-weight: 800; font-size: 12.5px; color: var(--teal); }
+
+.pr-acts { display: inline-flex; gap: 6px; justify-content: flex-end; }
+.pr-ib { all: unset; box-sizing: border-box; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); transition: background .15s, color .15s, border-color .15s, transform .15s; }
 .pr-ib:hover { transform: translateY(-1px); }
 .pr-ib.v:hover { background: #e3eeff; color: #2563eb; border-color: #c7dcff; }
-.pr-ib.e:hover { background: #e0f4f1; color: var(--teal); border-color: #b9e4de; }
-.pr-ib.d:hover { background: #fdecea; color: #c0392b; border-color: #f6cfca; }
+.pr-ib.p:hover { background: #e0f4f1; color: var(--teal); border-color: #b9e4de; }
 .pr-ib:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 .pr-empty { padding: 52px 20px; text-align: center; color: var(--muted); }
 .pr-empty b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
-.pr-skel { height: 66px; margin: 0 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+.pr-skel { height: 50px; margin: 0 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
 .pr-skel i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg,#eef4f2,#f7faf9,#eef4f2); background-size: 200% 100%; animation: pr-shine 1.3s linear infinite; }
 
 .pr-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--line); background: #fbfdfc; color: var(--muted); font-size: 12.5px; }
@@ -91,54 +167,65 @@ const css = `
 .pr-pg:hover:not(:disabled) { background: #eef5f3; } .pr-pg:disabled { opacity: .4; cursor: not-allowed; }
 .pr-pager span { min-width: 64px; text-align: center; font-weight: 600; color: var(--ink); }
 
+.pr-num { all: unset; cursor: pointer; display: block; font-weight: 700; font-size: 12.5px; color: var(--teal); white-space: nowrap; }
+.pr-num:hover { text-decoration: underline; }
+.pr-num:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+.pr-av { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; font-size: 12px; transition: transform .2s; }
+.pr-table tbody tr:hover .pr-av { transform: scale(1.06); }
+.pr-pay { display: inline-block; padding: 2px 7px; border-radius: 6px; background: #eef4f2; color: #35504c; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+.pr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; width: fit-content; background: #eef2f1; color: #5f7773; }
+.pr-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.pr-badge.completed { background: #e7f8ee; color: #15803d; }
+.pr-badge.pending { background: #fff4e0; color: #b45309; }
+.pr-badge.cancelled { background: #fdecea; color: #c0392b; }
+
 @keyframes pr-up { from { opacity: 0; transform: translateY(14px); } }
-@keyframes pr-slide { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes pr-slide { from { opacity: 0; transform: translateX(-8px); } }
 @keyframes pr-shine { to { background-position: -200% 0; } }
 @keyframes pr-rot { to { transform: rotate(360deg); } }
 
 @media (max-width: 1100px) { .pr-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-@media (max-width: 900px) {
-  .pr-head, .pr-row { grid-template-columns: minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 84px; } .pr-hide-md { display: none; }
-}
 @media (max-width: 720px) {
-  .pr { padding: 14px; } .pr-tiles { grid-template-columns: 1fr; }
-  .pr-head { display: none; }
-  .pr-row { grid-template-columns: minmax(0,1fr) auto; padding: 12px 14px; gap: 6px 12px; } .pr-hide-m { display: none; }
+  .pr { padding: 14px; }
+  .pr-tiles { grid-template-columns: 1fr; }
   .pr-search, .pr-left { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .pr-tile, .pr-panel, .pr-row, .pr-skel i, .pr-spin { animation: none !important; } .pr-tile, .pr-logo { transition: none; } }
-
-.pr-num { all: unset; cursor: pointer; display: block; font-weight: 800; font-size: 13.5px; color: var(--teal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.pr-num:hover { text-decoration: underline; }
-.pr-num:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
-.pr-av { width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; font-size: 15px; transition: transform .2s; }
-.pr-row:hover .pr-av { transform: scale(1.07); }
-.pr-brk { display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .pr-brk b { color: #35504c; font-weight: 700; margin-left: 4px; } .pr-brk .neg b { color: #c0392b; }
-.pr-total { text-align: right; } .pr-total b { display: block; font-weight: 800; font-size: 14.5px; color: var(--teal); font-variant-numeric: tabular-nums; }
-.pr-pay { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 7px; background: #eef4f2; color: #35504c; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
-.pr-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; width: fit-content; background: #eef2f1; color: #5f7773; }
-.pr-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.pr-badge.completed { background: #e7f8ee; color: #15803d; } .pr-badge.pending { background: #fff4e0; color: #b45309; } .pr-badge.cancelled { background: #fdecea; color: #c0392b; }
-.pr-ib.p:hover { background: #e0f4f1; color: var(--teal); border-color: #b9e4de; }
-@media (max-width: 720px) {
-  .pr-row { grid-template-columns: minmax(0,1fr) auto; }
-  .pr-c-total { grid-column: 2; grid-row: 1; } .pr-c-sup { grid-column: 1; grid-row: 2; } .pr-badge { grid-column: 2; grid-row: 2; justify-self: end; } .pr-acts { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) {
+  .pr-tile, .pr-panel, .pr-table tbody tr, .pr-skel i, .pr-spin { animation: none !important; }
+  .pr-tile, .pr-av { transition: none; }
 }
-@media (prefers-reduced-motion: reduce) { .pr-av { transition: none; } }
 `;
-
-const TONES = [['#e0f4f1', '#0f766e'], ['#e3eeff', '#2563eb'], ['#eee8ff', '#7c3aed'], ['#fff1d6', '#d97706'], ['#fdecea', '#c0392b'], ['#ecf6d8', '#4d7c0f']];
-const toneFor = (s = '') => TONES[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
+const TONES = [
+  ["#e0f4f1", "#0f766e"],
+  ["#e3eeff", "#2563eb"],
+  ["#eee8ff", "#7c3aed"],
+  ["#fff1d6", "#d97706"],
+  ["#fdecea", "#c0392b"],
+  ["#ecf6d8", "#4d7c0f"],
+];
+const toneFor = (s = "") =>
+  TONES[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
 const num = (v) => parseFloat(v || 0) || 0;
-const money = (n) => num(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n) =>
+  num(n).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 const totalOf = (p) => num(p.total ?? p.total_amount);
-const statusOf = (p) => String(p.status || '').toLowerCase();
+const statusOf = (p) => String(p.status || "").toLowerCase();
 
 function useCountUp(target, decimals = 0, duration = 1000) {
   const [v, setV] = useState(0);
   useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return undefined; }
-    let raf, start;
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setV(target);
+      return undefined;
+    }
+    let raf;
+    let start;
     const tick = (t) => {
       if (start === undefined) start = t;
       const p = Math.min((t - start) / duration, 1);
@@ -148,61 +235,95 @@ function useCountUp(target, decimals = 0, duration = 1000) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target, duration]);
-  return v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return v.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
-function Tile({ label, target, prefix = '', decimals = 0, icon: Icon, tone, hero, delay }) {
+function Tile({
+  label,
+  target,
+  prefix = "",
+  decimals = 0,
+  icon: Icon,
+  tone,
+  hero,
+  delay,
+}) {
   const shown = useCountUp(target, decimals);
   return (
-    <div className={`pr-tile${hero ? ' hero' : ''}`} style={{ '--d': `${delay}ms` }}>
-      <div className={`pr-chip-i ${tone}`}><Icon size={20} strokeWidth={2} /></div>
-      <div><span>{label}</span><b>{prefix}{shown}</b></div>
+    <div
+      className={`pr-tile${hero ? " hero" : ""}`}
+      style={{ "--d": `${delay}ms` }}
+    >
+      <div className={`pr-chip-i ${tone}`}>
+        <Icon size={20} strokeWidth={2} />
+      </div>
+      <div>
+        <span>{label}</span>
+        <b>
+          {prefix}
+          {shown}
+        </b>
+      </div>
     </div>
   );
+}
+
+function SortIcon({ active, dir }) {
+  if (!active) return <ArrowUpDown size={12} style={{ opacity: 0.45 }} />;
+  return dir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />;
 }
 
 export default function PurchaseReportPage() {
   const { lang, t } = useTranslation();
   const tpr = t.purchaseReports;
 
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
+
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [payFilter, setPayFilter] = useState('all');
-  const [sort, setSort] = useState('newest');
+  const [errorMsg, setErrorMsg] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [payFilter, setPayFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("created_at"); // created_at | invoice | supplier | subtotal | discount | tax | total | payment | status
+  const [sortDir, setSortDir] = useState("desc"); // asc | desc
   const [page, setPage] = useState(1);
   const [invoice, setInvoice] = useState(null);
 
   const fmtDateTime = (s) => {
-    if (!s) return '';
+    if (!s) return "";
     const d = new Date(s);
     return Number.isNaN(d.getTime())
-      ? ''
-      : d.toLocaleString(lang === 'km' ? 'km-KH' : 'en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
+      ? ""
+      : d.toLocaleString(lang === "km" ? "km-KH" : "en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
         });
   };
 
   useEffect(() => {
     fetchPurchases();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [year]);
 
   const fetchPurchases = async () => {
     try {
       setLoading(true);
-      setErrorMsg('');
-      const res = await getPurchaseReports();
+      setErrorMsg("");
+      const res = await getPurchaseReports({ year });
       const list = res?.data || (Array.isArray(res) ? res : []);
       setPurchases(Array.isArray(list) ? list : []);
+      setPage(1);
     } catch (err) {
-      console.error('Error fetching purchase reports:', err);
+      console.error("Error fetching purchase reports:", err);
       const msg = err?.message || tpr.fetchError;
       setErrorMsg(msg);
       toastr.error(tpr.toastErrorTitle, msg);
@@ -211,57 +332,198 @@ export default function PurchaseReportPage() {
     }
   };
 
+  const handleSort = (key) => {
+    if (sortBy === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir(
+        key === "supplier" ||
+          key === "invoice" ||
+          key === "payment" ||
+          key === "status"
+          ? "asc"
+          : "desc",
+      );
+    }
+    setPage(1);
+  };
+
+  const sortSelectValue = `${sortBy}:${sortDir}`;
+  const handleSortSelect = (val) => {
+    const [k, d] = val.split(":");
+    setSortBy(k);
+    setSortDir(d);
+    setPage(1);
+  };
+
   const stats = useMemo(() => {
-    const counts = { all: purchases.length, completed: 0, pending: 0, cancelled: 0 };
-    let spent = 0, discount = 0, valid = 0;
+    const counts = {
+      all: purchases.length,
+      completed: 0,
+      pending: 0,
+      cancelled: 0,
+    };
+    let spent = 0;
+    let discount = 0;
+    let valid = 0;
     purchases.forEach((p) => {
       const st = statusOf(p);
       if (counts[st] !== undefined) counts[st] += 1;
-      if (st !== 'cancelled') { spent += totalOf(p); discount += num(p.discount); valid += 1; }
+      if (st !== "cancelled") {
+        spent += totalOf(p);
+        discount += num(p.discount);
+        valid += 1;
+      }
     });
     return { counts, spent, discount, avg: valid ? spent / valid : 0 };
   }, [purchases]);
 
-  const payments = useMemo(() => [...new Set(purchases.map((p) => String(p.payment_method || '').toLowerCase()).filter(Boolean))], [purchases]);
+  const payments = useMemo(
+    () => [
+      ...new Set(
+        purchases
+          .map((p) => String(p.payment_method || "").toLowerCase())
+          .filter(Boolean),
+      ),
+    ],
+    [purchases],
+  );
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = purchases.filter((p) => {
-      const matchSearch = !q || [p.supplier?.name, p.supplier?.company, p.purchase_number, p.id].some((x) => String(x ?? '').toLowerCase().includes(q));
-      return matchSearch && (statusFilter === 'all' || statusOf(p) === statusFilter) && (payFilter === 'all' || String(p.payment_method || '').toLowerCase() === payFilter);
+      const matchSearch =
+        !q ||
+        [p.supplier?.name, p.supplier?.company, p.purchase_number, p.id].some(
+          (x) =>
+            String(x ?? "")
+              .toLowerCase()
+              .includes(q),
+        );
+      return (
+        matchSearch &&
+        (statusFilter === "all" || statusOf(p) === statusFilter) &&
+        (payFilter === "all" ||
+          String(p.payment_method || "").toLowerCase() === payFilter)
+      );
     });
-    const by = {
-      newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
-      oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
-      total: (a, b) => totalOf(b) - totalOf(a),
-    }[sort];
-    return [...list].sort(by);
-  }, [purchases, search, statusFilter, payFilter, sort]);
+
+    const getVal = (p, key) => {
+      switch (key) {
+        case "invoice":
+          return String(p.purchase_number || `#${p.id || ""}`).toLowerCase();
+        case "created_at":
+          return new Date(p.created_at || 0).getTime() || 0;
+        case "supplier":
+          return String(p.supplier?.name || "").toLowerCase();
+        case "subtotal":
+          return num(p.subtotal);
+        case "discount":
+          return num(p.discount);
+        case "tax":
+          return num(p.tax);
+        case "total":
+          return totalOf(p);
+        case "payment":
+          return String(p.payment_method || "").toLowerCase();
+        case "status":
+          return statusOf(p);
+        default:
+          return 0;
+      }
+    };
+
+    const mul = sortDir === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const va = getVal(a, sortBy);
+      const vb = getVal(b, sortBy);
+      if (typeof va === "number" && typeof vb === "number")
+        return (va - vb) * mul;
+      return String(va).localeCompare(String(vb)) * mul;
+    });
+  }, [purchases, search, statusFilter, payFilter, sortBy, sortDir]);
 
   const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const start = (current - 1) * PAGE_SIZE;
   const rows = visible.slice(start, start + PAGE_SIZE);
-  const reset = (fn) => (v) => { fn(v); setPage(1); };
+  const reset = (fn) => (v) => {
+    fn(v);
+    setPage(1);
+  };
 
   const exportCsv = () => {
-    const lines = [['Purchase #', 'Date', 'Supplier', 'Company', 'Subtotal', 'Discount', 'Tax', 'Total', 'Payment', 'Status'],
-      ...visible.map((p) => [p.purchase_number || `#${p.id}`, p.created_at || '', p.supplier?.name || '', p.supplier?.company || '', num(p.subtotal), num(p.discount), num(p.tax), totalOf(p), p.payment_method || '', p.status || ''])];
-    const csv = '\uFEFF' + lines.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
+    const lines = [
+      [
+        "Purchase #",
+        "Date",
+        "Supplier",
+        "Company",
+        "Subtotal",
+        "Discount",
+        "Tax",
+        "Total",
+        "Payment",
+        "Status",
+      ],
+      ...visible.map((p) => [
+        p.purchase_number || `#${p.id}`,
+        p.created_at || "",
+        p.supplier?.name || "",
+        p.supplier?.company || "",
+        num(p.subtotal),
+        num(p.discount),
+        num(p.tax),
+        totalOf(p),
+        p.payment_method || "",
+        p.status || "",
+      ]),
+    ];
+    const csv =
+      "\uFEFF" +
+      lines
+        .map((r) =>
+          r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","),
+        )
+        .join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+    );
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'purchase-report.csv';
+    a.download = `purchase-report-${year}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const FILTERS = [
-    { key: 'all', label: tpr.filterAll },
-    { key: 'completed', label: tpr.filterCompleted },
-    { key: 'pending', label: tpr.filterPending },
-    { key: 'cancelled', label: tpr.filterCancelled },
+    { key: "all", label: tpr.filterAll },
+    { key: "completed", label: tpr.filterCompleted },
+    { key: "pending", label: tpr.filterPending },
+    { key: "cancelled", label: tpr.filterCancelled },
   ];
+
+  const renderTh = (key, label, alignClass = "") => {
+    const active = sortBy === key;
+    return (
+      <th
+        className={alignClass}
+        aria-sort={
+          active ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+        }
+      >
+        <button
+          type="button"
+          className={`pr-sort-btn${active ? " active" : ""}`}
+          onClick={() => handleSort(key)}
+        >
+          <span>{label}</span>
+          <SortIcon active={active} dir={sortDir} />
+        </button>
+      </th>
+    );
+  };
 
   return (
     <Layout>
@@ -274,18 +536,86 @@ export default function PurchaseReportPage() {
             <p>{tpr.subHeading}</p>
           </div>
           <div className="pr-actions">
-            <button className="pr-btn" onClick={exportCsv} disabled={visible.length === 0}><Download size={16} /> {tpr.exportCsv}</button>
-            <button className="pr-btn primary" onClick={fetchPurchases} disabled={loading}><RefreshCw size={16} className={loading ? 'pr-spin' : ''} /> {tpr.refresh}</button>
+            <select
+              className="pr-select"
+              value={year}
+              onChange={(e) =>
+                setYear(
+                  e.target.value === "all" ? "all" : Number(e.target.value),
+                )
+              }
+              aria-label="Filter by year"
+            >
+              <option value="all">
+                {lang === "km" ? "គ្រប់ឆ្នាំ" : "All Years"}
+              </option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <button
+              className="pr-btn"
+              onClick={exportCsv}
+              disabled={visible.length === 0}
+            >
+              <Download size={16} /> {tpr.exportCsv}
+            </button>
+            <button
+              className="pr-btn primary"
+              onClick={fetchPurchases}
+              disabled={loading}
+            >
+              <RefreshCw size={16} className={loading ? "pr-spin" : ""} />{" "}
+              {tpr.refresh}
+            </button>
           </div>
         </div>
 
-        {errorMsg && <div className="pr-err" role="alert"><span>{errorMsg}</span><button onClick={fetchPurchases}>{tpr.tryAgain}</button></div>}
+        {errorMsg && (
+          <div className="pr-err" role="alert">
+            <span>{errorMsg}</span>
+            <button onClick={fetchPurchases}>{tpr.tryAgain}</button>
+          </div>
+        )}
 
         <div className="pr-tiles">
-          <Tile label={tpr.tileSpent} target={stats.spent} prefix="$" decimals={2} icon={DollarSign} tone="t-dark" hero delay={0} />
-          <Tile label={tpr.tileCount} target={stats.counts.all} icon={ShoppingBag} tone="t-blue" delay={70} />
-          <Tile label={tpr.tileAvg} target={stats.avg} prefix="$" decimals={2} icon={Gauge} tone="t-green" delay={140} />
-          <Tile label={tpr.tileDiscount} target={stats.discount} prefix="$" decimals={2} icon={BadgePercent} tone="t-amber" delay={210} />
+          <Tile
+            label={tpr.tileSpent}
+            target={stats.spent}
+            prefix="$"
+            decimals={2}
+            icon={DollarSign}
+            tone="t-dark"
+            hero
+            delay={0}
+          />
+          <Tile
+            label={tpr.tileCount}
+            target={stats.counts.all}
+            icon={ShoppingBag}
+            tone="t-blue"
+            delay={70}
+          />
+          <Tile
+            label={tpr.tileAvg}
+            target={stats.avg}
+            prefix="$"
+            decimals={2}
+            icon={Gauge}
+            tone="t-green"
+            delay={140}
+          />
+          <Tile
+            label={tpr.tileDiscount}
+            target={stats.discount}
+            prefix="$"
+            decimals={2}
+            icon={BadgePercent}
+            tone="t-amber"
+            delay={210}
+          />
         </div>
 
         <section className="pr-panel">
@@ -293,79 +623,228 @@ export default function PurchaseReportPage() {
             <div className="pr-left">
               <div className="pr-search">
                 <Search size={16} />
-                <input value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder={tpr.searchPlaceholder} aria-label="Search purchases" />
-                {search && <button className="pr-x" onClick={() => reset(setSearch)('')} aria-label={tpr.clearSearch}><X size={15} /></button>}
+                <input
+                  value={search}
+                  onChange={(e) => reset(setSearch)(e.target.value)}
+                  placeholder={tpr.searchPlaceholder}
+                  aria-label="Search purchases"
+                />
+                {search && (
+                  <button
+                    className="pr-x"
+                    onClick={() => reset(setSearch)("")}
+                    aria-label={tpr.clearSearch}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
               </div>
               <div className="pr-seg" role="group" aria-label="Status">
-                {FILTERS.map((f) => <button key={f.key} className={`pr-sb${statusFilter === f.key ? ' on' : ''}`} aria-pressed={statusFilter === f.key} onClick={() => reset(setStatusFilter)(f.key)}>{f.label} <span style={{ opacity: .6 }}>{stats.counts[f.key]}</span></button>)}
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.key}
+                    className={`pr-sb${statusFilter === f.key ? " on" : ""}`}
+                    aria-pressed={statusFilter === f.key}
+                    onClick={() => reset(setStatusFilter)(f.key)}
+                  >
+                    {f.label}{" "}
+                    <span style={{ opacity: 0.6 }}>{stats.counts[f.key]}</span>
+                  </button>
+                ))}
               </div>
             </div>
+
             <div className="pr-right">
               {payments.length > 0 && (
-                <select className="pr-select" value={payFilter} onChange={(e) => reset(setPayFilter)(e.target.value)} aria-label="Payment method">
+                <select
+                  className="pr-select"
+                  value={payFilter}
+                  onChange={(e) => reset(setPayFilter)(e.target.value)}
+                  aria-label="Payment method"
+                >
                   <option value="all">{tpr.allPayments}</option>
-                  {payments.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+                  {payments.map((p) => (
+                    <option key={p} value={p}>
+                      {p.toUpperCase()}
+                    </option>
+                  ))}
                 </select>
               )}
-              <select className="pr-select" value={sort} onChange={(e) => reset(setSort)(e.target.value)} aria-label="Sort purchases">
-                <option value="newest">{tpr.sortNewest}</option>
-                <option value="oldest">{tpr.sortOldest}</option>
-                <option value="total">{tpr.sortTotal}</option>
+              <select
+                className="pr-select"
+                value={sortSelectValue}
+                onChange={(e) => handleSortSelect(e.target.value)}
+                aria-label="Sort purchases"
+              >
+                <option value="created_at:desc">{tpr.sortNewest}</option>
+                <option value="created_at:asc">{tpr.sortOldest}</option>
+                <option value="total:desc">{tpr.sortTotal}</option>
+                <option value="total:asc">
+                  {tpr.sortTotalLow || "Total: low to high"}
+                </option>
+                <option value="supplier:asc">
+                  {tpr.sortSupplierAZ || "Supplier: A–Z"}
+                </option>
+                <option value="supplier:desc">
+                  {tpr.sortSupplierZA || "Supplier: Z–A"}
+                </option>
               </select>
             </div>
           </div>
 
-          <div className="pr-head">
-            <span>{tpr.colInvoice}</span><span>{tpr.colSupplier}</span><span className="pr-hide-m pr-hide-md">{tpr.colBreakdown}</span><span style={{ textAlign: 'right' }}>{tpr.colTotal}</span><span>{tpr.colStatus}</span><span />
-          </div>
-
           {loading ? (
-            [0, 1, 2, 3, 4].map((i) => <div className="pr-skel" key={i}><i style={{ width: 40, height: 40, borderRadius: 12 }} /><i style={{ width: '30%' }} /></div>)
+            [0, 1, 2, 3, 4].map((i) => (
+              <div className="pr-skel" key={i}>
+                <i style={{ width: 36, height: 36, borderRadius: 10 }} />
+                <i style={{ width: "28%" }} />
+              </div>
+            ))
           ) : rows.length === 0 ? (
             <div className="pr-empty">
-              <b>{purchases.length === 0 ? tpr.emptyNoData : tpr.emptyNoResult}</b>
+              <b>
+                {purchases.length === 0 ? tpr.emptyNoData : tpr.emptyNoResult}
+              </b>
               {purchases.length > 0 && tpr.emptyHint}
             </div>
           ) : (
-            <div key={`${statusFilter}-${payFilter}-${sort}-${current}`}>
-              {rows.map((p, i) => {
-                const supName = p.supplier?.name || tpr.noSupplier;
-                const [bg, fg] = toneFor(p.supplier?.company || supName);
-                const st = statusOf(p);
-                return (
-                  <div className="pr-row" key={p.id ?? i} style={{ '--i': i }}>
-                    <div style={{ minWidth: 0 }}>
-                      <button className="pr-num" onClick={() => setInvoice({ purchase: p, auto: false })}>{p.purchase_number || `#${p.id}`}</button>
-                      <span className="pr-sub">{fmtDateTime(p.created_at) || '-'}</span>
-                    </div>
-                    <div className="pr-who pr-c-sup" style={{ cursor: 'default' }}>
-                      <span className="pr-av" style={{ background: bg, color: fg }}>{String(p.supplier?.company || supName).trim().charAt(0).toUpperCase()}</span>
-                      <div style={{ minWidth: 0 }}><b>{supName}</b>{p.supplier?.company && <span className="pr-sub">{p.supplier.company}</span>}</div>
-                    </div>
-                    <div className="pr-hide-m pr-hide-md pr-brk">
-                      <span>Sub <b>${money(p.subtotal)}</b></span>
-                      <span className="neg">Disc <b>-${money(p.discount)}</b></span>
-                      <span>Tax <b>${money(p.tax)}</b></span>
-                    </div>
-                    <div className="pr-total pr-c-total"><b>${money(totalOf(p))}</b><span className="pr-pay">{p.payment_method || 'cash'}</span></div>
-                    <span className={`pr-badge ${st}`}>{st ? st.charAt(0).toUpperCase() + st.slice(1) : '-'}</span>
-                    <div className="pr-acts">
-                      <button className="pr-ib v" onClick={() => setInvoice({ purchase: p, auto: false })} aria-label="Preview invoice" title={tpr.viewInvoiceTitle}><Eye size={15} /></button>
-                      <button className="pr-ib p" onClick={() => setInvoice({ purchase: p, auto: true })} aria-label="Print invoice" title={tpr.printInvoiceTitle}><Printer size={15} /></button>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="pr-table-wrap">
+              <table className="pr-table">
+                <thead>
+                  <tr>
+                    {renderTh("invoice", tpr.colInvoice)}
+                    {renderTh("created_at", tpr.colDate || "Date")}
+                    {renderTh("supplier", tpr.colSupplier)}
+                    {renderTh("subtotal", tpr.colSubtotal || "Subtotal", "r")}
+                    {renderTh("discount", tpr.colDiscount || "Discount", "r")}
+                    {renderTh("tax", tpr.colTax || "Tax", "r")}
+                    {renderTh("total", tpr.colTotal, "r")}
+                    {renderTh("payment", tpr.colPayment || "Payment", "c")}
+                    {renderTh("status", tpr.colStatus, "c")}
+                    <th className="r">{tpr.colActions || ""}</th>
+                  </tr>
+                </thead>
+                <tbody
+                  key={`${statusFilter}-${payFilter}-${sortBy}-${sortDir}-${current}`}
+                >
+                  {rows.map((p, i) => {
+                    const supName = p.supplier?.name || tpr.noSupplier;
+                    const [bg, fg] = toneFor(p.supplier?.company || supName);
+                    const st = statusOf(p);
+                    return (
+                      <tr key={p.id ?? i} style={{ "--i": i }}>
+                        <td>
+                          <button
+                            className="pr-num"
+                            onClick={() =>
+                              setInvoice({ purchase: p, auto: false })
+                            }
+                          >
+                            {p.purchase_number || `#${p.id}`}
+                          </button>
+                        </td>
+                        <td className="pr-date-cell">
+                          {fmtDateTime(p.created_at) || "-"}
+                        </td>
+                        <td>
+                          <div className="pr-who">
+                            <span
+                              className="pr-av"
+                              style={{ background: bg, color: fg }}
+                            >
+                              {String(p.supplier?.company || supName)
+                                .trim()
+                                .charAt(0)
+                                .toUpperCase()}
+                            </span>
+                            <div style={{ minWidth: 0 }}>
+                              <b>{supName}</b>
+                              {p.supplier?.company && (
+                                <span className="pr-sub">
+                                  {p.supplier.company}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="r pr-money">${money(p.subtotal)}</td>
+                        <td className="r pr-money neg">
+                          -${money(p.discount)}
+                        </td>
+                        <td className="r pr-money">${money(p.tax)}</td>
+                        <td className="r pr-money total">
+                          ${money(totalOf(p))}
+                        </td>
+                        <td className="c">
+                          <span className="pr-pay">
+                            {p.payment_method || "cash"}
+                          </span>
+                        </td>
+                        <td className="c">
+                          <span className={`pr-badge ${st}`}>
+                            {st
+                              ? st.charAt(0).toUpperCase() + st.slice(1)
+                              : "-"}
+                          </span>
+                        </td>
+                        <td className="r">
+                          <div className="pr-acts">
+                            <button
+                              className="pr-ib v"
+                              onClick={() =>
+                                setInvoice({ purchase: p, auto: false })
+                              }
+                              aria-label="Preview invoice"
+                              title={tpr.viewInvoiceTitle}
+                            >
+                              <Eye size={15} />
+                            </button>
+                            <button
+                              className="pr-ib p"
+                              onClick={() =>
+                                setInvoice({ purchase: p, auto: true })
+                              }
+                              aria-label="Print invoice"
+                              title={tpr.printInvoiceTitle}
+                            >
+                              <Printer size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
 
           {!loading && visible.length > 0 && (
             <div className="pr-foot">
-              <span>{tpr.showing} {start + 1}–{Math.min(start + PAGE_SIZE, visible.length)} {tpr.of} {visible.length}</span>
+              <span>
+                {tpr.showing} {start + 1}–
+                {Math.min(start + PAGE_SIZE, visible.length)} {tpr.of}{" "}
+                {visible.length}
+              </span>
               <div className="pr-pager">
-                <button className="pr-pg" onClick={() => setPage(current - 1)} disabled={current === 1} aria-label="Previous page"><ChevronLeft size={16} /></button>
-                <span>{current} / {pages}</span>
-                <button className="pr-pg" onClick={() => setPage(current + 1)} disabled={current === pages} aria-label="Next page"><ChevronRight size={16} /></button>
+                <button
+                  className="pr-pg"
+                  onClick={() => setPage(current - 1)}
+                  disabled={current === 1}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span>
+                  {current} / {pages}
+                </span>
+                <button
+                  className="pr-pg"
+                  onClick={() => setPage(current + 1)}
+                  disabled={current === pages}
+                  aria-label="Next page"
+                >
+                  <ChevronRight size={16} />
+                </button>
               </div>
             </div>
           )}
@@ -376,7 +855,9 @@ export default function PurchaseReportPage() {
         <PurchaseReportInvoiceModal
           purchase={invoice.purchase}
           autoPrint={invoice.auto}
-          onAfterPrint={() => setInvoice((prev) => (prev ? { ...prev, auto: false } : null))}
+          onAfterPrint={() =>
+            setInvoice((prev) => (prev ? { ...prev, auto: false } : null))
+          }
           onClose={() => setInvoice(null)}
         />
       )}
